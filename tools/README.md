@@ -1,0 +1,28 @@
+# Tools (run from the repo root; Python via `python -I`)
+
+Base tools copied from `C:\dev\AI\!ATARI_PORTS\KetstoneKapers-port\tools`. Only the default XEX path, docstrings/examples and one warning were changed for Seawolf II; check hard-coded addresses before use.
+
+| Tool | Purpose |
+|---|---|
+| `dump_xex.py` | Split the XEX into segments (`assets/atari/segments/`, git-ignored). |
+| `dis6502.py` | Linear 6502 disassembler for a file at a base address, with Atari register annotations. |
+| `disasm_stats.py` | Summarize an Altirra disassembly listing (routine boundaries, targets, address references). |
+| `altirra_probe.py` | General AltirraBridge CLI: disasm, capture, memdump, profile, memsearch, input. Boots `xex/Seawolf II.xex` by default. |
+| `atari_snapshot.py` | Deterministic fresh boot + input timeline, screenshot, RAM dump, hw state. Gives a Seawolf II XEX default. |
+| `atari_trace.py` | Per-frame RAM columns under an input plan (`dir[+fire]:frames`). The fixed boot + START sequence is still Keystone Kapers'; re-derive it for Seawolf II. |
+| `patch_nes_header.py` | Forces iNES vertical mirroring (mapper 30), for the future NES build script. |
+
+## Not copied yet
+
+The game-specific RE/asset/model generators and test harnesses from the sibling ports. Look at their `tools/README.md` and copy/adapt when the plan needs them:
+
+- River Raid: `C:\dev\AI\!ATARI_PORTS\river-raid-port\tools` (capture, model/validation, renderers, entity asset generators).
+- Road Race: `C:\dev\AI\!ATARI_PORTS\road-race\tools`.
+- Keystone Kapers: `C:\dev\AI\!ATARI_PORTS\KetstoneKapers-port\tools` (coverage, per-frame trace/events/sound, recursive-descent disassembler `rdis.py`, game models).
+
+## Notes
+
+* The AltirraBridge SDK lives at `F:\Emu\Atari800\Altirra\AlitrraBridge\sdk\python`.
+* Always redirect AltirraBridgeServer stdout/stderr to files; see `info/ALTIRRA_BRIDGE_NOTES.md`.
+* `frame(n)` is a gate: the next command waits for `n` emulated frames.
+* The bundled GBDK `lcc` needs `-mmos6502:nes` (not `-mnes`) for NES targets.
