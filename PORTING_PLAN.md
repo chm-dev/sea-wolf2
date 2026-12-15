@@ -101,7 +101,9 @@ is *verified* from the binary/live state unless marked otherwise.
 ### 2.3 Flow, input, and gameplay state (first survey)
 
 - `$04C6` is the mode flag: **1 = attract/idle** (boot), **0 = play**. In attract the title tune
-  `$086A` plays, targets do not spawn and the game timer does not tick; the VBI also copies a
+  `$086A` plays and the game timer does not tick; **[corrected 2026-12-15 by
+`docs/atari_models.md` RNG/spawn §2: attract DOES spawn and move demo targets through the
+same spawn system]**; the VBI also copies a
   12-byte strip into `$053A`. The boot screen is the high-score/rank page (`HIGH LEVEL ... SCORE`,
   `ADMIRAL 000000`, the 1983 EPYX and BALLY/MIDWAY copyright lines, `SCORE TIME SCORE`,
   `000000 !!!! 99 !!!!`).

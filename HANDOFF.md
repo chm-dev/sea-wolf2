@@ -3,123 +3,80 @@
 Short, current, rewritten every session. Rules are in `AGENTS.md`; history is `PROGRESS.md`
 (append-only; grep it).
 
-**Last updated:** 2026-12-15 · **Branch:** `qwen4-test` (nothing staged or committed) ·
-**Phase:** Stage 1 in progress — steps 1-2 done and lead-reviewed; steps 3-7 open. No game
+**Last updated:** 2026-12-15 · **Branch:** `qwen4-test` (commits pushed to `origin`; user asked
+for a commit+push per finished task) · **Phase:** Stage 1 in progress — steps 1-3 done and
+lead-verified; step 4 underway (4a RNG/spawn model done, 4b-4e open); steps 5-7 open. No game
 port code yet.
 
 ## Current state
 
-- **Stage 1 step 1 done (2026-12-15):** `docs/atari_symbols.md` (address map, 29 routines,
-  DLI/VBI architecture, 13 open questions in §13, corrections log §14, claims tagged
-  [V-live]/[V-stat]/[H]); `assets/atari/extracted/atari_symbols.json` (109 symbols);
-  `tools/atari_live.py` (reusable AltirraBridge helpers), `tools/atari_verify_anchor.py`
-  (13/13 live checks, re-run by lead), `tools/atari_xref.py`.
-- **Stage 1 step 2 done (2026-12-15), both halves lead-reviewed and accepted:**
-  `tools/atari_states.py` = deterministic real-input state-capture runner (no pokes, no
-  forced state; every scenario from a fresh boot: NTSC `config`, `fresh()`, `boot(XEX)`,
-  320-frame wait, ready-verified). 14 scenarios, 69/69 checks, 18 screenshots, exit 0 iff
-  all checks pass; `a.quit()` at the end unless `--no-quit`. Manifest
-  `tests/data/atari_states.json`, screenshots `shots/recon/atari_<name>.png`, evidence and
-  claim tags in `docs/atari_states.md` (§0 constants/boot, §1 scenario table, §2-§8 mechanics,
-  §4 unknowns, §9 corrections, §3/§10 determinism).
-  - Scenarios (order): `title_attract`, `title_select_player1`, `title_option_ensign`,
-    `title_option1_player1`, `play_idle`, `play_player1`, `play_option1_player1`,
-    `play_move_edges`, `play_fire_reload`, `timer_end_return` (first half); `play_hits_score`
-    (incl. explosion 08->09->0A->despawn), `bonus_rank_message`, `play_high_score`,
-    `play_rank_ensign` (second half).
-  - Run: start a fresh `AltirraBridgeServer` (info/ALTIRRA_BRIDGE_NOTES.md), then
-    `python tools/atari_states.py --token <token>` (the full 14-scenario run takes about
-    10-15 min headless; the long ones are the natural-expiry scenarios, 5954-7782 frames
-    each). `--scenario name[,name]` overwrites the manifest with just that subset — finish
-    with a full `--scenario all` run.
-    Determinism: one full run per fresh server; two fresh-server runs gave 0-field manifest
-    diff (ignoring `meta.generated_utc`) and 18/18 identical screenshot sha256. A reused
-    server's first boot can land 1 frame late vs INIT_ATTRACT (title PNG phase only) — always
-    use a fresh server per run.
-  - Verified facts the next task needs: boot/title page = high-score/rank page; SELECT
-    toggles `$04C7` (player) and OPTION toggles `$04CE` (rank page: ADMIRAL/ENSIGN) with
-    ~2-3 frame latency, no double toggle while held; START sets `$04C6=0` in 1 frame. Player X
-    is `$308D`/`$308E` (init `$60`/`$A0`, clamps `$37`/`$C8`, 1/frame, STICK bits 2/3 active-low);
-    `$302F-$3032` are shot slots 4-7 X (the brief's "player X `$302F`" was wrong). Boat X
-    `$303B-$303E` drifts once per 256 frames (`$11C4-$11CD`). Fire: 4 shots then reload lock
-    `$303F=$98` on wrap, cooldown `$3043=$20`, 33-frame cadence, auto-refire while held after
-    lock+cooldown; HUD shows a "RELOAD" label while locked. Timer: `$3087` BCD seconds (99), `$3088`
-    0-59 divider, `$3089` NOT a simple elapsed-seconds counter (`$63`/`$81` seen). Natural
-    expiry at ~5930 frames after START: `$30A6` INC, threshold re-arm BCD(5+45×`$30A6`), flags
-    `$30A8/$30A9` re-evaluated only there vs `$30AE/$30AF` (init 00/00), bonus branch if either
-    flag set -> message "NEXT BONUS TIME AT <threshold>" at `$26C6+`, threshold += $45,
-    `$3087=$30`, mode stays 0; else mode 1 and scores PERSIST (cleared at next START via
-    `$0612`). Best score `$04CA←$04C0, $04C9←$04C2, $04C8←$04C4` on greater (X=1 then 0).
-  - Hits: BCD add via table `$11D5-$11DC` (`00,01,01,03,03,05,05,10`) indexed by target type
-    `$3048+slot`; hit frame sets type->`08`, dir `$3051`->00, timer `$3057`=8->7, sfx `$3085`=$20,
-    consumes the matching shot slot; row-band-based geometry (shot X irrelevant; `$1F5A` bucket).
-    Explosion `08->09` (+7) `->0A` (+15) `->despawn` (+23; `$136D`); `0B` never persists;
-    explosion record bytes `$305D-$307F` never written; visible starburst = target-cell glyph
-    swap `$12E3`. `$3095-$309C` are a VBI shadow copy of `$D000-$D007`: a one-shot non-zero
-    byte at `$3095+consumed-slot` on the hit frame (source unresolved [H]).
-  - One-player fire-held reaches only BCD 49 at the first expiry (threshold 50) so the bonus
-    does NOT trigger; the two-player recipe (SELECT + fire on BOTH ports) qualifies (P0 63).
-    First-half `timer_end_return` "scores zero after return" check was vacuous (idle round).
-- **Lead corrections to the subagents' work** (all applied in the files): step 1 —
-  `$155F-$1572` is the reachable in-game tail of the `$153F` DLI handler (not orphan; range
-  `$153F-$1573`), `$04C6` write sites `$0602/$0619/$0864/$09E2/$1121/$1128`, DLI dispatch is
-  normal load-X-then-INC, `$3000` INC wording. Step 2 — see `docs/atari_states.md` §9.
-- **Known gaps / open [H] (details in `docs/atari_states.md` §4):** source of the `$3095`
-  hit-frame value; display path of the HUD "RELOAD" label; `$3089` semantics; exact frame the
-  title rank line re-points (scroll-phase event); 1-frame attract animation shift from
-  console-input timing; `0B` transient; state-0A glyph not discernible at 336×224;
-  `play_explosion` was folded into `play_hits_score` (no separate scenario).
-- **Stage 0 stays valid:** `docs/FEASIBILITY.md`, `tests/data/atari_profile_*.json`,
-  `atari_raster_*.json`, previews in `shots/stage0/`; NES spike facts in PROGRESS.md.
-- **Builder notes:** `seppia`/`qwen4-35b-a3b` subagents `s1-symbols`, `s1-states-a`,
-  `s1-states-b` are inactive. No AltirraBridgeServer / Mesen / Gearboy running.
-  `tools/atari_live.py` is unchanged since step 1 and is the shared helper module.
-
-## Gate decisions (user, 2026-12-15)
-
-- **G0: option A — default GBDK-2020 NES mapper, no per-frame raster kernel.** CHR-RAM and
-  default mapper; moving-row fine-X/coarse variants pre-shifted into tiles/CHR, updated as
-  dirty tiles; static palette/CHBASE bands baked into the four BG palettes/attributes
-  (palette fit remains a G4 check). No MMC3, no timed kernel. Custom NMI/`crt0` optional.
-- **G1: 0.8x fit accepted for gameplay art/sprites, fonts/text exempt.** Fonts/text ported
-  1:1 and fitted into the 256-pixel-wide NES screen by layout/reflow; Stage 0 previews are
-  not a text-layout reference.
-- **Deferred:** widening the gameplay area with 1:1 sprites only after the user playtests
-  and explicitly calls for it; do not implement it now.
+- **Step 1 (done):** `docs/atari_symbols.md` (address map, 29 routines, DLI/VBI architecture,
+  13 open questions in §13), `assets/atari/extracted/atari_symbols.json`,
+  `tools/atari_live.py`, `tools/atari_verify_anchor.py`, `tools/atari_xref.py`.
+- **Step 2 (done):** `tools/atari_states.py` deterministic real-input state-capture runner,
+  14 scenarios, manifest `tests/data/atari_states.json`, `docs/atari_states.md`.
+- **Step 3 (done, 2026-12-15):** `tools/atari_trace.py` — 11 per-frame trace scenarios, each
+  from a fresh boot (imported `atari_states.Runner.boot()`), real input only, compact diff
+  capture of 8 RAM regions + boundary hw samples; goldens `tests/data/atari_trace_<name>.json`
+  (11), screenshots `shots/recon/atari_trace_*.png` (27, sha256 in JSON), findings in
+  `docs/atari_traces.md` (+ §8 second half, §9 lead verification). Full run ≈18-19 min.
+  Key results: POKEY RANDOM is 4 call sites (`$0C0F/$0C1D/$0C30/$0C87`); `$14` does NOT gate
+  spawns; attract spawns demo targets; `$3089` = write-only play-seconds counter; title rank
+  re-point at recorded frame 85; attract re-init at frame 3,554; `RELOAD` label at `$05B4`
+  on lock frames; second START restarts the round (holding START re-runs INIT_SHARED).
+- **Step 4 (in progress):** `docs/atari_models.md` + `tools/rng_model.py`,
+  `tools/spawn_model.py`, `tools/spawn_validate.py` (4a: 100% agreement, 463,260 bytes,
+  11 goldens, exit 0, lead re-ran twice). Open: 4b collision/scoring, 4c object movement/
+  HSCROL rows, 4d round/flow/timer/bonus, 4e sound-state model.
+- **Gates:** G0 = option A (default mapper, no raster kernel; CHR-RAM); G1 = 0.8x for
+  gameplay art/sprites, fonts 1:1 + 256-px text fit; **G3 decided 2026-12-15: equivalent
+  software RNG generator preserving call-site odds is accepted** (no POKEY LFSR exactness);
+  **G2 open** (NES input mapping, D14 proposal: A=fire, B=OPTION, START/SELECT as themselves).
+- **Docs to keep updated every step (user, 2026-12-15):** HANDOFF, PROGRESS, the step's own
+  doc and cross-links in one commit with the work; also update the earlier docs a step
+  corrects (e.g. the attract-spawn correction should land in `atari_states.md` §2.4 /
+  `PORTING_PLAN.md` §2.3).
+- **Workflows:** the user ran a step-3 smoke test alternative: avoid long smoke runs —
+  run only the changed scenario during development and the full suite at a step gate.
+  The user is AFK at times; the lead makes decisions (D-level calls) and records them.
+- **Commit/push (user, 2026-12-15):** after every successful task commit and push (`origin`,
+  branch `qwen4-test`); still no `git add` of unrelated changes.
 
 ## Next steps (stage order)
 
-Stage 1 continues (steps 3-7 of `PORTING_PLAN.md`), in this order:
-1. **Live traces (step 3):** per-frame game variables, display-list values, per-row
-   DLI/palette/HSCROL/CHBASE events, PMG positions/shapes, collision latches. Goldens under
-   `tests/data/`, screenshots under `shots/recon/`. Reuse the `Runner` helpers and boot/input
-   recipes in `tools/atari_states.py` (`seg/press_consol/start_game/joy_hold_until_stable/
-   shot/check`) — e.g. a new `tools/atari_trace.py` driven by frame-indexed input timelines;
-   the inherited Keystone-Kapers `tools/atari_trace.py` recipe is not this game's.
-2. **Subsystem RE + Python models (step 4):** flow/rules, spawn/progression, object
-   tables/movement, collision, scoring/bonus/rank/reload, timer/two-player, scroll/animation,
-   RNG; validate models against the step-3 traces.
-3. **Asset extraction (step 5):** screens, both charsets, PMG shapes, colour tables, sound
-   tables, message/rank strings into `assets/atari/extracted/`, plus the G1 additions:
-   1:1 font extraction + 256-pixel text-fit design, complete fine-X/coarse tile/CHR variant
-   counts for option A across all states/player indices/OPTION levels, static palette/
-   attribute fit check (G4 evidence).
-4. **Sound inventory (step 6):** each effect's POKEY registers writes, channel/priority,
-   distortion/volume/timing, plus title music, from live **play** captures (not attract).
-5. **`docs/ATARI_RE_SPEC.md` (step 7)** with every claim *verified* or *hypothesis*; then
-   stop at **G2** (NES input mapping) and **G3** (POKEY RANDOM policy).
-After Stage 1: Stage 2 scaffolding/build/tests, then Stage 3 display engine (option A).
+1. **Step 4b:** collision + scoring model: shot lifecycle, row-band bucket `$1F5A`, the
+   `$3095-$309C` latch (consume shot slot), score BCD add `$11D5`, `$305A-$3079` explosion
+   records (indexed by shot slot; range left report-only in 4a). Use the model contract
+   (`hit_probe` injection) from `tools/spawn_model.py`. Validate on the 11 goldens.
+2. **Step 4c:** object movement: playfield rows/HSCROL counters (`$3008-$3015`, LMS
+   pointers), `$1277` scroll updates, boat drift, player row (`$300F`), target row
+   movement, display list changes (`$051F-$0562`).
+3. **Step 4d:** flow/rules/timer/two-player/bonus: `$04C6` modes, START restart, expiry
+   decision, `$3087/$3088/$3089`, threshold `$30A6/$30AE/$30AF`, flags `$30A8/$30A9`, best
+   score, high-score/title rows, rank row (`$04CE`).
+4. **Step 4e:** sound-state model: SFX counters (`$3084/$3085`), POKEY register values from
+   stable RAM copies; full live POKEY inventory stays step 6.
+5. **Step 5:** asset extraction (screens, both charsets, PMG shapes, colours, sound tables,
+   message/rank strings) + G1 additions (1:1 font extraction, 256-px text fit, fine-X/coarse
+   tile variants for option A, static palette/attribute fit check).
+6. **Step 6:** sound inventory from live play, not attract.
+7. **Step 7:** `docs/ATARI_RE_SPEC.md` (verified/hypothesis) + G2 gate (G3 decided).
+8. Stage 2: scaffolding/build/tests + first converted title screen ROM (~1 boot ROM);
+   Stage 3 display engine; Stage 4 playable core (~first playable ROM); Stage 5 flow;
+   Stage 6 sound; Stage 7 polish.
 
 ## Open items
 
-- Step 3 trace tool + goldens; step 4 models; step 5 asset extraction (incl. fonts, tile
-  variant counts, palette fit); step 6 sound inventory; step 7 spec + G2/G3.
-- Option A's pre-shifted tile/CHR workload still needs measured counts (Stage 1/3).
-- 13 open questions in `docs/atari_symbols.md` §13 (collision latch semantics, `$15E4-$1997`
-  data identity, `$054C-$054F` message/DL overlap, etc.) and the step-2 §4 unknowns above —
-  answer in step 3/4 traces.
-- Base builder spike palette visual test remains failed/unvalidated; CPU baseline only
-  (G0 chose the no-kernel path).
+- Step 4b-4e models; step 5-7.
+- `$3095-$309C` non-zero source [H]; `$3089` writer is single (static scan caveat);
+  decision-internal ordering (one VBI) needs breakpoints; ENSIGN (`&7`) cadence never
+  exercised live (no in-play OPTION press); `$15E4-$1997` data identity, `$054C-$054F` DL
+  overlap, `$2D26`, `$022F`, `$4E/$4F`, `$0222`, target struct, `$1F6A` consumer — §13.
+- Option A pre-shifted tile/CHR workload counts (Stage 1/3).
+- The `docs/atari_states.md` §2.4 / `PORTING_PLAN.md` §2.3 "targets don't spawn in attract"
+  is corrected by the step-3 trace (attract spawns demo targets) — fix the wording.
+- Builder notes: no AltirraBridgeServer / Mesen / Gearboy running. `s1-trace-a`,
+  `s1-trace-a2`, `s1-trace-b`, `s1-model-spawn` inactive.
 
 ## Where to look
 
@@ -127,18 +84,18 @@ After Stage 1: Stage 2 scaffolding/build/tests, then Stage 3 display engine (opt
 |---|---|
 | Rules and standing conventions | `AGENTS.md` |
 | Port plan (original) | `PORTING_PLAN.md` |
-| Stage 1 address map (step 1) | `docs/atari_symbols.md`, `assets/atari/extracted/atari_symbols.json` |
-| Stage 1 state captures (step 2) | `docs/atari_states.md`, `tools/atari_states.py`, `tests/data/atari_states.json`, `shots/recon/` |
-| Anchor live check | `tools/atari_verify_anchor.py`, `tests/data/atari_anchor_verify.json`, `tools/atari_live.py` |
+| Address map (step 1) | `docs/atari_symbols.md`, `assets/atari/extracted/atari_symbols.json` |
+| State captures (step 2) | `docs/atari_states.md`, `tools/atari_states.py`, `tests/data/atari_states.json` |
+| Live traces (step 3) | `docs/atari_traces.md`, `tools/atari_trace.py`, `tests/data/atari_trace_*.json` |
+| Models (step 4) | `docs/atari_models.md`, `tools/rng_model.py`, `spawn_model.py`, `spawn_validate.py` |
 | Stage 0 report | `docs/FEASIBILITY.md` |
 | History / rationale | `PROGRESS.md` (grep, do not read whole) |
 | Bugs and features | `BUGS&FEATS.md` |
-| Stage 0 tools | `tools/atari_profile_stage0.py`, `atari_raster_trace.py`, `atari_raster_events.py`, `atari_capture_stage0.py`, `make_08_preview.py` |
-| NES spike + probe | `tests/feasibility/`, `tests/verify_feasibility_spike.mjs` |
-| Raw recon artifacts | `assets/atari/extracted/`, `assets/atari/runtime/boot/`, `docs/atari_disasm*.txt` |
+| Tools list | `tools/README.md` |
 
 ## End of session
 
 Rewrite this file (short), append one `PROGRESS.md` entry without reading it
 (`Add-Content -Path PROGRESS.md -Encoding utf8 -Value @'...'@`), do not edit `AGENTS.md` for
-status. Stop any AltirraBridgeServer, MesenCE-MCP or Gearboy process you started.
+status. Stop any AltirraBridgeServer, MesenCE-MCP or Gearboy process you started. Commit and
+push after each successful task (user, 2026-12-15).

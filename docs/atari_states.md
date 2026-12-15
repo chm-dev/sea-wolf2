@@ -91,6 +91,8 @@ a re-press fired 1 frame later (slot life `$AA`) `[V-live]`.
 
 ### 2.4 Mission timer and expiry (`timer_end_return`)
 `$3087` (BCD `$99`) frozen in attract; ticks only in gameplay (`$1022` gate on `$04C6`),
+(correction 2026-12-15, `docs/atari_models.md` RNG/spawn §2: attract DOES spawn and move
+demo targets through the same spawn system; only the timer is gated on `$04C6`),
 `$3088` 0-59 divider, `$3089` = elapsed-seconds counter (INC `$1041` on the same 60-frame
 tick; read `$02` after ~2 s) `[V-live]`. Natural expiry with no input: `$3087` first reads
 `$00` at frame **5931** after START and `$04C6` returns to **1** in the same frame;
