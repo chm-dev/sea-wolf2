@@ -463,3 +463,20 @@ held) → 40 frames. Checks:
 - Consequence recorded in §8.1: because `$3001` is only zeroed *inside* INIT_SHARED (`$077E`)
   and the VBI re-increments it every held frame, **holding START re-runs the whole init every
   frame** — visible as `$3000`/`$3087` reading `$00` on 2 of the 4 held frames.
+## 9. Second-half lead verification (2026-12-15)
+
+`s1-trace-b`'s report checked against the files and a live partial re-run by the lead:
+- `tools/atari_trace.py` now has 11 scenarios (8 first half + `round_idle_expiry`,
+  `bonus_two_player_highscore`, `start_during_play`); the three new JSONs parse, their
+  `checks_passed` read 10/10, 15/15 and 4/4 and all 9 new PNG sha256s match the PNGs on
+  disk. `round_idle_expiry` measured `$3088` wraps = 99 = `$3089` increments, `$3089`=99 at
+  the decision; `bonus_two_player_highscore` decisions at 5971 (bonus, threshold 95, message
+  `NEXT BONUS TIME AT 009500 `, timer `$30`) and 7771 (return, best 129, title row
+  `008100  `); `start_during_play` restarts the round at frame 189 with `$04C6` never 1.
+- Lead re-ran `--scenario start_during_play` alone on a fresh server: 4/4 checks, exit 0
+  (9 s wall, 232 frames, 67 KB). The two long scenarios were not re-run by the lead; their
+  determinism (0-field diff, 27/27 PNG sha256 across two full fresh-server runs, 83/83
+  checks) is the subagent's measured claim.
+- The subagent's full `--scenario all` run took ~18-19 min (1093 s / 1132 s) on the shared
+  local model host; a full trace re-run is now the most expensive regression, so keep
+  smoke tests to the scenario being changed and run `all` only at a step gate.
