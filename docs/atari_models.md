@@ -11,6 +11,7 @@ emulator needed.
 | Subsystem | Model | Validator | Status |
 |---|---|---|---|
 | RNG (POKEY $D20A) + target spawn/progression | `tools/rng_model.py`, `tools/spawn_model.py` | `tools/spawn_validate.py` | **done, 100% on all 11 goldens (exit 0)**; lead re-ran the validator twice (exit 0, identical output, 0 mismatches / 463,260 compared bytes) and spot-checked the three corrections |
+| Shot lifecycle + collision + scoring | `tools/collision_model.py` | `tools/collision_validate.py` | **done, 100% on all 11 goldens (exit 0)**; 0 mismatches / 2,007,460 compared bytes across 9 windows, 122 collision events (48 hits + 74 records), hit-set and spawn-timeline cross-checks clean |
 
 Lead review notes (2026-12-15): accepted. The three corrections (the `$14` cadence gate
 does not throttle spawns; attract spawns demo targets; `$305A-$3079` explosion records are
@@ -388,7 +389,251 @@ Residual scope exclusions (stated, not hidden):
 * Run: `python tools/spawn_validate.py` (add `--scenario name[,name...]` to
   subset). Exit 0 = pass. No emulator, no network, deterministic.
 
-Open items handed forward: collision/shot subsystem model (uses the
-`hit_probe` injection contract defined here); sound channel-4 special-target
-tone; DL/screen rendering of target rows (needs the `$15D4`/`$2512` template
-data + `$1277` scroll effects).
+Open items handed forward: sound channel-4 special-target tone; DL/screen
+rendering of target rows (needs the `$15D4`/`$2512` template data + `$1277`
+scroll effects). The collision/shot subsystem model handed forward by 4a is
+delivered in the next section (sub-task b).
+
+---
+
+# Collision and scoring (Stage 1 step 4, sub-task b)
+
+Scope: the shot lifecycle and the collision/scoring subsystem of the deferred
+VBI — the shot slots `$3023-$3032`, the reload/ammo/cooldown bytes
+`$303F-$3044`, the collision scan `$0CC7-$0D76`, the hit bookkeeping (target
+type/dir/timer, BCD score `$04C0-$04C5`), the playfield-explosion records
+`$305A-$3079` with their blit/end-of-life loop `$0D7E-$0DC3` + `$12E3`, and
+the two SFX counters `$3084`/`$3085`. Model `tools/collision_model.py`,
+validator `tools/collision_validate.py`.
+
+Out of scope (other sub-tasks/tasks): the hardware collision *latch values*
+(fed in from the traces — §10), target spawn/progression (4a, reused
+unchanged through its `hit_probe` contract), DL/screen rendering of the
+explosion glyphs, sound generation, and round/mode management (the INIT /
+restart / round-end transitions are *detected and re-synchronised*, not
+modelled — §10).
+
+## 1. Byte map [V-stat]
+
+Every address below is a write or read site in `docs/atari_disasm_0400.txt`.
+
+| Bytes | Meaning | Written / read by |
+|---|---|---|
+| `$3023-$302A` | shot life, slots 0-7 | fire `$0E96`, decay `$0EBA`, scan-consume `$0D6D`, decay-clear `$0EDD` |
+| `$302B-$3032` | shot X, slots 0-7 | fire `$0E91`, scan-consume `$0D6A`, decay-clear `$0EE0`, round-end `$113C`/`$1164` |
+| `$3013-$301A` | life shadow the scan reads | `$0AA7` / `$0A54` (two 4-byte halves, index `$3007`) |
+| `$303F`/`$3040` | reload lock (P0/P1) | set `$98` `$0E7F`, dec `$0E60` |
+| `$3041`/`$3042` | magazine ammo (P0/P1) | `$0E70-$0E78` (`(ammo-1) & 3`) |
+| `$3043`/`$3044` | fire cooldown (P0/P1) | set `$20` `$0E6D`, dec `$0E55` |
+| `$305A-$3061` | explosion-record pointer low | `$0D0E` |
+| `$3062-$3069` | explosion-record pointer high | `$0D16` |
+| `$306A-$3071` | explosion bucket (Y) | `$0D1C` |
+| `$3072-$3079` | explosion lifetime | set `$10` `$0D21`, dec `$12E8` |
+| `$3084`/`$3085` | shot / explosion SFX counters | set `$1F` `$0E9B` / `$20` `$0D75`, dec `$0EE9-$0F18` |
+| `$3095-$309C` | collision latch (**hardware input**) | `$09BD` = copy of `$D000-$D007`; cleared by HITCLR `$09C3` |
+| `$04C0-$04C5` | score, BCD, interleaved P0/P1 | hit adds `$0D54`/`$0D5C`; INIT clear `$061C` |
+| `$30A8`/`$30A9` | player "qualified" flags | INIT `$066C` (=1), round-end `$10B4`/`$10C9` |
+| `$308D`/`$308E` | boat X per player (fire source) | INIT `$06BC`/`$06C3` (`$60`/`$A0`) |
+
+Slot ↔ player: the fire path computes `slot = $1F8F[(player << 2) + ammo]`
+(`$1F8F` is the identity over 0-7 [V-stat]), so player 0 owns slots 0-3 and
+player 1 slots 4-7. The score byte for a hit is `$04C2 + (slot >> 2)` (low)
+and `$04C0 + (slot >> 2)` (high) [V-stat `$0D3F-$0D5C`].
+
+## 2. Shot ↔ GTIA mapping [V-stat]
+
+The eight shot slots are drawn as four missiles and four players, which is why
+one 8-byte latch covers all of them:
+
+* P0 shots (slots 0-3, `$302B-$302E`) are written to **HPOSM0-3** (`$D004-
+  $D007`) by the `$0A2C` loop → drawn as missiles M0-M3 → their playfield
+  collisions read back at `$D000-$D003` (M0PF-M3PF) → latch bytes 0-3.
+* P1 shots (slots 4-7, `$302F-$3032`) are written to **HPOSP0-3** (`$D000-
+  $D003`) by the DLI band at `$1462-$147A` → drawn as players P0-P3 → their
+  collisions read back at `$D004-$D007` (P0PF-P3PF) → latch bytes 4-7.
+* The boat itself is written to HPOSP0-3 by `$0994-$099B` (from `$303B-
+  $303E`); the P1 shots reuse those players at a different raster line via the
+  VCOUNT-triggered DLI (`$145C` writes `$D017`).
+
+Register semantics [Altirra Hardware Reference Manual, GTIA]: `$D000-$D003`
+write HPOSP0-3 / read M0PF-M3PF; `$D004-$D007` write HPOSM0-3 / read P0PF-
+P3PF; `$D01E` = HITCLR. The game copies `$D000-$D007` into `$3095-$309C` at
+`$09B8-$09BD` and clears the latches at `$09C3` — i.e. the scan sees the
+collisions of the *previous* displayed frame.
+
+## 3. Fire path `$0E40-$0EAB` [V-stat]
+
+Gated on `$04C6 == 0` (play mode). Per player X (`$04C7` down to 0):
+
+1. `$30A8+X == 0` → skip (player not qualified);
+2. `$3043+X != 0` → decrement, skip (cooldown);
+3. `$303F+X != 0` → decrement, skip (reload lock);
+4. `$0284+X != 0` → skip (button up);
+5. else: `$3043+X := $20`; `ammo := (ammo - 1) & 3`; if `ammo == 0` then
+   `$303F+X := $98`; `slot := $1F8F[(X << 2) + ammo]`; `$302B+slot := $308D+X`
+   (boat X); `$3023+slot := $AC`; `$3084 := $1F`; if `ammo == 3` then
+   `$3093+X := 1` (write-only scratch, never read [V-stat]).
+
+Observed cadence [V-live]: with the button held, a shot every 33 frames
+(`$20` cooldown + 1); after the 4th shot the `$98` (152) reload lock applies,
+giving the 185-frame gap seen in `play_fire` (f112 → f297 = 32 + 152 + 1).
+
+## 4. Decay `$0EAD-$0EE7` [V-stat]
+
+Per slot: `life -= 2`; if `>= $90` stop; else `life += 1` and if the
+*pre-increment* value was `>= $68` stop (note `$0EC7 CMP #$68` tests A, which
+`INC` does not update — easy to get wrong); else if `$14 & 1` then `life += 1`;
+if the result is `< $40` the shot dies (`life := 0`, `shotX := 0`). The outer
+loop runs `$04CE + 1` times (`$04CE = 0` in all goldens → one pass [V-live]).
+
+## 5. Collision scan `$0CC7-$0D76` [V-stat]
+
+`X = 7 … 0`: skip when `latch[X] == 0`; `v := shadow[X] + 4` (the shot's
+*previous-frame* life + 4 — the distance band it has reached); skip when
+`v >= $9E` (too young); find the bucket `Y` = the largest index with
+`v >= $1F5A[Y]` (`$40 $50 $60 $70 $80 $90`), else skip. Then:
+
+* `Y < 3` → **hit path**: if `targets[Y].type >= 8` skip (already exploding);
+  else mark the target hit (§6), consume the shot, `$3085 := $20`.
+* `Y >= 3` → **record path**: requires `latch[X] & $08`; write the
+  playfield-explosion record (§7), consume the shot, `$3085 := $20`.
+
+Consumption = `$302B+X := 0`, `$3023+X := 0`, `$D004+X := 0` (the missile X
+register). The bucket table and the `>= $9E` guard are read from `$1F5A`/
+`$1F8F`-style tables and re-checked against the image by the validator.
+
+## 6. Hit bookkeeping `$0D32-$0D75` [V-stat]
+
+On a hit of target Y by shot slot X: `targets[Y].timer := 8` (`$3057+Y`),
+`targets[Y].dir := 0` (`$3051+Y`), then the BCD score add
+`SCORE_TABLE[type]` (`$11D5` = `00 01 01 03 03 05 05 10`) into
+`$04C2 + (X >> 2)` with the carry into `$04C0 + (X >> 2)` (SED-mode ADC —
+the carry is set only when the *result* exceeds `$99`, not on low-nibble
+overflow), then `targets[Y].type := 8` (`$3048+Y`). The target mutation is
+applied to the 4a `SpawnModel` slot objects through the `hit_probe` contract,
+so the same-frame explosion-timer decrement (`$0DC6`, timer 8 → 7) happens
+exactly as in the real VBI — the goldens show `timer = 7` on the hit frame
+[V-live].
+
+## 7. Explosion records and blit [V-stat]
+
+Record path writes, indexed by **shot slot** (confirms the 4a §8 correction):
+`$305A+slot` / `$3062+slot` = `$051F/$0520 + ($15D4[Y])` plus
+`((shotX - $20) >> 2)` (16-bit add), `$306A+slot := Y`, `$3072+slot := $10`.
+The blit loop `$0D7E-$0DC3` walks the slots high→low and, per non-empty
+record, calls `$12E3` twice (±`$28` row step, chosen by `Y == 4`); `$12E3`
+decrements `$3072+slot` and, at 0, clears `$305A/$3062+slot`. Two calls per
+frame from `$10` ⇒ a record lives 8 frames [V-live: `$3072+slot = $0E` on the
+write frame, cleared 8 frames later]. The glyph bytes written through `($C4)`
+are display-only and not modelled.
+
+## 8. SFX counters `$0EE9-$0F18` [V-stat]
+
+`$3084` (set `$1F` on fire) and `$3085` (set `$20` on hit/record) decrement
+only on frames where `$14 & 1`. The parity phase is not directly observable,
+so the validator derives it from the frames where the goldens actually
+decrement one of the two counters and then checks *all* observations agree
+(they do, in every scenario [V-live]).
+
+## 9. VBI ordering implemented [V-stat]
+
+1. shadow copy `$3013 ← $3023` (`$0A8C` block, before the target movement);
+2. target movement / spawn (4a `SpawnModel`);
+3. **collision scan** `$0CC7` (runs at 4a's `hit_probe` point — after the
+   spawn attempts `$0C00`, before the explosion timers `$0DC6`);
+4. explosion blit / end-of-life `$0D7E` + `$12E3`;
+5. explosion timers `$0DC6` (4a);
+6. fire `$0E40`; 7. decay `$0EAD`; 8. SFX counters `$0EE9`.
+
+Two VBI *early exits* skip the whole body and are honoured by the validator:
+`$09B5` when `$3000 == 0` (game not started) and `$09E5` when the `$09D6`
+START test fails (that path bumps `$3001`, which is written nowhere else
+except the one-shot clear at `$077E` — so a change in `$3001` identifies it
+exactly [V-stat]). The console-key wait at `$0A00` (jumps to the VBI tail
+`$11D0`) is covered by 4a's `console_skip_windows`.
+
+## 10. Validation
+
+`tools/collision_validate.py` (host-only, deterministic, no emulator) drives
+`SpawnModel` + `CollisionModel` frame by frame over all 11 goldens and
+compares nine windows. Compared: shots `$3023-$3032`, guns `$303F-$3044`,
+shadow `$3013-$301A`, score `$04C0-$04C5`, SFX `$3085`, targets `$3045-$3059`
+(RANGE_A), records `$305A-$3062` (RANGE_B), records-tail `$3063-$3079`, SFX
+`$3084`. Reported but *not* compared: `$3095-$309C` (hardware input, §11).
+Two independent cross-checks run per scenario: the model's predicted hit set
+vs the trace-detected hit set, and the model's predicted shot-spawn timeline
+vs the golden's.
+
+Actual output (2026-12-15, `python tools/collision_validate.py`, exit 0; two
+consecutive runs byte-identical):
+
+```text
+table self-check (assets/atari/extracted/mem_0400_3BFF.bin): OK
+
+scenario                   frames     shots      guns    shadow     score       sfx   targets      recs      rec2      sfx2  hits  NZlat
+--------------------------------------------------------------------------------------------------------------------------------------------
+title_attract                 400      0/6384     0/2394     0/3192     0/2394     0/ 399     0/8379     0/3591     0/9177     0/ 399     0      0
+title_option                  400      0/6384     0/2394     0/3192     0/2394     0/ 399     0/8379     0/3591     0/9177     0/ 399     0      0
+title_select                  400      0/6384     0/2394     0/3192     0/2394     0/ 399     0/8379     0/3591     0/9177     0/ 399     0      0
+play_idle                     413      0/6592     0/2472     0/3296     0/2472     0/ 412     0/8652     0/3708     0/9476     0/ 412     0      0
+play_fire                     713      0/11392    0/4272     0/5696     0/4272     0/ 712     0/14952    0/6408     0/16376    0/ 712     4     12
+play_move                     613      0/9792     0/3672     0/4896     0/3672     0/ 612     0/12852    0/5508     0/14076    0/ 612     0      0
+p2_fire                       641      0/10240    0/3840     0/5120     0/3840     0/ 640     0/13440    0/5760     0/14720    0/ 640     6      6
+attract_timeout              4400      0/70384    0/26394    0/35192    0/26394    0/4399     0/92379    0/39591    0/101177   0/4399     0      0
+round_idle_expiry            6004      0/96048    0/36018    0/48024    0/36018    0/6003     0/126063   0/54027    0/138069   0/6003     0      0
+bonus_two_player_highscore   7855      0/125664   0/47124    0/62832    0/47124    0/7854     0/164934   0/70686    0/180642   0/7854   112    110
+start_during_play             232      0/3696     0/1386     0/1848     0/1386     0/ 231     0/4851     0/2079     0/5313     0/ 231     0      0
+--------------------------------------------------------------------------------------------------------------------------------------------
+TOTAL                                 0/352960     0/132360   0/176480   0/132360   0/22060     0/463260   0/198540   0/507380   0/22060   122
+
+compared bytes: 2007460; mismatches: 0; collision events: 122; scenarios with a
+hit-set mismatch: 0; scenarios with a spawn-timeline mismatch: 0
+```
+
+122 collision events = 48 hits + 74 playfield records (play_fire 1+3, p2_fire
+3+3, bonus 44+68). The 44 bonus hits reproduce every score digit change in
+`$04C0-$04C5` (BCD, interleaved) with zero mismatches over the whole scenario.
+External transitions detected and re-synchronised (round management, out of
+scope): `p2_fire` f28 INIT; `attract_timeout` f3554 INIT; `bonus` f28 INIT,
+f7771 SFX-clear + shot-X clear (round end → attract), f7818 INIT;
+`start_during_play` f1 + f188 INIT.
+
+Fire-button inputs: `p2_fire` and `bonus` carry fire bits in
+`meta.input_timeline` (used as-is); `play_fire` and `start_during_play` do
+not, so their button-down frames are derived from the observed shot spawns —
+which is still a real check, because the model has to reproduce those frames
+*and* the slot/ammo/lock sequencing that goes with them (all scenarios report
+`model shot-spawn timeline ==` the golden's).
+
+## 11. Scope exclusions (stated, not hidden)
+
+* **`$3095-$309C` is an input, not a prediction.** The latch is a copy of GTIA
+  `$D000-$D007` taken at `$09B8`; its values are produced by the display
+  hardware from sprite/playfield overlap and are not derivable from RAM state.
+  The validator feeds the traced bytes in, so everything *downstream* of the
+  latch (bucket selection, hit vs record, consumption, score, records, SFX) is
+  predicted and compared. This leaves `docs/atari_symbols.md` §13 Q4 (the
+  readback semantics of `$3095-$309C`) as the only unresolved question, and it
+  is a hardware question, not a model one.
+* Round/mode management (INIT, round restart, the `$1056-$1173` round-end
+  evaluation, the `$30A8/$30A9` qualification flags, the `$04C6` transitions)
+  is *detected and re-synchronised*, not modelled — that is sub-task 4d. The
+  re-sync points are printed per scenario so nothing is hidden.
+* Boot-time state before frame 0 (the models initialise from the trace's
+  frame-0 image), as in 4a.
+* The `$14` frame-counter writer is external (4a §3); only its parity is used.
+* Explosion *glyph* rendering through `($C4)` and the DL bytes `$051F/$0520`
+  are display-side; the record *pointers* are compared because they are RAM
+  state, but the DL bytes themselves belong to the rendering sub-task.
+* `$3093/$3094` (the write-only scratch the fire path sets) are not compared —
+  nothing reads them [V-stat].
+
+---
+
+Lead verification (2026-12-15, step 4b): the validator was re-run by the lead twice on the
+host - exit 0, byte-identical output, **0 mismatches over 2,007,460 compared bytes** (9
+windows x 11 scenarios), 122 collision events (48 hits + 74 records), hit-set and
+shot-spawn-timeline mismatch counts 0. Accepted. The hardware-input point is noted:
+`$3095-$309C` is the GTIA collision-latch readback fed into the model from the traces, not
+predicted - for the NES port it becomes a software collision derived from the same shapes
+and positions (see `PORTING_PLAN.md` 2.4); leave solving the Atari latch source [H].

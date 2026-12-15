@@ -24,10 +24,11 @@ port code yet.
   spawns; attract spawns demo targets; `$3089` = write-only play-seconds counter; title rank
   re-point at recorded frame 85; attract re-init at frame 3,554; `RELOAD` label at `$05B4`
   on lock frames; second START restarts the round (holding START re-runs INIT_SHARED).
-- **Step 4 (in progress):** `docs/atari_models.md` + `tools/rng_model.py`,
-  `tools/spawn_model.py`, `tools/spawn_validate.py` (4a: 100% agreement, 463,260 bytes,
-  11 goldens, exit 0, lead re-ran twice). Open: 4b collision/scoring, 4c object movement/
-  HSCROL rows, 4d round/flow/timer/bonus, 4e sound-state model.
+- **Step 4 (in progress):** 4a done - `tools/rng_model.py`, `spawn_model.py`,
+  `spawn_validate.py` (100% agreement, 463,260 bytes, exit 0, lead-verified). 4b done -
+  `tools/collision_model.py`, `collision_validate.py` (0 mismatches / 2,007,460 bytes,
+  122 collision events, 11 goldens, exit 0, lead re-ran twice, deterministic). Open: 4c
+  object movement/HSCROL rows, 4d round/flow/timer/bonus, 4e sound-state model.
 - **Gates:** G0 = option A (default mapper, no raster kernel; CHR-RAM); G1 = 0.8x for
   gameplay art/sprites, fonts 1:1 + 256-px text fit; **G3 decided 2026-12-15: equivalent
   software RNG generator preserving call-site odds is accepted** (no POKEY LFSR exactness);
