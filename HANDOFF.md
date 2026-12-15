@@ -27,8 +27,10 @@ port code yet.
 - **Step 4 (in progress):** 4a done - `tools/rng_model.py`, `spawn_model.py`,
   `spawn_validate.py` (100% agreement, 463,260 bytes, exit 0, lead-verified). 4b done -
   `tools/collision_model.py`, `collision_validate.py` (0 mismatches / 2,007,460 bytes,
-  122 collision events, 11 goldens, exit 0, lead re-ran twice, deterministic). Open: 4c
-  object movement/HSCROL rows, 4d round/flow/timer/bonus, 4e sound-state model.
+  122 collision events, 11 goldens, exit 0, lead re-ran twice, deterministic). 4c done - `tools/movement_model.py`, `movement_validate.py`
+  (0 mismatches / 2,123,718 bytes, 11 goldens, exit 0, lead-verified; per-frame display
+  model state in `docs/display_model_state.json`). Open: 4d round/flow/timer/bonus, 4e
+  sound-state model.
 - **Gates:** G0 = option A (default mapper, no raster kernel; CHR-RAM); G1 = 0.8x for
   gameplay art/sprites, fonts 1:1 + 256-px text fit; **G3 decided 2026-12-15: equivalent
   software RNG generator preserving call-site odds is accepted** (no POKEY LFSR exactness);

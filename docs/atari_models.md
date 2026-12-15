@@ -12,6 +12,7 @@ emulator needed.
 |---|---|---|---|
 | RNG (POKEY $D20A) + target spawn/progression | `tools/rng_model.py`, `tools/spawn_model.py` | `tools/spawn_validate.py` | **done, 100% on all 11 goldens (exit 0)**; lead re-ran the validator twice (exit 0, identical output, 0 mismatches / 463,260 compared bytes) and spot-checked the three corrections |
 | Shot lifecycle + collision + scoring | `tools/collision_model.py` | `tools/collision_validate.py` | **done, 100% on all 11 goldens (exit 0)**; 0 mismatches / 2,007,460 compared bytes across 9 windows, 122 collision events (48 hits + 74 records), hit-set and spawn-timeline cross-checks clean |
+| Object movement + row scroll + display list | `tools/movement_model.py` | `tools/movement_validate.py` | **done, 100% on all 11 goldens (exit 0)**; 0 mismatches / 2,123,718 compared bytes across 7 windows (21,894 frames), plus the per-frame DISPLAY MODEL STATE dump for Stage 3 |
 
 Lead review notes (2026-12-15): accepted. The three corrections (the `$14` cadence gate
 does not throttle spawns; attract spawns demo targets; `$305A-$3079` explosion records are
@@ -637,3 +638,283 @@ shot-spawn-timeline mismatch counts 0. Accepted. The hardware-input point is not
 `$3095-$309C` is the GTIA collision-latch readback fed into the model from the traces, not
 predicted - for the NES port it becomes a software collision derived from the same shapes
 and positions (see `PORTING_PLAN.md` 2.4); leave solving the Atari latch source [H].
+
+---
+
+# Object movement and row scrolling (Stage 1 step 4, sub-task c)
+
+Scope: the per-frame motion of everything that scrolls — the eight HSCROL
+row-pairs and their LMS pointers, the display-list bytes they live in, the boat
+drift, the two player boats and the shot-X bytes that feed the PMG position
+copies — plus the deferred-VBI ordering that produces them. Out of scope (other
+sub-tasks): the spawn RNG and target progression (4a), collision/scoring (4b),
+round/mode management (4d) and the rendering itself (Stage 3). Target hits,
+spawns and fires are *injected* from the traces, exactly as 4a/4b do.
+
+Models `tools/movement_model.py` (`MovementModel`), validator
+`tools/movement_validate.py`. Host-only, deterministic, no emulator.
+
+## 1. The scroll helper `$1277` [V-stat]
+
+One row's fine scroll. `Y` selects the row (counter `$3008+Y`, DL offsets
+`$15D4+Y`); `X` is the direction byte:
+
+| `X` | counter `$3008+Y` | effect on the row's two 16-bit LMS pointers |
+|---|---|---|
+| `$01` | `!= 3` → `+1`; `== 3` → `0` | on the 3→0 wrap: both pointers **−1** |
+| `$FF` | `!= 0` → `−1`; `== 0` → `3` | on the 0→3 wrap: both pointers **+1** |
+| other | unchanged | none (the routine returns untouched) |
+
+The pointers are the 16-bit values at DL offset `o` and `o+3` (`$15D4+Y` gives
+`o`); the borrow propagates through the high byte (`DEC low / BNE / DEC high`).
+A row-pair is two screen rows, hence two DL entries three bytes apart.
+Counters take all four values 0-3 [V-live]; the wrap moves the pointer by one
+byte, i.e. one coarse step of four logical pixels [V-stat + FEASIBILITY §2].
+
+## 2. Row map, HSCROL counters and CHBASE [V-stat]
+
+Screen geometry: 27 rows of 8 lines. Rows 0-2 blank, 3-6 mode 4 without HSCROL,
+7-18 mode 4 with HSCROL, 19-20 mode 2 text, 21-24 mode 4 with HSCROL, 25-26
+mode 2 text. The eight HSCROL row-pairs and their counter indices:
+
+| rows | object | counter `$3008+n` | CHBASE |
+|---|---|---|---|
+| 7-8 | target 0 / title row | 0 | `$38` |
+| 9-10 | target 1 / title row | 1 | `$38` |
+| 11-12 | target 2 / title row | 2 | `$38` |
+| 13-14 | background wave 0 | 3 | `$38` |
+| 15-16 | background wave 1 | 4 | `$38` |
+| 17-18 | background wave 2 | 5 | `$38` |
+| 21-22 | player 0 | 7 | `$38` |
+| 23-24 | player 1 | 8 | `$38` |
+
+Counter 6 (`$300E`) is never written by the DLI chain [V-stat]. CHBASE is `$38`
+everywhere except rows 19-20 and 25-26 (`$20`, the mode-2 text rows), which the
+DLI chain switches at `$0549`/`$0559` and restores at `$054F`.
+
+## 3. DLI schedule [V-stat + V-live]
+
+Thirteen events; the handler addresses and effects are from the disassembly, the
+raster lines and register sources are the measured table
+`tests/data/atari_raster_events.json` (`events`):
+
+| # | handler | line | effect |
+|---|---|---|---|
+| 0 | `$13F0` | 24 | COLBK ← `$1F73` |
+| 1 | `$140C` | 32 | COLBK ← `$1F74` |
+| 2 | `$1428` | 40 | COLPM0-3 ← `$1F6A`, COLBK ← `$1F75` |
+| 3 | `$1453` | 48 | HSCROL ← `$3008[0]`; HPOSP0-3 ← `$302F`; colours |
+| 4 | `$14A7` | 72 | HSCROL ← `$3008[1]` |
+| 5 | `$153F` | 88 | HSCROL ← `$3008[2]`, COLBK ← `$15B3` |
+| 6 | `$14A7` | 104 | HSCROL ← `$3008[3]` |
+| 7 | `$14A7` | 120 | HSCROL ← `$3008[4]` |
+| 8 | `$1573` | 136 | HSCROL ← `$3008[5]`, COLBK/COLPF2 ← `$15B4` |
+| 9 | `$14EB` | 152 | CHBASE ← immediate; HSCROL ← `$300F` (player 0) |
+| 10 | `$1505` | 168 | CHBASE ← immediate; COLPF2 ← `$1F70`, COLPF1 ← `$15B6` |
+| 11 | `$14A7` | 184 | HSCROL ← `$3008[8]` (player 1) |
+| 12 | `$1522` | 200 | CHBASE ← immediate; COLPF2 ← `$15B5`, COLPF1 ← `$15B7` |
+
+The CHBASE immediates are `$20` at events 9 and 12 and `$38` at event 10, which
+is what produces the per-row CHBASE column of §2.
+
+## 4. Deferred-VBI order [V-stat]
+
+`$09C6` attract page flip → `$0A0C` banner countdown → `$0AD7` target movement
+→ `$0B19` cadence gate + `$0B36` presentation block → `$0C00` spawn (+`$0C91`
+DL write) → `$0CC7` collision marking → `$0DC6` explosion timers → `$0DFD`
+player movement → `$0E40` fire/decay → `$11BE` boat drift.
+
+Two exit paths were found only by comparing model against trace:
+
+* **Attract page flip lags one frame.** `$09C6` copies `$2500+Y → $053A+Y`
+  (Y = `$11..0`) when `$04C6 != 0`, but the flag it reads is the one the
+  foreground set while the *previous* frame ran. So the flip visible in frame N
+  follows the mode of frame N−1, not of frame N [V-live: the play→attract
+  transition frames of `attract_timeout` f3555/f5943 and `bonus` f7771/f7817].
+* **`$D01F` bit 0 clear truncates the VBI.** `$09D6-$09E5`: when bit 0 is
+  clear the handler increments `$3001`, clears `$04C6` and jumps out, so no
+  gameplay update runs. `$3001` is written nowhere else except the INIT
+  (`$077E`), so " `$3001` changed " identifies those frames [V-stat + V-live:
+  `bonus` f7817].
+
+## 5. Cadence gate and presentation block [V-stat]
+
+`$0B19`: the presentation runs only when `(($14 & mask) | $04C6) == 0`, i.e.
+mode 0 (`$04C6 == 0`) *and* `$14 & 3 == 0` (ADMIRAL, `$04CE == 0`) or
+`$14 & 7 == 0` (ENSIGN, `$04CE != 0`). The block itself
+(`$0B36-$0BFD`) scrolls rows 3/4/5 with `$FF`/`$01`/`$FF`, then
+`$307A ^= 1`; if the new `$307A != 0` it decrements `$307B` and, at `$10`,
+loads `$CA-$CD`, at `$02` sets `$30B1 = 1`, and at `$FF` resets
+`$307B := $4F`, shuffles the DL and sets `$30B0 = 1`.
+
+`$CA-$CD` (the title/bonus message pointers): `26 2D 76 2D` for ADMIRAL
+(`$0B7A-$0B88`), `C6 2D 16 2E` for ENSIGN (`$0B67-$0B77`) [V-stat].
+
+`$30B0`/`$30B1` are set by this block but **always read 0 in the post-VBI
+sample**: the foreground loop consumes and clears them inside the same frame
+[V-live: 0 in all 21,894 compared frames]. Only `$307A`/`$307B` are comparable.
+
+## 6. Spawn / despawn display-list writes [V-stat]
+
+`$0C91`: the delta is `$30` when the direction byte's bit 7 is clear, else
+`$00`; both LMS pairs of the row become template + delta and `$3008,X = 0`.
+Type 7 (the banner target) additionally writes `$054C-$054F = 44 E6 26 84` and
+`$30A5 = $20`, but only while `$04C6 == 0`; when `$30A5` runs 1→0 the bytes
+revert to `42 96 26 82` (`$0A0C-$0A2A`).
+
+Natural despawn (counter ≥ `$C0`) clears occ/dir/counter/type and leaves the DL
+alone; the explosion path (type 8→9→10→11) calls `$136D`, whose only caller is
+`$0DEF`, and that *does* restore the DL from the template and reset
+`$3008,Y = 0`.
+
+## 7. Player movement, fire, boat drift [V-stat]
+
+`$0E06`: X = −1 iff `(stick & 4) == 0 and px >= $38`; X = +1 iff
+`(stick & 8) == 0 and px < $C8` — the right test always runs after the left, so
+it wins when both apply. `$04C7 = 1` runs the loop twice (port 1 then port 0),
+`= 0` once. Clamp range [ `$37`, `$C8` ] = [55, 200] [V-live].
+
+`$0E82-$0E91`: the shot slot comes from `$1F8F[(player << 2) + ammo]`,
+`shotx[slot] = px[player]` (`$308D` for player 0, `$308E` for player 1) and the
+life is `$AC`. When a shot's life runs out below `$40` the decay loop clears the
+life *and* the X byte together (`$0EDB-$0EE0`).
+
+`$1130-$1154`: while `$30A6 != 0 and $30A8 == 0` (the round-over/results phase)
+the player-0 shot-X bytes `$302B-$302E` and PMG `$D004-$D007` are cleared. The
+condition implies `$302B-$302E == 0` in **every** frame of all 11 goldens
+(108 frames carry the condition, 0 violations) [V-live].
+
+`$11BE`: when `$14 & $FF == 0`, `$303B/$303C` increment and
+`$303D/$303E` decrement — once per 256 frames [V-live: the drift frames are
+exactly 256 apart in every scenario that runs long enough].
+
+## 8. INIT [V-stat]
+
+`$0628` clears `$3000-$30FF` and `$0580-$05FF`, loads `$303B-$303E` from
+`$0941-$0944`, `$308D := $60`, `$308E := $A0`, `$307B := $9F`, and copies 80
+bytes from `$2512` to the DL (`$0707`). The trace samples it across two frames:
+the first shows the cleared block with `$307B = $9F` but the *old* DL, the
+second the re-copied DL. The validator detects the second as the re-sync point
+and excludes the first [V-live].
+
+## 9. Validation
+
+`tools/movement_validate.py` reconstructs the trace regions, seeds the model
+from frame 0, derives the externally-decided events (spawn/hit/despawn/fire/
+expire) and the `$14` anchor, then compares seven windows per frame:
+
+| win | bytes | content |
+|---|---|---|
+| A | `$051F-$0562` | display-list copy window (68 B) |
+| B | `$3008-$3010` | the nine HSCROL counters |
+| C | `$302B-$3032` | shot X = PMG position sources |
+| D | `$303B-$303E` | boat drift |
+| E | `$308D-$308E` | player X |
+| F | `$307A`/`$307B` | presentation flags |
+| G | `$00CA-$00CD` | title/bonus message pointers |
+
+Actual output (2026-12-16, `python tools/movement_validate.py`, exit 0; two
+consecutive runs byte-identical):
+
+```text
+scenario                   frames    cmp A:$051F-$0562 B:$3008-$3010 C:$302B-$3032 D:$303B-$303E E:$308D-$308E F:$307A/$307B G:$00CA-$00CD resync  excl stall   3013lag
+title_attract                 400    399           0           0           0           0           0           0           0      0     0     0   399/399
+title_option                  400    377           0           0           0           0           0           0           0      0     0    22   377/377
+title_select                  400    377           0           0           0           0           0           0           0      0     0    22   377/377
+play_idle                     413    411           0           0           0           0           0           0           0      1     1     0   411/411
+play_fire                     713    711           0           0           0           0           0           0           0      1     1     0   711/711
+play_move                     613    611           0           0           0           0           0           0           0      1     1     0   611/611
+p2_fire                       641    616           0           0           0           0           0           0           0      1     1    22   616/616
+attract_timeout              4400   4335           0           0           0           0           0           0           0      1     0    62 4335/4335
+round_idle_expiry            6004   6002           0           0           0           0           0           0           0      1     1     0 6002/6002
+bonus_two_player_highscore   7855   7828           0           0           0           0           0           0           0      2     2    22 7827/7828
+start_during_play             232    227           0           0           0           0           0           0           0      2     1     0   227/227
+----------------------------------------------------------------------------------------------------------------------
+frames compared: 21894 x 97 window bytes = 2123718 bytes
+total byte mismatches: 0
+RESULT: PASS
+```
+
+Cross-checks reported per scenario: the `$14` anchor (the first frame whose boat
+bytes match the drift pattern) and the 256-frame spacing of the drift frames —
+ok in all 11; the static tables `$15AC-$15B7` and `$1F6A-$1F75` are byte-identical
+to the extracted image and constant on every one of the 21,910 frames (the
+palette/CHBASE tables do not change within these runs); `$3013+s` equals the
+*previous* frame's `$3023+s` on
+21,893/21,894 compared frames — the single exception is `bonus` f7817, the
+round-end frame immediately before the INIT re-sync at f7819 — which confirms
+§11's exclusion of `$3011-$3015`.
+
+Inputs the traces do not capture, and how the validator supplies them: the
+joystick direction (`meta.input_timeline`; the label→bit mapping is
+`centre = $0C`, `left = $08`, `right = $04`, so a held direction clears its bit
+[V-live: 1 px/frame while held, and the clamp values 55/200 match §7]); the OS
+frame counter `$14` (anchored on the first drift frame, phase-verified against
+the observed `$307A` toggle); the target slot events (diffed between consecutive
+frames); the INIT re-initialisations (signature-detected).
+
+## 10. Per-frame DISPLAY MODEL STATE (Stage 3 input)
+
+`python tools/movement_validate.py --dump-all --out docs/display_model_state.json`
+writes the derived display state for **every frame of all 11 goldens**
+(21,910 frames, 3.7 MB):
+
+* `row_table` — 27 entries: screen row, DL address, mode kind (`blank`/`mode4`/
+  `mode2`), CHBASE (`$38`/`$20`) and `hscrol_idx` (the `$3008+n` counter the row
+  displays, `null` when the row has none).
+* `frames[]` — per frame: `f` (trace frame), `m` (`$04C6`), `l` (`$04CE`),
+  `p` (`$04C7`), and for each of the 16 HSCROL rows its 16-bit LMS pointer `x`
+  and fine counter `c`, in `row_table` order.
+
+`--dump-display NAME [--frames N]` does the same for one scenario. The LMS
+pointers come from the same DL bytes that window A validates byte-for-byte, and
+the counters from window B, so the dump needs no separate verification.
+
+## 11. Scope exclusions (stated, not hidden)
+
+* **`$30B0`/`$30B1`** are set by the presentation block but consumed by the
+  foreground in the same frame, so every post-VBI sample reads 0; only
+  `$307A`/`$307B` are compared (window F). [V-live]
+* **`$3011-$3015`**, the tail of the task's `$3008-$3015` window, are written by
+  the ship-graphics block `$0A8C-$0AD5` as a one-frame-delayed copy of
+  `$3023-$3027`; not movement state, and already modelled by
+  `tools/collision_model.py`. [V-stat + V-live: exact one-frame lag in 9/11
+  goldens, 4 violating bytes on INIT frames]
+* **The first cadence beat of each play epoch** is not executed by the game: the
+  presentation block does not run on the first beat after a mode change.
+  Excluded and listed per scenario (`play_*` f2, `p2_fire` f30, `bonus` f30 +
+  f7818, `start_during_play` f1). [V-live]
+* **Stalled frames** — the recorded block is byte-identical to the previous one,
+  so the deferred VBI produced no state change (the OPTION/SELECT menu pause in
+  `title_option`/`title_select` f63-84, the `attract_timeout` countdown,
+  `p2_fire`/`bonus` f3-24). The model is not advanced and the frame is not
+  compared. [V-live]
+* **INIT boundary frames** (`play_*` f0, `p2_fire` f28, `attract_timeout` f3554,
+  `bonus` f28 + f7818, `start_during_play` f1 + f188) are stepped but not
+  compared; the frame *after* each is the re-sync point. [V-live]
+* Round/mode management, the `$1056-$1173` round-end evaluation and the
+  `$04C6` transitions are detected and re-synchronised, not modelled (4d), as in
+  4a/4b.
+* Boot-time state before frame 0 (the model initialises from the trace's frame-0
+  image), as in 4a/4b.
+* The palette masks `$4E`/`$4F` are not captured by the traces; the observed
+  `$15B2-$15B7 == $15AC-$15B1` is an identity, so the masks stay unidentified
+  (open item, carried over from 4a).
+* `$15D4[6] == $15D4[7] == $32` (a duplicate) and the unreferenced `$14C9` are
+  noted oddities of the row-offset table, not modelled behaviour.
+
+Open items for the lead: (1) whether the `$D01F` bit-0 test at `$09D6` deserves
+its own note in `docs/atari_symbols.md`; (2) the `$30A6`/`$30A8` round-phase
+flags are used here only as an input to the shot-X clear — their full semantics
+belong to 4d.
+
+---
+
+Lead verification (2026-12-15, step 4c): the validator was re-run by the lead twice on the
+host - exit 0, byte-identical output, 0 mismatches over 2,123,718 compared bytes (21,894
+frames x 97 window bytes: DL $051F-$0562, $3008-$3010, $302B-$3032, $303B-$303E,
+$308D-$308E, $307A/$307B, $00CA-$00CD), `RESULT: PASS`. `docs/display_model_state.json`
+(per-frame display model state, 11 scenarios) parses. Accepted. The subagent's corrections
+(attract page-flip lags one frame; $D01F bit-0 clear truncates the VBI; $304E+s reloaded per
+spawn; round-over phase clears $302B-$302E; $3013 is a one-frame-delayed mirror) are
+recorded above with their evidence.
