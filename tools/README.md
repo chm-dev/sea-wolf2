@@ -16,6 +16,9 @@ Base tools copied from `C:\dev\AI\!ATARI_PORTS\KetstoneKapers-port\tools`. Only 
 | `atari_raster_events.py` | Emits the live DLI/raster event table `tests/data/atari_raster_events.json`. |
 | `atari_capture_stage0.py` | Deterministic title/dense-play/bonus Atari screenshots for Stage 0 previews. |
 | `make_08_preview.py` | Builds the 0.8x (256x216) previews and comparison sheets from captured frames. |
+| `atari_live.py` | Shared AltirraBridge helpers (find newest token, connect, NTSC fresh boot + 320 frames, console press, 8/16-bit reads). Imported by Stage 1 scripts. |
+| `atari_xref.py` | Static xref/recursive-descent helper used for the Stage 1 address map. |
+| `atari_verify_anchor.py` | Fresh-boot live anchor check for the Stage 1 map: RAM image diff, mode flag, DL, vectors, timer, SELECT/OPTION/START, timeout restart; writes `tests/data/atari_anchor_verify.json` (13 checks). Needs a running AltirraBridgeServer and quits it at the end. |
 
 ## Not copied yet
 

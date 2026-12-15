@@ -57,6 +57,17 @@ Port of the Atari 8-bit **Seawolf II** (`xex/Seawolf II.xex`, 14,477 bytes) to N
 - **Validated models:** port tricky generators/logic to a Python model first, validate it against Altirra traces, then check the C port against the model on the host.
 - **Base tools copied here:** `dump_xex.py`, `dis6502.py`, `disasm_stats.py`, `altirra_probe.py`, `atari_snapshot.py`, `atari_trace.py`, `patch_nes_header.py` (see `tools/README.md`). More general probes live in the sibling ports' `tools/` and can be copied when needed.
 
+## Orchestration (user rule, 2026-12-15)
+
+- **The lead agent (DeepSeek Flash) is the orchestrator; most of the work is done by subagents.** The lead prepares task briefs, splits the work into small self-contained tasks so outcomes can be verified often, delegates them, and verifies each outcome itself before moving on. It should not do the bulk of the implementation; it may make small targeted corrections, integration edits and the status files.
+- **Subagents run the local Qwen4 model** (`seppia` / `qwen4-35b-a3b`) with **reasoning effort `xhigh`** — always pass `reasoning_effort: "xhigh"` when spawning.
+- **One subagent at a time.** Never run two concurrently: there is one shared, VRAM-constrained local model server. Wait for the current subagent to finish (or stop it) before spawning the next.
+- **Task briefs must include:** read `AGENTS.md` and `HANDOFF.md` first; the exact scope and non-goals; the deliverable file paths; how the result will be verified (real tool output, tests, addresses/traces — not assertions); "do not guess, mark each claim *verified* or *hypothesis*"; do not edit `HANDOFF.md`, `PROGRESS.md`, `AGENTS.md` or `PORTING_PLAN.md` unless the task says so; no git commits/add; stop any emulator/server they started and remove their temp files.
+- **Verify, do not trust the report.** Re-run the scripts/tests, spot-check key claims against the binary or a live trace, and check the files parse (JSON/documents) before accepting a task. A subagent's summary is a claim, not evidence.
+- **If the subagent consistently returns largely incorrect or flawed results, pause and report it to the user** with the evidence; do not silently work around it.
+- **Subagent access (user rule, 2026-12-15):** subagents must read/write the whole workspace and its subdirectories, read `C:\dev\AI\!ATARI_PORTS`, and be able to run every emulator and the Altirra bridge. Anything else should need approval from the lead or the user; **if that narrower policy cannot be expressed, give the subagent full access.** The current harness cannot set a per-subagent policy (a child inherits the session policy at spawn and its approval prompts are pinned off), so the approved fallback applies: **spawn subagents from a full-access session** (the current session is `danger-full-access`). If a child reports write/run denials, check the session policy and re-spawn from full access rather than treating it as a model failure.
+- Full access is for the task only: the brief must state what the subagent may run/touch, and the lead reviews its actions and files. Do not use child access for unrelated machine changes.
+
 ## Workflow
 - **The user runs the playtests.** Build the ROM, say it is built but not play-tested, hand over a checklist with exact repro steps, and stop. Do not drive the emulator to confirm gameplay fixes. Existing regression suites are run when relevant or asked.
 - **Bugs and features:** root `BUGS&FEATS.md`. Mark a fix `[~]` until the user confirms it in play, then `[x]`.

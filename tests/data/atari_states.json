@@ -1,0 +1,4466 @@
+{
+  "meta": {
+    "generated_utc": "2026-12-15T17:06:19+00:00",
+    "xex": "Seawolf II.xex",
+    "xex_sha256": "70ab562278a5f3216961924775b1b7fa2b5e90eada204e3e645a05f8a3914603",
+    "video": "ntsc",
+    "runner": "tools/atari_states.py",
+    "scenarios_run": [
+      "title_attract",
+      "title_select_player1",
+      "title_option_ensign",
+      "title_option1_player1",
+      "play_idle",
+      "play_player1",
+      "play_option1_player1",
+      "play_move_edges",
+      "play_fire_reload",
+      "timer_end_return"
+    ],
+    "boot_wait_frames": 320,
+    "format_notes": {
+      "numbers": "frame counts and memory bytes are JSON integers (decimal); hex strings like $04C6 appear only inside check details/notes.",
+      "frames_total": "frames emulated during the scenario input phase, after the 320-frame boot wait (the wait is reported per scenario as boot_wait_frames).",
+      "input_timeline": "each entry = the full input state applied for `frames` frames: joy is joystick port 0 direction, fire its trigger, consol the console key held ('none' = all released). action: 'press' = newly held input this segment, 'hold' = state continues from the previous segment, 'release' = a previously held input returned to centre/none.",
+      "timeline": "optional change-only observation timeline: one entry per frame in which any listed byte changed (f = frames since the phase start).",
+      "screenshots": "path relative to the workspace; sha256 of the PNG bytes."
+    },
+    "notes": [
+      "each scenario runs from a fresh boot (fresh() + boot(XEX) + 320-frame wait, ready-verified); no memory pokes, no forced state",
+      "measured constants (input latencies, X clamps, fire/reload timings) were measured live on 2026-12-15 and are recorded in docs/atari_states.md",
+      "observed AltirraBridge quirk: the first boot after a server start lands one frame later relative to INIT_ATTRACT than later boots on the same server (attract elapsed 289 vs 288 at the 320-frame wait; seen on three server instances 2026-12-15), so the title attract animation phase differs by one frame; verification runs therefore start each run on a fresh server so that screenshot hashes align between runs"
+    ]
+  },
+  "scenarios": {
+    "title_attract": {
+      "description": "Attract/title screen after fresh boot, no input.",
+      "input_timeline": [],
+      "frames_total": 0,
+      "boot_wait_frames": 320,
+      "checks": [
+        {
+          "name": "mode_attract_04C6==1",
+          "ok": true,
+          "detail": "$04C6=$01 after 320-frame boot wait, no input"
+        },
+        {
+          "name": "timer_frozen_3087==99_3088==0",
+          "ok": true,
+          "detail": "$3087=$99 $3088=$00 $3089=$00 (frozen in attract)"
+        },
+        {
+          "name": "attract_timeout_counting_down",
+          "ok": true,
+          "detail": "$04CC=$DF $04CD=$8D (init $8F00, VBI decrement; ~289 frames elapsed since INIT_ATTRACT)"
+        },
+        {
+          "name": "title_screen_is_high_score_page",
+          "ok": true,
+          "detail": "confirmed visually by s1-states-a from shots/recon/atari_title_attract.png (sha256 7efb83f2efbafa64...): 'LEVEL: ADMIRAL' (left), 'HIGH SCORE: 000000' (right), SEAWOLF II / (C)(P) 1983 EPYX / (C)(P) 1983 BALLY/MIDWAY, SCORE / TIME 99 / SCORE HUD row. Matches PORTING_PLAN.md section 2.3 description."
+        }
+      ],
+      "state": {
+        "mode_04C6": 1,
+        "player_sel_04C7": 0,
+        "level_04CE": 0,
+        "timer_3087_3089": [
+          153,
+          0,
+          0
+        ],
+        "timeout_04CC_04CD": [
+          223,
+          141
+        ],
+        "best_score_04C8_CA": [
+          0,
+          0,
+          0
+        ]
+      },
+      "screenshots": [
+        {
+          "path": "shots/recon/atari_title_attract.png",
+          "sha256": "7efb83f2efbafa64088052e6bfc8e90730d0e90a3b2222b9efdd0f1003b48f6f"
+        }
+      ]
+    },
+    "title_select_player1": {
+      "description": "Title: SELECT press toggles player index $04C7 0->1.",
+      "input_timeline": [
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "select",
+          "action": "press"
+        },
+        {
+          "frames": 20,
+          "joy": "centre",
+          "fire": false,
+          "consol": "select",
+          "action": "hold"
+        },
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "none",
+          "action": "release"
+        }
+      ],
+      "frames_total": 28,
+      "boot_wait_frames": 320,
+      "checks": [
+        {
+          "name": "consol_select_toggles_04C7",
+          "ok": true,
+          "detail": "$04C7 $00->$01 (expect $01), latency 3 frames (hold 4), extra toggles while held: 0"
+        }
+      ],
+      "state": {
+        "select_probe": {
+          "before": 0,
+          "after": 1,
+          "latency_frames": 3,
+          "extra_toggles_while_held": 0
+        },
+        "mode_04C6": 1,
+        "player_sel_04C7": 1,
+        "level_04CE": 0,
+        "timer_3087_3089": [
+          153,
+          0,
+          0
+        ],
+        "timeout_04CC_04CD": [
+          196,
+          141
+        ],
+        "best_score_04C8_CA": [
+          0,
+          0,
+          0
+        ]
+      },
+      "screenshots": [
+        {
+          "path": "shots/recon/atari_title_select_player1.png",
+          "sha256": "a567f6ad1ca3f379c214ccef6774670df38b38016e8a7c5c43be00ba66a943d9"
+        }
+      ]
+    },
+    "title_option_ensign": {
+      "description": "Title: OPTION press toggles level flag $04CE 0->1.",
+      "input_timeline": [
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "option",
+          "action": "press"
+        },
+        {
+          "frames": 20,
+          "joy": "centre",
+          "fire": false,
+          "consol": "option",
+          "action": "hold"
+        },
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "none",
+          "action": "release"
+        }
+      ],
+      "frames_total": 28,
+      "boot_wait_frames": 320,
+      "checks": [
+        {
+          "name": "consol_option_toggles_04CE",
+          "ok": true,
+          "detail": "$04CE $00->$01 (expect $01), latency 3 frames (hold 4), extra toggles while held: 0"
+        }
+      ],
+      "state": {
+        "option_probe": {
+          "before": 0,
+          "after": 1,
+          "latency_frames": 3,
+          "extra_toggles_while_held": 0
+        },
+        "mode_04C6": 1,
+        "player_sel_04C7": 0,
+        "level_04CE": 1,
+        "timer_3087_3089": [
+          153,
+          0,
+          0
+        ],
+        "timeout_04CC_04CD": [
+          196,
+          141
+        ],
+        "best_score_04C8_CA": [
+          0,
+          0,
+          0
+        ],
+        "screenshot_comparison": {
+          "title_attract_sha256": "7efb83f2efbafa64088052e6bfc8e90730d0e90a3b2222b9efdd0f1003b48f6f",
+          "option_ensign_sha256": "7ac8b7cff4e43a991b168efaaadf2a16fe1bb55ab7f2a0d041faba3fa9a42e28",
+          "identical": false
+        }
+      },
+      "screenshots": [
+        {
+          "path": "shots/recon/atari_title_option_ensign.png",
+          "sha256": "7ac8b7cff4e43a991b168efaaadf2a16fe1bb55ab7f2a0d041faba3fa9a42e28"
+        }
+      ]
+    },
+    "title_option1_player1": {
+      "description": "Title: SELECT + OPTION both toggled ($04C7==1 && $04CE==1).",
+      "input_timeline": [
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "select",
+          "action": "press"
+        },
+        {
+          "frames": 20,
+          "joy": "centre",
+          "fire": false,
+          "consol": "select",
+          "action": "hold"
+        },
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "none",
+          "action": "release"
+        },
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "option",
+          "action": "press"
+        },
+        {
+          "frames": 20,
+          "joy": "centre",
+          "fire": false,
+          "consol": "option",
+          "action": "hold"
+        },
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "none",
+          "action": "release"
+        }
+      ],
+      "frames_total": 56,
+      "boot_wait_frames": 320,
+      "checks": [
+        {
+          "name": "consol_select_toggles_04C7",
+          "ok": true,
+          "detail": "$04C7 $00->$01 (expect $01), latency 3 frames (hold 4), extra toggles while held: 0"
+        },
+        {
+          "name": "consol_option_toggles_04CE",
+          "ok": true,
+          "detail": "$04CE $00->$01 (expect $01), latency 3 frames (hold 4), extra toggles while held: 0"
+        },
+        {
+          "name": "title_select_and_option_both_set",
+          "ok": true,
+          "detail": "$04C7=$01 $04CE=$01"
+        }
+      ],
+      "state": {
+        "mode_04C6": 1,
+        "player_sel_04C7": 1,
+        "level_04CE": 1,
+        "timer_3087_3089": [
+          153,
+          0,
+          0
+        ],
+        "timeout_04CC_04CD": [
+          168,
+          141
+        ],
+        "best_score_04C8_CA": [
+          0,
+          0,
+          0
+        ]
+      },
+      "screenshots": [
+        {
+          "path": "shots/recon/atari_title_option1_player1.png",
+          "sha256": "54bb5812d1c4588a9a0ad202a2b11cdd97ce3b4cf8417ee62160642d1f62ee11"
+        }
+      ]
+    },
+    "play_idle": {
+      "description": "START from fresh boot, then idle (no joystick); timer ticks.",
+      "input_timeline": [
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "start",
+          "action": "press"
+        },
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "none",
+          "action": "release"
+        },
+        {
+          "frames": 120,
+          "joy": "centre",
+          "fire": false,
+          "consol": "none",
+          "action": "hold"
+        }
+      ],
+      "frames_total": 128,
+      "boot_wait_frames": 320,
+      "checks": [
+        {
+          "name": "start_enters_game_04C6==0",
+          "ok": true,
+          "detail": "$04C6 $01->$00, latency 1 frames"
+        },
+        {
+          "name": "timer_ticked_in_game",
+          "ok": true,
+          "detail": "after START+120 idle frames: $3087=$97 $3088=$04 $3089=$02"
+        },
+        {
+          "name": "attract_timeout_zeroed_in_game",
+          "ok": true,
+          "detail": "$04CC=$00 $04CD=$00 (zeroed by game-start init, not re-armed without a bonus)"
+        },
+        {
+          "name": "scores_zero_idle",
+          "ok": true,
+          "detail": "$04C0-$04C5 = $00, $00, $00, $00, $00, $00"
+        }
+      ],
+      "state": {
+        "mode_04C6": 0,
+        "timer_3087_3089": [
+          151,
+          4,
+          2
+        ],
+        "timeout_04CC_04CD": [
+          0,
+          0
+        ],
+        "scores_04C0_C5": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "best_04C8_CA": [
+          0,
+          0,
+          0
+        ]
+      },
+      "screenshots": [
+        {
+          "path": "shots/recon/atari_play_idle.png",
+          "sha256": "57a88ea23b786db9755b8ccef1d4c5587a82ffc58d89df77c1eaeb3933414b53"
+        }
+      ]
+    },
+    "play_player1": {
+      "description": "Title SELECT then START: gameplay with player index 1.",
+      "input_timeline": [
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "select",
+          "action": "press"
+        },
+        {
+          "frames": 20,
+          "joy": "centre",
+          "fire": false,
+          "consol": "select",
+          "action": "hold"
+        },
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "none",
+          "action": "release"
+        },
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "start",
+          "action": "press"
+        },
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "none",
+          "action": "release"
+        },
+        {
+          "frames": 20,
+          "joy": "centre",
+          "fire": false,
+          "consol": "none",
+          "action": "hold"
+        }
+      ],
+      "frames_total": 56,
+      "boot_wait_frames": 320,
+      "checks": [
+        {
+          "name": "consol_select_toggles_04C7",
+          "ok": true,
+          "detail": "$04C7 $00->$01 (expect $01), latency 3 frames (hold 4), extra toggles while held: 0"
+        },
+        {
+          "name": "start_enters_game_04C6==0",
+          "ok": true,
+          "detail": "$04C6 $01->$00, latency 1 frames"
+        },
+        {
+          "name": "play_player1_state",
+          "ok": true,
+          "detail": "$04C7=$01 $04C6=$00"
+        }
+      ],
+      "state": {
+        "mode_04C6": 0,
+        "player_sel_04C7": 1,
+        "timer_3087": 153
+      },
+      "screenshots": [
+        {
+          "path": "shots/recon/atari_play_player1.png",
+          "sha256": "d7ac67e91864f5972cce889996c9296e1f96471655541e2c8d5f6a5e5e1526a9"
+        }
+      ]
+    },
+    "play_option1_player1": {
+      "description": "Title OPTION then SELECT then START: level 1 + player 1.",
+      "input_timeline": [
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "option",
+          "action": "press"
+        },
+        {
+          "frames": 20,
+          "joy": "centre",
+          "fire": false,
+          "consol": "option",
+          "action": "hold"
+        },
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "none",
+          "action": "release"
+        },
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "select",
+          "action": "press"
+        },
+        {
+          "frames": 20,
+          "joy": "centre",
+          "fire": false,
+          "consol": "select",
+          "action": "hold"
+        },
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "none",
+          "action": "release"
+        },
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "start",
+          "action": "press"
+        },
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "none",
+          "action": "release"
+        },
+        {
+          "frames": 20,
+          "joy": "centre",
+          "fire": false,
+          "consol": "none",
+          "action": "hold"
+        }
+      ],
+      "frames_total": 84,
+      "boot_wait_frames": 320,
+      "checks": [
+        {
+          "name": "consol_option_toggles_04CE",
+          "ok": true,
+          "detail": "$04CE $00->$01 (expect $01), latency 3 frames (hold 4), extra toggles while held: 0"
+        },
+        {
+          "name": "consol_select_toggles_04C7",
+          "ok": true,
+          "detail": "$04C7 $00->$01 (expect $01), latency 3 frames (hold 4), extra toggles while held: 0"
+        },
+        {
+          "name": "start_enters_game_04C6==0",
+          "ok": true,
+          "detail": "$04C6 $01->$00, latency 1 frames"
+        },
+        {
+          "name": "play_option1_player1_state",
+          "ok": true,
+          "detail": "$04CE=$01 $04C7=$01 $04C6=$00"
+        }
+      ],
+      "state": {
+        "mode_04C6": 0,
+        "player_sel_04C7": 1,
+        "level_04CE": 1,
+        "timer_3087": 153
+      },
+      "screenshots": [
+        {
+          "path": "shots/recon/atari_play_option1_player1.png",
+          "sha256": "24988b3722bc29355f79bc7bb3e1b128e239c5cbadc6223d261cc896dc3eb8ea"
+        }
+      ]
+    },
+    "play_move_edges": {
+      "description": "START; hold left/right to the player-X clamps; boat drift.",
+      "input_timeline": [
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "start",
+          "action": "press"
+        },
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "none",
+          "action": "release"
+        },
+        {
+          "frames": 5,
+          "joy": "centre",
+          "fire": false,
+          "consol": "none",
+          "action": "hold"
+        },
+        {
+          "frames": 51,
+          "joy": "left",
+          "fire": false,
+          "consol": "none",
+          "action": "hold"
+        },
+        {
+          "frames": 155,
+          "joy": "right",
+          "fire": false,
+          "consol": "none",
+          "action": "hold"
+        }
+      ],
+      "frames_total": 824,
+      "boot_wait_frames": 320,
+      "checks": [
+        {
+          "name": "start_enters_game_04C6==0",
+          "ok": true,
+          "detail": "$04C6 $01->$00, latency 1 frames"
+        },
+        {
+          "name": "joy_left_clamps",
+          "ok": true,
+          "detail": "left: base $60 -> min $37 ($55), latency 1f, clamped after 51f, steps [-1, 0], tail [55, 55, 55, 55, 55, 55, 55, 55, 55, 55, 55]"
+        },
+        {
+          "name": "joy_right_clamps",
+          "ok": true,
+          "detail": "right: base $37 -> max $C8 ($200), latency 1f, clamped after 155f, steps [0, 1], tail [200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200]"
+        },
+        {
+          "name": "player_x_is_308D_not_302F",
+          "ok": true,
+          "detail": "joystick-moved player X is $308D (init $60, clamps $37/$C8); $302F-$3032 (shot slots 4-7 X) stayed 0 throughout -- the task brief's 'player X ($302F)' is corrected; $308E (player 1) stayed $A0 (port 0 only)"
+        },
+        {
+          "name": "boat_x_drifts",
+          "ok": true,
+          "detail": "2 drift events in 600 frames (period ~256): f231: $42,$4A,$BE,$C6; f487: $43,$4B,$BD,$C5; start $41,$49,$BF,$C7 end $43,$4B,$BD,$C5"
+        }
+      ],
+      "state": {
+        "player_x_308D_init": 96,
+        "player_x_308E": 160,
+        "left_clamp": {
+          "direction": "left",
+          "base": 96,
+          "latency_frames": 1,
+          "frames": 51,
+          "stable": true,
+          "min": 55,
+          "max": 95,
+          "final": 55,
+          "diffs": [
+            -1,
+            0
+          ],
+          "tail": [
+            55,
+            55,
+            55,
+            55,
+            55,
+            55,
+            55,
+            55,
+            55,
+            55,
+            55
+          ]
+        },
+        "right_clamp": {
+          "direction": "right",
+          "base": 55,
+          "latency_frames": 1,
+          "frames": 155,
+          "stable": true,
+          "min": 56,
+          "max": 200,
+          "final": 200,
+          "diffs": [
+            0,
+            1
+          ],
+          "tail": [
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200
+          ]
+        },
+        "shot_slots_302F_3032": {
+          "before": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "after": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "boat_drift": {
+          "start": [
+            65,
+            73,
+            191,
+            199
+          ],
+          "end": [
+            67,
+            75,
+            189,
+            197
+          ],
+          "events": [
+            {
+              "frames_after_start": 231,
+              "boats_303B_303E": [
+                66,
+                74,
+                190,
+                198
+              ]
+            },
+            {
+              "frames_after_start": 487,
+              "boats_303B_303E": [
+                67,
+                75,
+                189,
+                197
+              ]
+            }
+          ]
+        },
+        "shots": {
+          "left_edge": "660cad0a16e89d3befc364b7a2cac866b9ea32d88b44d92585d31932641e18ec",
+          "right_edge": "64add69b487dfb80a828e81885edbbea4e83ce2769d520ca7fbde4ee39228870"
+        }
+      },
+      "screenshots": [
+        {
+          "path": "shots/recon/atari_play_left_edge.png",
+          "sha256": "660cad0a16e89d3befc364b7a2cac866b9ea32d88b44d92585d31932641e18ec"
+        },
+        {
+          "path": "shots/recon/atari_play_right_edge.png",
+          "sha256": "64add69b487dfb80a828e81885edbbea4e83ce2769d520ca7fbde4ee39228870"
+        }
+      ]
+    },
+    "play_fire_reload": {
+      "description": "START; hold fire: 4 shots then reload lock; release, clear, refire.",
+      "input_timeline": [
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "start",
+          "action": "press"
+        },
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "none",
+          "action": "release"
+        },
+        {
+          "frames": 5,
+          "joy": "centre",
+          "fire": false,
+          "consol": "none",
+          "action": "hold"
+        },
+        {
+          "frames": 310,
+          "joy": "centre",
+          "fire": true,
+          "consol": "none",
+          "action": "hold"
+        },
+        {
+          "frames": 7,
+          "joy": "centre",
+          "fire": false,
+          "consol": "none",
+          "action": "release"
+        },
+        {
+          "frames": 1,
+          "joy": "centre",
+          "fire": true,
+          "consol": "none",
+          "action": "press"
+        },
+        {
+          "frames": 5,
+          "joy": "centre",
+          "fire": false,
+          "consol": "none",
+          "action": "release"
+        }
+      ],
+      "frames_total": 331,
+      "boot_wait_frames": 320,
+      "checks": [
+        {
+          "name": "start_enters_game_04C6==0",
+          "ok": true,
+          "detail": "$04C6 $01->$00, latency 1 frames"
+        },
+        {
+          "name": "fire_baseline_zero",
+          "ok": true,
+          "detail": "before fire: $3041=$00 $3043=$00 $303F=$00, slots clear"
+        },
+        {
+          "name": "four_shots_then_ammo_wrap",
+          "ok": true,
+          "detail": "first-magazine shot spawn frames [1, 34, 67, 100]; $3041 sequence ['$03', '$02', '$01', '$00']"
+        },
+        {
+          "name": "shot_interval_33_frames",
+          "ok": true,
+          "detail": "intervals [33, 33, 33] (cooldown $20 + 1 check frame)"
+        },
+        {
+          "name": "reload_lock_set_98_on_wrap",
+          "ok": true,
+          "detail": "$303F=$98 set at frame 100 (same frame $3041 wrapped to $00); shot while locked: shots/recon/atari_play_reload_lock.png (sha256 54e6f994d66c895c...) -- note the HUD shows a 'RELOAD' label during the lock"
+        },
+        {
+          "name": "hold_fire_auto_refires_after_lock",
+          "ok": true,
+          "detail": "with fire still held, the game auto-started a new magazine at frame(s) [285] (lock release ~ lock frame + $20 cooldown + $98 lock)"
+        },
+        {
+          "name": "lock_clears_after_release",
+          "ok": true,
+          "detail": "cooldown+lock both 0 after 7 release frames"
+        },
+        {
+          "name": "refire_works_after_lock",
+          "ok": true,
+          "detail": "new shot 1 frames after re-press; slots [0, 0, 170, 124, 0, 0, 0, 0]; shot X = player X $60"
+        }
+      ],
+      "state": {
+        "baseline": {
+          "ammo": 0,
+          "cool": 0,
+          "lock": 0,
+          "life": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "sx": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "player_x_308D": 96,
+        "first_magazine_shot_frames": [
+          1,
+          34,
+          67,
+          100
+        ],
+        "auto_refire_frames_while_held": [
+          285
+        ],
+        "shot_frames_all": [
+          1,
+          34,
+          67,
+          100,
+          285
+        ],
+        "lock_frame": 100,
+        "ammo_sequence_3041": [
+          3,
+          2,
+          1,
+          0
+        ],
+        "lock_clear_frames": 7,
+        "refire_frames": 1,
+        "fire_hold_frames": 310
+      },
+      "screenshots": [
+        {
+          "path": "shots/recon/atari_play_reload_lock.png",
+          "sha256": "54e6f994d66c895c443fcb94473dd5632ae7f931885477ea5cef982bd77d73e3"
+        }
+      ],
+      "timeline": [
+        {
+          "f": 1,
+          "ammo": 3,
+          "cool": 32,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            170,
+            0,
+            0,
+            0,
+            0
+          ],
+          "sx_302B_3032": [
+            0,
+            0,
+            0,
+            96,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 2,
+          "cool": 31,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            168,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 3,
+          "cool": 30,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            166,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 4,
+          "cool": 29,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            164,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 5,
+          "cool": 28,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            162,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 6,
+          "cool": 27,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            160,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 7,
+          "cool": 26,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            158,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 8,
+          "cool": 25,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            156,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 9,
+          "cool": 24,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            154,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 10,
+          "cool": 23,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            152,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 11,
+          "cool": 22,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            150,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 12,
+          "cool": 21,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            148,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 13,
+          "cool": 20,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            146,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 14,
+          "cool": 19,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            144,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 15,
+          "cool": 18,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            143,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 16,
+          "cool": 17,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            142,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 17,
+          "cool": 16,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            141,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 18,
+          "cool": 15,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            140,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 19,
+          "cool": 14,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            139,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 20,
+          "cool": 13,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            138,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 21,
+          "cool": 12,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            137,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 22,
+          "cool": 11,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            136,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 23,
+          "cool": 10,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            135,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 24,
+          "cool": 9,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            134,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 25,
+          "cool": 8,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            133,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 26,
+          "cool": 7,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            132,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 27,
+          "cool": 6,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            131,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 28,
+          "cool": 5,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            130,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 29,
+          "cool": 4,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            129,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 30,
+          "cool": 3,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            128,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 31,
+          "cool": 2,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            127,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 32,
+          "cool": 1,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            126,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 33,
+          "cool": 0,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            125,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 34,
+          "ammo": 2,
+          "cool": 32,
+          "life_3023_302A": [
+            0,
+            0,
+            170,
+            124,
+            0,
+            0,
+            0,
+            0
+          ],
+          "sx_302B_3032": [
+            0,
+            0,
+            96,
+            96,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 35,
+          "cool": 31,
+          "life_3023_302A": [
+            0,
+            0,
+            168,
+            123,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 36,
+          "cool": 30,
+          "life_3023_302A": [
+            0,
+            0,
+            166,
+            122,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 37,
+          "cool": 29,
+          "life_3023_302A": [
+            0,
+            0,
+            164,
+            121,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 38,
+          "cool": 28,
+          "life_3023_302A": [
+            0,
+            0,
+            162,
+            120,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 39,
+          "cool": 27,
+          "life_3023_302A": [
+            0,
+            0,
+            160,
+            119,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 40,
+          "cool": 26,
+          "life_3023_302A": [
+            0,
+            0,
+            158,
+            118,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 41,
+          "cool": 25,
+          "life_3023_302A": [
+            0,
+            0,
+            156,
+            117,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 42,
+          "cool": 24,
+          "life_3023_302A": [
+            0,
+            0,
+            154,
+            116,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 43,
+          "cool": 23,
+          "life_3023_302A": [
+            0,
+            0,
+            152,
+            115,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 44,
+          "cool": 22,
+          "life_3023_302A": [
+            0,
+            0,
+            150,
+            114,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 45,
+          "cool": 21,
+          "life_3023_302A": [
+            0,
+            0,
+            148,
+            113,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 46,
+          "cool": 20,
+          "life_3023_302A": [
+            0,
+            0,
+            146,
+            112,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 47,
+          "cool": 19,
+          "life_3023_302A": [
+            0,
+            0,
+            144,
+            111,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 48,
+          "cool": 18,
+          "life_3023_302A": [
+            0,
+            0,
+            143,
+            110,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 49,
+          "cool": 17,
+          "life_3023_302A": [
+            0,
+            0,
+            142,
+            109,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 50,
+          "cool": 16,
+          "life_3023_302A": [
+            0,
+            0,
+            141,
+            108,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 51,
+          "cool": 15,
+          "life_3023_302A": [
+            0,
+            0,
+            140,
+            107,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 52,
+          "cool": 14,
+          "life_3023_302A": [
+            0,
+            0,
+            139,
+            106,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 53,
+          "cool": 13,
+          "life_3023_302A": [
+            0,
+            0,
+            138,
+            105,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 54,
+          "cool": 12,
+          "life_3023_302A": [
+            0,
+            0,
+            137,
+            104,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 55,
+          "cool": 11,
+          "life_3023_302A": [
+            0,
+            0,
+            136,
+            104,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 56,
+          "cool": 10,
+          "life_3023_302A": [
+            0,
+            0,
+            135,
+            103,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 57,
+          "cool": 9,
+          "life_3023_302A": [
+            0,
+            0,
+            134,
+            103,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 58,
+          "cool": 8,
+          "life_3023_302A": [
+            0,
+            0,
+            133,
+            102,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 59,
+          "cool": 7,
+          "life_3023_302A": [
+            0,
+            0,
+            132,
+            102,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 60,
+          "cool": 6,
+          "life_3023_302A": [
+            0,
+            0,
+            131,
+            101,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 61,
+          "cool": 5,
+          "life_3023_302A": [
+            0,
+            0,
+            130,
+            101,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 62,
+          "cool": 4,
+          "life_3023_302A": [
+            0,
+            0,
+            129,
+            100,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 63,
+          "cool": 3,
+          "life_3023_302A": [
+            0,
+            0,
+            128,
+            100,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 64,
+          "cool": 2,
+          "life_3023_302A": [
+            0,
+            0,
+            127,
+            99,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 65,
+          "cool": 1,
+          "life_3023_302A": [
+            0,
+            0,
+            126,
+            99,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 66,
+          "cool": 0,
+          "life_3023_302A": [
+            0,
+            0,
+            125,
+            98,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 67,
+          "ammo": 1,
+          "cool": 32,
+          "life_3023_302A": [
+            0,
+            170,
+            124,
+            98,
+            0,
+            0,
+            0,
+            0
+          ],
+          "sx_302B_3032": [
+            0,
+            96,
+            96,
+            96,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 68,
+          "cool": 31,
+          "life_3023_302A": [
+            0,
+            168,
+            123,
+            97,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 69,
+          "cool": 30,
+          "life_3023_302A": [
+            0,
+            166,
+            122,
+            97,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 70,
+          "cool": 29,
+          "life_3023_302A": [
+            0,
+            164,
+            121,
+            96,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 71,
+          "cool": 28,
+          "life_3023_302A": [
+            0,
+            162,
+            120,
+            96,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 72,
+          "cool": 27,
+          "life_3023_302A": [
+            0,
+            160,
+            119,
+            95,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 73,
+          "cool": 26,
+          "life_3023_302A": [
+            0,
+            158,
+            118,
+            95,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 74,
+          "cool": 25,
+          "life_3023_302A": [
+            0,
+            156,
+            117,
+            94,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 75,
+          "cool": 24,
+          "life_3023_302A": [
+            0,
+            154,
+            116,
+            94,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 76,
+          "cool": 23,
+          "life_3023_302A": [
+            0,
+            152,
+            115,
+            93,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 77,
+          "cool": 22,
+          "life_3023_302A": [
+            0,
+            150,
+            114,
+            93,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 78,
+          "cool": 21,
+          "life_3023_302A": [
+            0,
+            148,
+            113,
+            92,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 79,
+          "cool": 20,
+          "life_3023_302A": [
+            0,
+            146,
+            112,
+            92,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 80,
+          "cool": 19,
+          "life_3023_302A": [
+            0,
+            144,
+            111,
+            91,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 81,
+          "cool": 18,
+          "life_3023_302A": [
+            0,
+            143,
+            110,
+            91,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 82,
+          "cool": 17,
+          "life_3023_302A": [
+            0,
+            142,
+            109,
+            90,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 83,
+          "cool": 16,
+          "life_3023_302A": [
+            0,
+            141,
+            108,
+            90,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 84,
+          "cool": 15,
+          "life_3023_302A": [
+            0,
+            140,
+            107,
+            89,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 85,
+          "cool": 14,
+          "life_3023_302A": [
+            0,
+            139,
+            106,
+            89,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 86,
+          "cool": 13,
+          "life_3023_302A": [
+            0,
+            138,
+            105,
+            88,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 87,
+          "cool": 12,
+          "life_3023_302A": [
+            0,
+            137,
+            105,
+            88,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 88,
+          "cool": 11,
+          "life_3023_302A": [
+            0,
+            136,
+            104,
+            87,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 89,
+          "cool": 10,
+          "life_3023_302A": [
+            0,
+            135,
+            104,
+            87,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 90,
+          "cool": 9,
+          "life_3023_302A": [
+            0,
+            134,
+            103,
+            86,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 91,
+          "cool": 8,
+          "life_3023_302A": [
+            0,
+            133,
+            103,
+            86,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 92,
+          "cool": 7,
+          "life_3023_302A": [
+            0,
+            132,
+            102,
+            85,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 93,
+          "cool": 6,
+          "life_3023_302A": [
+            0,
+            131,
+            102,
+            85,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 94,
+          "cool": 5,
+          "life_3023_302A": [
+            0,
+            130,
+            101,
+            84,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 95,
+          "cool": 4,
+          "life_3023_302A": [
+            0,
+            129,
+            101,
+            84,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 96,
+          "cool": 3,
+          "life_3023_302A": [
+            0,
+            128,
+            100,
+            83,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 97,
+          "cool": 2,
+          "life_3023_302A": [
+            0,
+            127,
+            100,
+            83,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 98,
+          "cool": 1,
+          "life_3023_302A": [
+            0,
+            126,
+            99,
+            82,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 99,
+          "cool": 0,
+          "life_3023_302A": [
+            0,
+            125,
+            99,
+            82,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 100,
+          "ammo": 0,
+          "cool": 32,
+          "lock": 152,
+          "life_3023_302A": [
+            170,
+            124,
+            98,
+            81,
+            0,
+            0,
+            0,
+            0
+          ],
+          "sx_302B_3032": [
+            96,
+            96,
+            96,
+            96,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 101,
+          "cool": 31,
+          "life_3023_302A": [
+            168,
+            123,
+            98,
+            81,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 102,
+          "cool": 30,
+          "life_3023_302A": [
+            166,
+            122,
+            97,
+            80,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 103,
+          "cool": 29,
+          "life_3023_302A": [
+            164,
+            121,
+            97,
+            80,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 104,
+          "cool": 28,
+          "life_3023_302A": [
+            162,
+            120,
+            96,
+            79,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 105,
+          "cool": 27,
+          "life_3023_302A": [
+            160,
+            119,
+            96,
+            79,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 106,
+          "cool": 26,
+          "life_3023_302A": [
+            158,
+            118,
+            95,
+            78,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 107,
+          "cool": 25,
+          "life_3023_302A": [
+            156,
+            117,
+            95,
+            78,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 108,
+          "cool": 24,
+          "life_3023_302A": [
+            154,
+            116,
+            94,
+            77,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 109,
+          "cool": 23,
+          "life_3023_302A": [
+            152,
+            115,
+            94,
+            77,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 110,
+          "cool": 22,
+          "life_3023_302A": [
+            150,
+            114,
+            93,
+            76,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 111,
+          "cool": 21,
+          "life_3023_302A": [
+            148,
+            113,
+            93,
+            76,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 112,
+          "cool": 20,
+          "life_3023_302A": [
+            146,
+            112,
+            92,
+            75,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 113,
+          "cool": 19,
+          "life_3023_302A": [
+            144,
+            111,
+            92,
+            75,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 114,
+          "cool": 18,
+          "life_3023_302A": [
+            143,
+            110,
+            91,
+            74,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 115,
+          "cool": 17,
+          "life_3023_302A": [
+            142,
+            109,
+            91,
+            74,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 116,
+          "cool": 16,
+          "life_3023_302A": [
+            141,
+            108,
+            90,
+            73,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 117,
+          "cool": 15,
+          "life_3023_302A": [
+            140,
+            107,
+            90,
+            73,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 118,
+          "cool": 14,
+          "life_3023_302A": [
+            139,
+            106,
+            89,
+            72,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 119,
+          "cool": 13,
+          "life_3023_302A": [
+            138,
+            105,
+            89,
+            72,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 120,
+          "cool": 12,
+          "life_3023_302A": [
+            137,
+            104,
+            88,
+            71,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 121,
+          "cool": 11,
+          "life_3023_302A": [
+            136,
+            104,
+            88,
+            71,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 122,
+          "cool": 10,
+          "life_3023_302A": [
+            135,
+            103,
+            87,
+            70,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 123,
+          "cool": 9,
+          "life_3023_302A": [
+            134,
+            103,
+            87,
+            70,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 124,
+          "cool": 8,
+          "life_3023_302A": [
+            133,
+            102,
+            86,
+            69,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 125,
+          "cool": 7,
+          "life_3023_302A": [
+            132,
+            102,
+            86,
+            69,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 126,
+          "cool": 6,
+          "life_3023_302A": [
+            131,
+            101,
+            85,
+            68,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 127,
+          "cool": 5,
+          "life_3023_302A": [
+            130,
+            101,
+            85,
+            68,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 128,
+          "cool": 4,
+          "life_3023_302A": [
+            129,
+            100,
+            84,
+            67,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 129,
+          "cool": 3,
+          "life_3023_302A": [
+            128,
+            100,
+            84,
+            67,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 130,
+          "cool": 2,
+          "life_3023_302A": [
+            127,
+            99,
+            83,
+            66,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 131,
+          "cool": 1,
+          "life_3023_302A": [
+            126,
+            99,
+            83,
+            66,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 132,
+          "cool": 0,
+          "life_3023_302A": [
+            125,
+            98,
+            82,
+            65,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 133,
+          "lock": 151,
+          "life_3023_302A": [
+            124,
+            98,
+            82,
+            65,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 134,
+          "lock": 150,
+          "life_3023_302A": [
+            123,
+            97,
+            81,
+            64,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 135,
+          "lock": 149,
+          "life_3023_302A": [
+            122,
+            97,
+            81,
+            64,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 136,
+          "lock": 148,
+          "life_3023_302A": [
+            121,
+            96,
+            80,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "sx_302B_3032": [
+            96,
+            96,
+            96,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 137,
+          "lock": 147,
+          "life_3023_302A": [
+            120,
+            96,
+            80,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 138,
+          "lock": 146,
+          "life_3023_302A": [
+            119,
+            95,
+            79,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 139,
+          "lock": 145,
+          "life_3023_302A": [
+            118,
+            95,
+            79,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 140,
+          "lock": 144,
+          "life_3023_302A": [
+            117,
+            94,
+            78,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 141,
+          "lock": 143,
+          "life_3023_302A": [
+            116,
+            94,
+            78,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 142,
+          "lock": 142,
+          "life_3023_302A": [
+            115,
+            93,
+            77,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 143,
+          "lock": 141,
+          "life_3023_302A": [
+            114,
+            93,
+            77,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 144,
+          "lock": 140,
+          "life_3023_302A": [
+            113,
+            92,
+            76,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 145,
+          "lock": 139,
+          "life_3023_302A": [
+            112,
+            92,
+            76,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 146,
+          "lock": 138,
+          "life_3023_302A": [
+            111,
+            91,
+            75,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 147,
+          "lock": 137,
+          "life_3023_302A": [
+            110,
+            91,
+            75,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 148,
+          "lock": 136,
+          "life_3023_302A": [
+            109,
+            90,
+            74,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 149,
+          "lock": 135,
+          "life_3023_302A": [
+            108,
+            90,
+            74,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 150,
+          "lock": 134,
+          "life_3023_302A": [
+            107,
+            89,
+            73,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 151,
+          "lock": 133,
+          "life_3023_302A": [
+            106,
+            89,
+            73,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 152,
+          "lock": 132,
+          "life_3023_302A": [
+            105,
+            88,
+            72,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 153,
+          "lock": 131
+        },
+        {
+          "f": 154,
+          "lock": 130,
+          "life_3023_302A": [
+            104,
+            87,
+            71,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 155,
+          "lock": 129
+        },
+        {
+          "f": 156,
+          "lock": 128,
+          "life_3023_302A": [
+            103,
+            86,
+            70,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 157,
+          "lock": 127
+        },
+        {
+          "f": 158,
+          "lock": 126,
+          "life_3023_302A": [
+            102,
+            85,
+            69,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 159,
+          "lock": 125
+        },
+        {
+          "f": 160,
+          "lock": 124,
+          "life_3023_302A": [
+            101,
+            84,
+            68,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 161,
+          "lock": 123
+        },
+        {
+          "f": 162,
+          "lock": 122,
+          "life_3023_302A": [
+            100,
+            83,
+            67,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 163,
+          "lock": 121
+        },
+        {
+          "f": 164,
+          "lock": 120,
+          "life_3023_302A": [
+            99,
+            82,
+            66,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 165,
+          "lock": 119
+        },
+        {
+          "f": 166,
+          "lock": 118,
+          "life_3023_302A": [
+            98,
+            81,
+            65,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 167,
+          "lock": 117
+        },
+        {
+          "f": 168,
+          "lock": 116,
+          "life_3023_302A": [
+            97,
+            80,
+            64,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 169,
+          "lock": 115
+        },
+        {
+          "f": 170,
+          "lock": 114,
+          "life_3023_302A": [
+            96,
+            79,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "sx_302B_3032": [
+            96,
+            96,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 171,
+          "lock": 113
+        },
+        {
+          "f": 172,
+          "lock": 112,
+          "life_3023_302A": [
+            95,
+            78,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 173,
+          "lock": 111
+        },
+        {
+          "f": 174,
+          "lock": 110,
+          "life_3023_302A": [
+            94,
+            77,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 175,
+          "lock": 109
+        },
+        {
+          "f": 176,
+          "lock": 108,
+          "life_3023_302A": [
+            93,
+            76,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 177,
+          "lock": 107
+        },
+        {
+          "f": 178,
+          "lock": 106,
+          "life_3023_302A": [
+            92,
+            75,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 179,
+          "lock": 105
+        },
+        {
+          "f": 180,
+          "lock": 104,
+          "life_3023_302A": [
+            91,
+            74,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 181,
+          "lock": 103
+        },
+        {
+          "f": 182,
+          "lock": 102,
+          "life_3023_302A": [
+            90,
+            73,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 183,
+          "lock": 101
+        },
+        {
+          "f": 184,
+          "lock": 100,
+          "life_3023_302A": [
+            89,
+            72,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 185,
+          "lock": 99
+        },
+        {
+          "f": 186,
+          "lock": 98,
+          "life_3023_302A": [
+            88,
+            71,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 187,
+          "lock": 97
+        },
+        {
+          "f": 188,
+          "lock": 96,
+          "life_3023_302A": [
+            87,
+            70,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 189,
+          "lock": 95
+        },
+        {
+          "f": 190,
+          "lock": 94,
+          "life_3023_302A": [
+            86,
+            69,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 191,
+          "lock": 93
+        },
+        {
+          "f": 192,
+          "lock": 92,
+          "life_3023_302A": [
+            85,
+            68,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 193,
+          "lock": 91
+        },
+        {
+          "f": 194,
+          "lock": 90,
+          "life_3023_302A": [
+            84,
+            67,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 195,
+          "lock": 89
+        },
+        {
+          "f": 196,
+          "lock": 88,
+          "life_3023_302A": [
+            83,
+            66,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 197,
+          "lock": 87
+        },
+        {
+          "f": 198,
+          "lock": 86,
+          "life_3023_302A": [
+            82,
+            65,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 199,
+          "lock": 85
+        },
+        {
+          "f": 200,
+          "lock": 84,
+          "life_3023_302A": [
+            81,
+            64,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 201,
+          "lock": 83
+        },
+        {
+          "f": 202,
+          "lock": 82,
+          "life_3023_302A": [
+            80,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "sx_302B_3032": [
+            96,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 203,
+          "lock": 81
+        },
+        {
+          "f": 204,
+          "lock": 80,
+          "life_3023_302A": [
+            79,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 205,
+          "lock": 79
+        },
+        {
+          "f": 206,
+          "lock": 78,
+          "life_3023_302A": [
+            78,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 207,
+          "lock": 77
+        },
+        {
+          "f": 208,
+          "lock": 76,
+          "life_3023_302A": [
+            77,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 209,
+          "lock": 75
+        },
+        {
+          "f": 210,
+          "lock": 74,
+          "life_3023_302A": [
+            76,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 211,
+          "lock": 73
+        },
+        {
+          "f": 212,
+          "lock": 72,
+          "life_3023_302A": [
+            75,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 213,
+          "lock": 71
+        },
+        {
+          "f": 214,
+          "lock": 70,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "sx_302B_3032": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 215,
+          "lock": 69
+        },
+        {
+          "f": 216,
+          "lock": 68
+        },
+        {
+          "f": 217,
+          "lock": 67
+        },
+        {
+          "f": 218,
+          "lock": 66
+        },
+        {
+          "f": 219,
+          "lock": 65
+        },
+        {
+          "f": 220,
+          "lock": 64
+        },
+        {
+          "f": 221,
+          "lock": 63
+        },
+        {
+          "f": 222,
+          "lock": 62
+        },
+        {
+          "f": 223,
+          "lock": 61
+        },
+        {
+          "f": 224,
+          "lock": 60
+        },
+        {
+          "f": 225,
+          "lock": 59
+        },
+        {
+          "f": 226,
+          "lock": 58
+        },
+        {
+          "f": 227,
+          "lock": 57
+        },
+        {
+          "f": 228,
+          "lock": 56
+        },
+        {
+          "f": 229,
+          "lock": 55
+        },
+        {
+          "f": 230,
+          "lock": 54
+        },
+        {
+          "f": 231,
+          "lock": 53
+        },
+        {
+          "f": 232,
+          "lock": 52
+        },
+        {
+          "f": 233,
+          "lock": 51
+        },
+        {
+          "f": 234,
+          "lock": 50
+        },
+        {
+          "f": 235,
+          "lock": 49
+        },
+        {
+          "f": 236,
+          "lock": 48
+        },
+        {
+          "f": 237,
+          "lock": 47
+        },
+        {
+          "f": 238,
+          "lock": 46
+        },
+        {
+          "f": 239,
+          "lock": 45
+        },
+        {
+          "f": 240,
+          "lock": 44
+        },
+        {
+          "f": 241,
+          "lock": 43
+        },
+        {
+          "f": 242,
+          "lock": 42
+        },
+        {
+          "f": 243,
+          "lock": 41
+        },
+        {
+          "f": 244,
+          "lock": 40
+        },
+        {
+          "f": 245,
+          "lock": 39
+        },
+        {
+          "f": 246,
+          "lock": 38
+        },
+        {
+          "f": 247,
+          "lock": 37
+        },
+        {
+          "f": 248,
+          "lock": 36
+        },
+        {
+          "f": 249,
+          "lock": 35
+        },
+        {
+          "f": 250,
+          "lock": 34
+        },
+        {
+          "f": 251,
+          "lock": 33
+        },
+        {
+          "f": 252,
+          "lock": 32
+        },
+        {
+          "f": 253,
+          "lock": 31
+        },
+        {
+          "f": 254,
+          "lock": 30
+        },
+        {
+          "f": 255,
+          "lock": 29
+        },
+        {
+          "f": 256,
+          "lock": 28
+        },
+        {
+          "f": 257,
+          "lock": 27
+        },
+        {
+          "f": 258,
+          "lock": 26
+        },
+        {
+          "f": 259,
+          "lock": 25
+        },
+        {
+          "f": 260,
+          "lock": 24
+        },
+        {
+          "f": 261,
+          "lock": 23
+        },
+        {
+          "f": 262,
+          "lock": 22
+        },
+        {
+          "f": 263,
+          "lock": 21
+        },
+        {
+          "f": 264,
+          "lock": 20
+        },
+        {
+          "f": 265,
+          "lock": 19
+        },
+        {
+          "f": 266,
+          "lock": 18
+        },
+        {
+          "f": 267,
+          "lock": 17
+        },
+        {
+          "f": 268,
+          "lock": 16
+        },
+        {
+          "f": 269,
+          "lock": 15
+        },
+        {
+          "f": 270,
+          "lock": 14
+        },
+        {
+          "f": 271,
+          "lock": 13
+        },
+        {
+          "f": 272,
+          "lock": 12
+        },
+        {
+          "f": 273,
+          "lock": 11
+        },
+        {
+          "f": 274,
+          "lock": 10
+        },
+        {
+          "f": 275,
+          "lock": 9
+        },
+        {
+          "f": 276,
+          "lock": 8
+        },
+        {
+          "f": 277,
+          "lock": 7
+        },
+        {
+          "f": 278,
+          "lock": 6
+        },
+        {
+          "f": 279,
+          "lock": 5
+        },
+        {
+          "f": 280,
+          "lock": 4
+        },
+        {
+          "f": 281,
+          "lock": 3
+        },
+        {
+          "f": 282,
+          "lock": 2
+        },
+        {
+          "f": 283,
+          "lock": 1
+        },
+        {
+          "f": 284,
+          "lock": 0
+        },
+        {
+          "f": 285,
+          "ammo": 3,
+          "cool": 32,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            170,
+            0,
+            0,
+            0,
+            0
+          ],
+          "sx_302B_3032": [
+            0,
+            0,
+            0,
+            96,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 286,
+          "cool": 31,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            168,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 287,
+          "cool": 30,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            166,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 288,
+          "cool": 29,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            164,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 289,
+          "cool": 28,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            162,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 290,
+          "cool": 27,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            160,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 291,
+          "cool": 26,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            158,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 292,
+          "cool": 25,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            156,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 293,
+          "cool": 24,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            154,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 294,
+          "cool": 23,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            152,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 295,
+          "cool": 22,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            150,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 296,
+          "cool": 21,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            148,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 297,
+          "cool": 20,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            146,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 298,
+          "cool": 19,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            144,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 299,
+          "cool": 18,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            143,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 300,
+          "cool": 17,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            142,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 301,
+          "cool": 16,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            141,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 302,
+          "cool": 15,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            140,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 303,
+          "cool": 14,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            139,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 304,
+          "cool": 13,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            138,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 305,
+          "cool": 12,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            137,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 306,
+          "cool": 11,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            136,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 307,
+          "cool": 10,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            135,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 308,
+          "cool": 9,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            134,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 309,
+          "cool": 8,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            133,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "f": 310,
+          "cool": 7,
+          "life_3023_302A": [
+            0,
+            0,
+            0,
+            132,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "timer_end_return": {
+      "description": "START; idle until the mission timer expires; return to attract.",
+      "input_timeline": [
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "start",
+          "action": "press"
+        },
+        {
+          "frames": 4,
+          "joy": "centre",
+          "fire": false,
+          "consol": "none",
+          "action": "release"
+        },
+        {
+          "frames": 5,
+          "joy": "centre",
+          "fire": false,
+          "consol": "none",
+          "action": "hold"
+        }
+      ],
+      "frames_total": 5954,
+      "boot_wait_frames": 320,
+      "checks": [
+        {
+          "name": "start_enters_game_04C6==0",
+          "ok": true,
+          "detail": "$04C6 $01->$00, latency 1 frames"
+        },
+        {
+          "name": "timer_expired_naturally",
+          "ok": true,
+          "detail": "$3087 first read $00 at frame 5931 after START (99 BCD seconds x 60 = 5940 expected)"
+        },
+        {
+          "name": "mode_returned_to_attract_04C6==1",
+          "ok": true,
+          "detail": "$04C6=1 observed at frame 5931 after START; total input-phase frames 5954"
+        },
+        {
+          "name": "scores_zero_after_return",
+          "ok": true,
+          "detail": "$04C0-$04C5 = $00, $00, $00, $00, $00, $00"
+        },
+        {
+          "name": "best_score_unchanged",
+          "ok": true,
+          "detail": "$04C8-$04CA ['$00', '$00', '$00'] -> ['$00', '$00', '$00'] (score 0 does not beat best 0)"
+        },
+        {
+          "name": "bonus_threshold_rearmed_at_expiry",
+          "ok": true,
+          "detail": "$30AE/$30AF ['$00', '$00'] -> ['$50', '$00'] = BCD 50 (5 + 45 x $30A6=1); $30A6 (level count) 0 -> 1; mode went to attract, so the bonus branch was NOT taken"
+        }
+      ],
+      "state": {
+        "zero_frame": 5931,
+        "mode1_frame": 5931,
+        "frames_total_after_start": 5954,
+        "timer_at_return_3087_3089": [
+          0,
+          0,
+          99
+        ],
+        "timeout_after_return_04CC_04CD": [
+          246,
+          142
+        ],
+        "scores_after_return_04C0_C5": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "best_before": [
+          0,
+          0,
+          0
+        ],
+        "best_after": [
+          0,
+          0,
+          0
+        ],
+        "threshold_30AE_30AF_before": [
+          0,
+          0
+        ],
+        "threshold_30AE_30AF_after": [
+          80,
+          0
+        ],
+        "level_30A6_after": 1,
+        "pre_expiry_shot_frame": 5871
+      },
+      "screenshots": [
+        {
+          "path": "shots/recon/atari_timer_end.png",
+          "sha256": "faf34a9538c9d5049492fa2085e8cc342d17a4929ff915067b9ae57ab6038a88"
+        },
+        {
+          "path": "shots/recon/atari_timer_return.png",
+          "sha256": "fe941e7c0d7a5abdd59b695e7a14c2d7fca5b414a69bbf533da8fb1290809f1a"
+        }
+      ]
+    }
+  }
+}

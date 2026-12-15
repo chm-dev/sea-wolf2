@@ -58,3 +58,44 @@ History and rationale log. `HANDOFF.md` is the current state. Do not rewrite or 
 - Wrote docs/FEASIBILITY.md with G0 options (recommend default-mapper pre-shifted
   tiles/no-kernel A; MMC3 B needs approval; scroll-only C marginal; D not
   recommended) and G1 0.8x previews. HANDOFF rewritten. Stopped at G0/G1.
+
+### 2026-12-15 - G0/G1 decisions recorded
+
+- G0: user chose option A - default GBDK-2020 NES mapper and CHR-RAM, no per-frame
+  raster kernel; pre-shifted tiles/CHR for moving rows; static palette/CHBASE bands
+  baked into the four BG palettes/attributes (palette fit remains G4). No MMC3, no
+  full-span timed raster kernel. Custom NMI/crt0 optional.
+- G1: 0.8x horizontal fit accepted for gameplay art/sprites; fonts/text must be
+  ported 1:1 and fitted into the 256-pixel-wide NES screen by layout/reflow, not
+  horizontally resampled. Existing 0.8x previews are not a text-layout reference.
+- Deferred: widening the gameplay area while leaving sprites 1:1 is a later option
+  only after the user playtests this feature and explicitly calls for it.
+- Updated HANDOFF.md, docs/FEASIBILITY.md, PORTING_PLAN.md (D5/D6 status + gate
+  decision block). Next run starts Stage 1, with added tasks: 1:1 font extraction
+  and text-fit design, tile/CHR variant counts for option A, palette/attribute fit.
+
+### 2026-12-15 - Stage 1 step 1: Atari address map and live anchors
+
+- Subagent s1-symbols (seppia qwen4-35b-a3b) produced docs/atari_symbols.md,
+  assets/atari/extracted/atari_symbols.json (109 symbols, 29 routines),
+  tools/atari_live.py, tools/atari_xref.py, tools/atari_verify_anchor.py and
+  tests/data/atari_anchor_verify.json (13/13 checks). Lead re-ran the anchor
+  script: 13/13 pass, emulator quit by the script.
+- Lead review corrections (applied to doc + JSON): $155F-$1572 is the reachable
+  in-game tail of the $153F DLI handler (not orphan; handler range $153F-$1573);
+  $04C6 write sites completed ($0619, $1121, $1128); DLI dispatch indexing is the
+  normal load-X-then-tail-INC pattern (no stale-X quirk); $3000 INC wording fixed.
+  Lead spot-checks from the load image: no store of any mode to $D019 and six to
+  $D01A; chain tables; $022F/$026F/$D409 write sites; $0570 text; nonzero counts.
+- Verified facts: timeout $04CC/$04CD restarts via JMP ($000A) as soon as the
+  high byte is $01-$7F - from $8F00 init that is 4,096 frames (~68 s), so the
+  plan's "8F00 frames / 10.2 min" is wrong. DLI chain $13F0->$140C->$1428->$1453
+  then 14 table entries ($14A7 x9, $153F, $1573, $14EB, $1505, $1522). PMBASE=$30
+  only at $06FD; boat shapes at $341C/$351C/$3620/$3720. Legacy/unreachable:
+  $0400-$0432, $0506-$051E, $1998-$1AA9 (direct IOCB0, not DSKINV), DL at $1AAA+.
+- Workspace write denials were Windows file permissions: an ACL repair added a
+  full-control entry for the user on tools; session switched to full access.
+  No emulator left running. New tools listed in tools/README.md.
+- Next: Stage 1 steps 2-7 (deterministic input scripts + state captures, live
+  traces, models, asset extraction incl. 1:1 fonts/tile counts/palette fit,
+  sound inventory, ATARI_RE_SPEC.md -> gates G2/G3).

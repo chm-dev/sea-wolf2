@@ -16,8 +16,8 @@
 | D2 | Goal: **as faithful as possible**. Logic, data and sound are recovered from the Atari binary and verified against the running original; no guessed values. | `AGENTS.md` |
 | D3 | **Atari coordinates and timing stay the game logic's language.** Only the draw/sound layers convert to NES units. This protects validated Atari behaviour and leaves the door open to the later GB phase. | Proposed |
 | D4 | One shared source tree behind `src/platform.h`; shared files branch on `__SDCC_sm83`. Only the NES is built in phase 1. | `AGENTS.md` |
-| D5 | The game's **physical 320x216 raster is fitted to the NES 256x240 screen by horizontal 0.8x scaling and vertical 1:1** (32x27 NES cells, at 256x216). Details and alternatives in section 3. | Proposed; gate G1 |
-| D6 | Use the **default GBDK-2020 NES mapper and CHR-RAM** as the baseline. A custom NES runtime (`-no-crt`, own `crt0`/NMI) is allowed if the raster work needs it. **MMC3 or any other mapper change is not pre-approved.** | `AGENTS.md`; gate G0 |
+| D5 | The game's **physical 320x216 raster is fitted to the NES 256x240 screen by horizontal 0.8x scaling and vertical 1:1** (32x27 NES cells, at 256x216). Details and alternatives in section 3. | Decided 2026-12-15 (G1): 0.8x accepted for gameplay art/sprites; fonts/text are 1:1 and fitted into 256 pixels; widening the gameplay area with 1:1 sprites is deferred until after the user playtests and calls for it. |
+| D6 | Use the **default GBDK-2020 NES mapper and CHR-RAM** as the baseline. A custom NES runtime (`-no-crt`, own `crt0`/NMI) is allowed if the raster work needs it. **MMC3 or any other mapper change is not pre-approved.** | Decided 2026-12-15 (G0): option A, default mapper/CHR-RAM with no per-frame raster kernel; MMC3 not approved. |
 | D7 | **60 Hz** game logic, matching the Atari's one-update-per-frame structure. Do not silently drop to 30 Hz; any exception needs measurements and the user. | Proposed |
 | D8 | Non-critical code stays C. Atari 6502 routines may be carried over as NES 6502 assembly where speed or exact behaviour needs it, each in its own function and checked against its validated model/Atari trace. | `AGENTS.md` |
 | D9 | **RE order:** whole-game survey first, then deep RE + validated Python model for a subsystem just before it is ported. | Proposed; follows Road Race |
@@ -114,8 +114,11 @@ is *verified* from the binary/live state unless marked otherwise.
   (attract); if at least one qualifies, it prints "NEXT BONUS TIME AT ", raises the threshold
   by `$45`, sets the timer to `$30` and continues. The captured no-score round returned to
   attract at 00. The exact bonus/rank/stage flow still needs live confirmation.
-- A separate 16-bit timeout `$04CD:$04CC` = `$8F00` frames (~10.2 minutes) also forces a return
-  to `$0600`/attract through the DOSVEC vector. Do not confuse it with the `$3087` timer.
+- A separate 16-bit timeout `$04CD:$04CC` = `$8F00` frames also counts down every frame and
+  forces a return to `$0600`/attract through the DOSVEC vector. *(Stage 1 verified 2026-12-15:
+  the foreground restarts as soon as the high byte is `$01-$7F`, so from the `$8F00` init the
+  effective timeout is 4,096 frames ≈ 68 s, not 10.2 minutes; see `docs/atari_symbols.md` §5.1.)*
+  Do not confuse it with the `$3087` timer.
 - **SELECT** toggles `$04C7`, the last-player index (0/1). It selects the joystick, trigger, HUD
   score row and high-score row used. **OPTION** toggles `$04CE`, the level: 0 = `ADMIRAL`,
   1 = `ENSIGN`. It selects alternate screen/display data, spawn cadence (`frame & 3` vs
@@ -397,6 +400,25 @@ Goal: a complete NES port with evidence.
 | **G2** | End of Stage 1 | Approve/adjust D14: fire on A, OPTION on B, START/SELECT as themselves, left/right only, and how the two controllers/console keys address the two player indices. |
 | **G3** | End of Stage 1 | POKEY `RANDOM`: exact sequence/phase policy or an equivalent software generator preserving the call-site odds. |
 | **G4** | Stage 3, or whenever a measurement first shows it | Any palettes, attributes, sprite-per-line, multiplex or CHR/tile budget that does not fit: list the options and their visible effect before choosing a compromise. If a mapper change is the only way, it goes back to the user as a separate approval, not a silent choice. |
+
+### Gate decisions taken by the user (2026-12-15)
+
+- **G0 = option A:** default GBDK-2020 NES mapper and CHR-RAM; no per-frame
+  raster kernel. Moving-row fine-X/coarse variants are pre-shifted into
+  tiles/CHR and updated as dirty tiles; static palette/CHBASE bands are baked
+  into the four BG palettes/attributes (palette fit remains a G4 check). MMC3 is
+  not approved and the full-span timed kernel is not used. A custom NMI/crt0 remains optional.
+- **G1:** the 0.8x horizontal fit (256x216, vertical 1:1) is accepted for
+  gameplay art and sprites. **Fonts/text are exempt and must be ported 1:1 and
+  fitted into the 256-pixel NES screen** by layout/reflow, not horizontally
+  resampled. The Stage 0 previews are not a final typography reference.
+- **Deferred scenario:** widening the gameplay area and leaving sprites 1:1 is
+  a possible later option only after the user playtests this feature and
+  explicitly calls for it. Do not implement it before then.
+
+Stage 1 must add: 1:1 font extraction and text-fit design, complete tile/CHR
+variant counts for option A across all states, and the static palette/attribute
+fit check. Gates G2 (input) and G3 (POKEY RANDOM) remain open.
 
 ## 6. Verification strategy
 

@@ -4,6 +4,17 @@ Measured 2026-12-15. Atari: AltirraBridge (NTSC), original `xex/Seawolf II.xex`.
 NES: GBDK-2020 v4.5.0 spike in MesenCE-MCP (NTSC), mapper 30, CHR-RAM.
 Numbers are measured unless marked **estimate** or **not built**.
 
+**Gate decisions (user, 2026-12-15):**
+- **G0 = option A:** default mapper, no per-frame raster kernel; pre-shifted
+  tiles/CHR for moving rows, static palette/CHBASE bands baked into
+  palettes/attributes. MMC3 and the full-span timed kernel are not pursued.
+- **G1 = 0.8x gameplay art/sprites accepted; fonts/text exempt:** fonts/text are
+  ported **1:1** and fitted into the 256-pixel NES screen, not 0.8x-resampled.
+  The existing preview images are not a final text-layout reference.
+- **Deferred:** widening the gameplay area and leaving sprites 1:1 may be
+  considered only after the user playtests this feature and explicitly calls
+  for it; do not implement it in this run.
+
 Reproduce (AtariBridgeServer on `tcp:127.0.0.1:6502`; MesenCE-MCP on port 9100):
 
 ```powershell
@@ -242,19 +253,39 @@ CPU margin); if the Stage 1/3 tile or palette analysis shows A cannot fit,
 present the measured case for B at the user's decision. A custom NMI/`crt0`
 is optional (saves ~200 cycles) and not a gate blocker.
 
+**G0 decision (user, 2026-12-15): option A.** Default mapper, no per-frame
+raster kernel. MMC3 is not approved and the full-span timed kernel is dropped.
+The no-kernel budget (~25k free before NES-only work) is the working budget;
+Stage 1/3 still have to quantify tile/CHR variants and the palette/attribute
+fit before implementation.
+
 ## 6. Gate G1
 
 The 0.8x previews are in `shots/stage0/preview_*_compare.png`. The user should
 judge the text loss (one column in five) and the fractional row scroll step.
 No alternative fit was implemented or measured in Stage 0.
 
+**G1 decision (user, 2026-12-15):** the 0.8x fit is accepted for **gameplay art
+and sprites**, but **fonts/text cannot be scaled this way**. Fonts/text must be
+ported **1:1 and fitted into the 256-pixel-wide screen** (layout/reflow), not
+horizontally resampled. The previews with scaled text are superseded for text
+areas and should not be used as the final typography reference. The future
+scenario "widen the gameplay area and leave sprites 1:1" is explicitly deferred
+until after the user playtests this feature and calls for it; do not implement
+it now.
+
 ## 7. Open items / not measured
 
-- Build a pre-shifted-tile/CHR version of the moving rows and measure its
-  tile/CHR and OAM costs across title/play, both players and OPTION levels
-  (no-kernel mode 0 only measured the CPU budget, not the tile workload).
+- Option A must be implemented and measured: build a pre-shifted-tile/CHR
+  version of the moving rows and measure its tile/CHR and OAM costs across
+  title/play, both players and OPTION levels (no-kernel mode 0 only measured
+  the CPU budget, not the tile workload).
+- Fonts/text 1:1 extraction and fit into 256 pixels is Stage 1/2 work; the 0.8x
+  previews are not the final text layout.
 - Palette fit: 13 static DLI colour bands against four BG palettes/attributes
   is a Stage 1/3 G4 check; no compromise was chosen in Stage 0.
+- Widening the gameplay area with 1:1 sprites is deferred until after a user
+  playtest and an explicit user call.
 - Custom NMI/`crt0`: not built; sibling measurement ~200-cycle saving only.
 - Sound, input mapping and gameplay RE remain Stages 1-6; no game logic was
   ported in Stage 0.

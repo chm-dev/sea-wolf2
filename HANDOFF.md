@@ -4,86 +4,99 @@ Short, current, rewritten every session. Rules are in `AGENTS.md`; history is `P
 (append-only; grep it).
 
 **Last updated:** 2026-12-15 · **Branch:** `qwen4-test` (nothing staged or committed) ·
-**Phase:** Stage 0 measurements done; stopped at gates **G0** (display/runtime path) and
-**G1** (0.8x screen fit) for the user's decision. No game port code yet.
+**Phase:** Stage 1 in progress — step 1 (address map + live anchors) done and lead-reviewed;
+steps 2-7 still open. No game port code yet.
 
 ## Current state
 
-- **`docs/FEASIBILITY.md`** has the Stage 0 report: Atari profiles, DLI/raster events,
-  0.8x previews, NES spike measurements and the G0 options. Read that first.
-- **Atari measurements:** `tests/data/atari_profile_*.json` (7 scenarios,
-  `tools/atari_profile_stage0.py`), `tests/data/atari_raster_play.json` /
-  `atari_raster_title.json` (per-frame LMS/HSCROL/palette trace,
-  `tools/atari_raster_trace.py`), `tests/data/atari_raster_events.json`
-  (`tools/atari_raster_events.py`). Dense play was 3 targets + 3 shots in 600 frames;
-  bonus used a forced score/timer to enter the real branch; attract handled by the
-  countdown.
-- **Previews:** `shots/stage0/preview_{title,play,bonus}_compare.png` and
-  `preview_*_08x_256x216.png` / `preview_*_nes_256x240.png`
-  (`tools/atari_capture_stage0.py`, `tools/make_08_preview.py`).
-- **NES spike (local unsloth Qwen4 builder, lead-verified):**
-  - Base per-line palette+scroll kernel: `tests/feasibility/`, ROM
-    `build/feasibility/seawolf_spike.nes`. Measured: NMI+vsync 1,073-1,077
-    cycles; kernel band 20,869; window B 2,984-2,990; frame 29,778-29,783;
-    C 7-sprite update 3,354-3,657; free ~4.1-4.5k. Palette writes at dots
-    221-243 are ignored and its scroll writes are not all in hblank -> visual
-    event output is **not validated** (CPU numbers are valid).
-  - Lead-verified scroll-only variant: `tests/feasibility/scroll_only/`, ROM
-    `build/feasibility/scroll_only.nes`; `_spike_mode` 1 = X-only kernel
-    (sprite-0 hit line 79, band 13,027, `$2005` in hblank dots 272-294), 0 =
-    skip kernel. Free: mode 1 ~11,990-12,320; mode 0 **25,040-25,346**.
-    Fine-X rows verified against the tile pattern with 0 mismatch.
-  - Probe: `tests/verify_feasibility_spike.mjs` (Mesen MCP, 9100); results
-    `tests/data/nes_spike_probe*.json`, shots `shots/stage0/nes_spike_*.png`.
-- **Builder status:** two local Qwen4 subagents were used this session; the first
-  produced the base spike files and was stopped; the replacement was stopped at
-  the end of Stage 0. Both are now inactive and no emulator process is running.
-  Only one local model server exists (`llama-server`, shared slots) and it is
-  VRAM-constrained: run **one** Qwen4 subagent at a time.
+- **Stage 1 step 1 done (2026-12-15):**
+  - `docs/atari_symbols.md` — verified address map (ZP, OS area, image layout, state vars,
+    29 routines, DLI/VBI architecture, recon-claim verdicts, open questions), every claim
+    tagged [V-live] / [V-stat] / [H]. Lead-reviewed and corrected (see §14 there).
+  - `assets/atari/extracted/atari_symbols.json` — 109 symbols + 29 routines, machine-readable.
+  - `tools/atari_live.py` (reusable AltirraBridge helpers), `tools/atari_verify_anchor.py`,
+    `tools/atari_xref.py`.
+  - `tests/data/atari_anchor_verify.json` — 13/13 live checks pass; lead re-ran the script
+    (2026-12-15 16:56) and it passed; the script quits the emulator it used.
+- **Lead corrections to the subagent's step-1 work** (all applied): `$155F-$1572` is NOT orphan
+  code — it is the reachable in-game continuation of the `$153F` DLI handler (`$04C6` test at
+  `$155A`; `BNE $1562` attract / fallthrough `JMP $14B6`), handler range `$153F-$1573`;
+  `$04C6` write sites completed (`$0619`, `$1121`, `$1128`); DLI dispatch indexing is normal
+  load-X-then-tail-`INC` (no "stale-X quirk"); `$3000` INC wording fixed.
+- **Step-1 facts worth knowing now:**
+  - `$D019` is never written anywhere; the 6 store sites are to `$D01A` (COLBK):
+    `$13FD`, `$1419`, `$1444`, `$1495`, `$1554`, `$1588`. (Earlier `$14ED`->D019 claim retracted.)
+  - DLI chain: head `$13F0` -> `$140C` -> `$1428` -> `$1453`, then the pair of tables
+    `$15B8/$15C6` (14 entries) select the following handlers (`$14A7`x9, `$153F`, `$1573`,
+    `$14EB`, `$1505`, `$1522`); event index `$3002` is loaded by each handler, incremented in
+    the shared tail `$14B6`.
+  - PMBASE write only at `$06FD` (`$30` -> PM base `$3000`); boat shape cells at
+    `$341C/$351C/$3620/$3720` (copied from `$0945+`).
+  - Timeout: `$04CC/$04CD` init `$00/$8F`; VBI decrements it 16-bit every frame; foreground
+    restarts (clear + `JMP ($000A)` = `$0600`) as soon as high byte is `$01-$7F`, i.e. after
+    **4,096 frames (~68 s)** from init — the plan's "8F00 frames (~10.2 min)" is wrong.
+  - `$022F` (SDMCTL shadow) init `$3E` (`$0758`), cleared `$00` at `$085E` just before the
+    START path re-runs init; `$026F` = GPRIOR shadow (`$11` at `$0765`). `$02FC` is reused as
+    the console-key latch (`$FF` / `$0A`).
+  - Legacy/unreachable: `$0400-$0432` (IOCB/CIO blob), `$0506-$051E` (trampoline),
+    `$1998-$1AA9` (disk menu, direct IOCB0 — not DSKINV), legacy DL at `$1AAA+`.
+    `$15E4-$1997` (634/948 nonzero) and `$0433-$0505` (63/211) are still unidentified data.
+- **Stage 0 assets stay valid:** `docs/FEASIBILITY.md`, `tests/data/atari_profile_*.json`,
+  `atari_raster_*.json`, previews in `shots/stage0/`; NES spike facts in HANDOFF history.
+- **Builder/working notes:** the orchestration rules (DeepSeek Flash lead, one local
+  `seppia`/`qwen4-35b-a3b` subagent at a time with `reasoning_effort: xhigh`, verify every
+  outcome) are now in `AGENTS.md` §Orchestration. `s1-symbols` finished and is inactive; no
+  AltirraBridgeServer / Mesen / Gearboy is running. The Windows workspace-write denials were a
+  file-permission issue; the `tools` folder got a full-control entry and the session was
+  switched to full access.
 
-## Gate questions (next session starts here)
+## Gate decisions (user, 2026-12-15)
 
-1. **G0:** default-mapper full-span per-line kernel is ruled out by measurement.
-   Options in `docs/FEASIBILITY.md` section 5: **A** default mapper with no
-   per-frame raster (pre-shifted tiles/CHR rows, palette/CHBASE baked into
-   attributes; measured no-kernel budget ~25k); **B** MMC3 scanline IRQ
-   (separate sub-project, needs approval); **C** optimized scroll-only kernel
-   + asm OAM (marginal ~14.5-15.5k after asm, no margin); **D** reduced fidelity
-   (not recommended). Recommendation: investigate A first; only ask for B if A
-   cannot fit. A custom NMI/crt0 saves ~200 cycles and is not a blocker.
-2. **G1:** accept the proposed 0.8x horizontal fit (256x216, vertical 1:1) or
-   pick an alternative after judging `shots/stage0/preview_*_compare.png`.
+- **G0: option A — default GBDK-2020 NES mapper, no per-frame raster kernel.** Default mapper
+  and CHR-RAM; moving-row fine-X/coarse variants are pre-shifted into tiles/CHR and updated as
+  dirty tiles; static palette/CHBASE bands baked into the four BG palettes/attributes (palette
+  fit remains a G4 check). No MMC3, no full-span timed kernel. Custom NMI/`crt0` optional.
+- **G1: 0.8x fit accepted for gameplay art/sprites, fonts/text exempt.** Fonts/text must be
+  ported 1:1 and fitted into the 256-pixel-wide NES screen by layout/reflow. The Stage 0
+  previews are not a text-layout reference.
+- **Deferred:** widening the gameplay area with 1:1 sprites only after the user playtests this
+  feature and explicitly calls for it; do not implement it now.
 
-Do not start Stage 1/2 implementation until the gates are answered. If the user
-chooses A, the immediate next work is Stage 1 (survey/spec/assets) and
-quantifying tile variants/palette fit; if B, plan the MMC3 sub-project first.
+## Next steps (stage order)
 
-## Key verified Atari facts (details in `docs/FEASIBILITY.md` and the plan)
-
-- XEX `xex/Seawolf II.xex` is 14,477 bytes, SHA-256 `70ab5622...3914603`; code
-  loads at `$0400-$3BFF`, entry `$0600` after relocator. Gameplay runs in the
-  deferred VBI `$0965`; 13 DLIs/frame; display list at `$051F`.
-- Per-frame raster requirement is only 8 HSCROL row-pair fine-X events; palette
-  and CHBASE changes are **static within** 600 play + 300 title frames (OPTION
-  level changes were not traced; Stage 1 must check).
-  OS VBI restores `COLBK=COLOR4` (`$02C8=$36`) and `CHBASE=CHBAS` (`$02F4=$38`).
-  Scrolling rows: screen 7-18 and 21-24 (targets, background waves, players);
-  HSCROL counters 0-3.
-- Atari active work (excluding idle spin) is ~13,774-15,026 cycles/frame across
-  title, play, player-1, bonus and timer-return scenarios; total 29,868/frame.
-- Controls/flow/sound notes remain in `PORTING_PLAN.md` section 2; the final
-  spec is still Stage 1 work.
+Stage 1 continues (steps 2-7 of `PORTING_PLAN.md`), in this order:
+1. **Deterministic input scripts** for this game (boot, START, SELECT/OPTION, fire/joystick
+   scripts; the copied `mcp_client.mjs`/`atari_trace.py` recipes are not this game's) and
+   live captures of every reachable state: attract, high-score table, both options/players,
+   play, hits/explosions, bonus/rank messages, reload lockout, timer end and return.
+2. **Live traces:** per-frame game variables, display-list values, per-row
+   DLI/palette/HSCROL/CHBASE events, PMG positions/shapes, collision latches. Goldens under
+   `tests/data/`, screenshots under `shots/recon/`.
+3. **Subsystem RE + Python models** (flow/rules, spawn/progression, object tables/movement,
+   collision, scoring/bonus/rank/reload, timer/two-player, scroll/animation, RNG) validated
+   against the traces.
+4. **Asset extraction** into `assets/atari/extracted/`: screens, both charsets, PMG shapes,
+   colour tables, sound tables, message/rank strings; plus the G1 additions: 1:1 font
+   extraction + 256-pixel text-fit design, complete fine-X/coarse tile/CHR variant counts for
+   option A across all states/player indices/OPTION levels, and the static palette/attribute
+   fit check (G4 evidence).
+5. **Sound inventory** from live play captures (POKEY registers, distortion, volume, timing,
+   triggers) — not attract.
+6. **`docs/ATARI_RE_SPEC.md`** with every claim *verified* or *hypothesis*; then stop at
+   **G2** (NES input mapping) and **G3** (POKEY RANDOM policy).
+After Stage 1: Stage 2 scaffolding/build/tests, then Stage 3 display engine (option A).
 
 ## Open items
 
-- Pre-shifted-tile/CHR version of the moving rows has not been built; no-kernel
-  mode 0 measured CPU budget only, not tile workload.
-- Palette fit (13 static DLI bands vs four BG palettes/attributes) is a
-  Stage 1/3 G4 check; no colour compromise chosen.
-- Sound inventory, input mapping and gameplay RE are Stages 1-6.
-- Base builder spike palette visual test remains failed/unvalidated; keep it as
-  the CPU baseline or repair its palette timing if the timed-kernel path is ever
-  revisited.
+- Option A's pre-shifted-tile/CHR moving rows still need the measured tile workload (Stage 1
+  counts / Stage 3 build).
+- Fonts/text 1:1 extraction and 256-pixel fit are Stage 1/2 work.
+- Palette fit (13 static DLI bands vs four BG palettes/attributes) is a Stage 1/3 G4 check.
+- 13 open questions in `docs/atari_symbols.md` §13 (collision latch semantics, target struct
+  layout, `$15E4-$1997` data identity, `$054C-$054F` message/DL overlap, etc.).
+- Sound inventory, input mapping and gameplay RE are still to do.
+- Base builder spike palette visual test remains failed/unvalidated; keep it as the CPU
+  baseline only (G0 chose the no-kernel path).
 
 ## Where to look
 
@@ -91,7 +104,9 @@ quantifying tile variants/palette fit; if B, plan the MMC3 sub-project first.
 |---|---|
 | Rules and standing conventions | `AGENTS.md` |
 | Port plan (original) | `PORTING_PLAN.md` |
-| **Stage 0 report (read this)** | `docs/FEASIBILITY.md` |
+| **Stage 1 address map (new)** | `docs/atari_symbols.md`, `assets/atari/extracted/atari_symbols.json` |
+| Anchor live check | `tools/atari_verify_anchor.py`, `tests/data/atari_anchor_verify.json`, `tools/atari_live.py` |
+| Stage 0 report | `docs/FEASIBILITY.md` |
 | History / rationale | `PROGRESS.md` (grep, do not read whole) |
 | Bugs and features | `BUGS&FEATS.md` |
 | Stage 0 tools | `tools/atari_profile_stage0.py`, `atari_raster_trace.py`, `atari_raster_events.py`, `atari_capture_stage0.py`, `make_08_preview.py` |
@@ -103,6 +118,5 @@ quantifying tile variants/palette fit; if B, plan the MMC3 sub-project first.
 
 Rewrite this file (short), append one `PROGRESS.md` entry without reading it
 (`Add-Content -Path PROGRESS.md -Encoding utf8 -Value @'...'@`), do not edit
-`AGENTS.md` for status. Stop any AltirraBridgeServer, MesenCE-MCP or Gearboy
-process you started (this session started one AltirraBridgeServer and one
-MesenCE-MCP; the Qwen4 builder has been stopped).
+`AGENTS.md` for status. Stop any AltirraBridgeServer, MesenCE-MCP or Gearboy process you
+started.
