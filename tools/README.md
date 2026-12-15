@@ -9,8 +9,13 @@ Base tools copied from `C:\dev\AI\!ATARI_PORTS\KetstoneKapers-port\tools`. Only 
 | `disasm_stats.py` | Summarize an Altirra disassembly listing (routine boundaries, targets, address references). |
 | `altirra_probe.py` | General AltirraBridge CLI: disasm, capture, memdump, profile, memsearch, input. Boots `xex/Seawolf II.xex` by default. |
 | `atari_snapshot.py` | Deterministic fresh boot + input timeline, screenshot, RAM dump, hw state. Gives a Seawolf II XEX default. |
-| `atari_trace.py` | Per-frame RAM columns under an input plan (`dir[+fire]:frames`). The fixed boot + START sequence is still Keystone Kapers'; re-derive it for Seawolf II. |
+| `atari_trace.py` | Per-frame RAM columns under an input plan (`dir[+fire]:frames`). The fixed boot + START sequence is still Keystone Kapers'; re-derive it for Seawolf II before relying on it (Stage 0 tools above carry Seawolf II recipes). |
 | `patch_nes_header.py` | Forces iNES vertical mirroring (mapper 30), for the future NES build script. |
+| `atari_profile_stage0.py` | Stage 0 named-scenario Altirra profiler (title/play/bonus/timer); writes `tests/data/atari_profile_*.json`. |
+| `atari_raster_trace.py` | Per-frame display-list LMS/HSCROL/palette trace (play/title); writes `tests/data/atari_raster_*.json`. |
+| `atari_raster_events.py` | Emits the live DLI/raster event table `tests/data/atari_raster_events.json`. |
+| `atari_capture_stage0.py` | Deterministic title/dense-play/bonus Atari screenshots for Stage 0 previews. |
+| `make_08_preview.py` | Builds the 0.8x (256x216) previews and comparison sheets from captured frames. |
 
 ## Not copied yet
 

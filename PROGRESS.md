@@ -31,3 +31,30 @@ History and rationale log. `HANDOFF.md` is the current state. Do not rewrite or 
 - Object/sound/RNG recon: 3 target slots + 8 shot/explosion slots; PMG players/missiles + DLI multiplex; GTIA collision latches read into $3095; 4 POKEY channels mapped (title 4 pure tones; shot/explosion noise; ch3 periodic noise; ch4 tone); POKEY RANDOM read at 4 spawn sites.
 - CPU profile (play, 300 frames, no input): 8,960,400 cycles = 29,868/frame; 53.8% in the $078A/$078C frame poll; ~13,800/frame in VBI/DLI/game/sound.
 - Raw artefacts under `assets/atari/runtime/boot/`; one survey subagent used; AltirraBridgeServer stopped.
+
+### 2026-12-15 - Stage 0 executed (Qwen4 builder spike + lead verification)
+
+- Ran Stage 0 of PORTING_PLAN.md on branch qwen4-test (no commits). Atari profiling
+  now covers title, play_idle, play_sweep (600f), play_player1 (SELECT -> C7=1),
+  bonus (forced score/timer into the real branch), timer_expiry and attract_return:
+  29,868 cycles/frame total, 13 DLIs/frame, active work 13,774-15,026 cycles/frame
+  after removing poll/title-music spin. Files: tools/atari_profile_stage0.py,
+  tests/data/atari_profile_*.json.
+- Per-frame raster trace (tools/atari_raster_trace.py) and event summary
+  (tools/atari_raster_events.py) show palette/CHBASE static per mode and 8 HSCROL
+  row-pairs scrolling. OS VBI restores COLBK=COLOR4 ($02C8=$36) and CHBASE=CHBAS
+  ($02F4=$38). Data: tests/data/atari_raster_{play,title}.json, atari_raster_events.json.
+- Captured title/dense-play/bonus shots and made 0.8x previews
+  (tools/atari_capture_stage0.py, tools/make_08_preview.py; shots/stage0/).
+- Local unsloth Qwen4 builder produced tests/feasibility/ base spike
+  (build/feasibility/seawolf_spike.nes); lead fixed a branch-range asm error, ran
+  Mesen and measured: NMI+vsync 1,073-1,077, per-line kernel 20,869, C sprite update
+  3,354-3,657, free ~4.1-4.5k; palette writes at dots 221-243 ignored (visual test
+  not validated). Lead then added tests/feasibility/scroll_only/ (X-only
+  fine-scroll kernel mode 1: hit line 79, band 13,027, $2005 hblank dots 272-294,
+  free ~11,990-12,320; mode 0 no kernel: free 25,040-25,346; fine-X tile rows
+  verified 0 mismatch). Probe: tests/verify_feasibility_spike.mjs; data
+  tests/data/nes_spike_probe*.json.
+- Wrote docs/FEASIBILITY.md with G0 options (recommend default-mapper pre-shifted
+  tiles/no-kernel A; MMC3 B needs approval; scroll-only C marginal; D not
+  recommended) and G1 0.8x previews. HANDOFF rewritten. Stopped at G0/G1.

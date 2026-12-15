@@ -1,0 +1,550 @@
+{
+  "description": "Seawolf II display-list / DLI raster events, live play values",
+  "play_screen": {
+    "lines": 216,
+    "rows": [
+      "blank",
+      "blank",
+      "blank",
+      "mode4",
+      "mode4",
+      "mode4",
+      "mode4",
+      "mode4",
+      "mode4",
+      "mode4",
+      "mode4",
+      "mode4",
+      "mode4",
+      "mode4",
+      "mode4",
+      "mode4",
+      "mode4",
+      "mode4",
+      "mode4",
+      "mode2",
+      "mode2",
+      "mode4",
+      "mode4",
+      "mode4",
+      "mode4",
+      "mode2",
+      "mode2"
+    ],
+    "cell": 8
+  },
+  "vbi_state": {
+    "note": "OS VBI restores COLBK from COLOR4 shadow $02C8 and CHBASE from CHBAS shadow $02F4",
+    "color4_shadow": 54,
+    "color4_value": 54,
+    "chbase_shadow": 56,
+    "color0_4_shadows": [
+      46,
+      12,
+      196,
+      0,
+      54
+    ]
+  },
+  "palette_table_1F6A": [
+    42,
+    42,
+    42,
+    42,
+    36,
+    4,
+    42,
+    0,
+    54,
+    56,
+    58,
+    60
+  ],
+  "table_15B2": [
+    148,
+    150,
+    152,
+    152,
+    4,
+    0
+  ],
+  "dli_chain_15B8_15C6": {
+    "hi": [
+      20,
+      21,
+      20,
+      20,
+      21,
+      20,
+      21,
+      20,
+      21,
+      20,
+      20,
+      20,
+      20,
+      20
+    ],
+    "lo": [
+      167,
+      63,
+      167,
+      167,
+      115,
+      235,
+      5,
+      167,
+      34,
+      167,
+      167,
+      167,
+      167,
+      167
+    ]
+  },
+  "events": [
+    {
+      "dli": 0,
+      "line": 24,
+      "handler": "$13F0",
+      "visible_colbk_line": 26,
+      "writes": [
+        {
+          "reg": "COLBK",
+          "value": 56,
+          "src": "$1F73"
+        }
+      ]
+    },
+    {
+      "dli": 1,
+      "line": 32,
+      "handler": "$140C",
+      "visible_colbk_line": 34,
+      "writes": [
+        {
+          "reg": "COLBK",
+          "value": 58,
+          "src": "$1F74"
+        }
+      ]
+    },
+    {
+      "dli": 2,
+      "line": 40,
+      "handler": "$1428",
+      "visible_colbk_line": 42,
+      "writes": [
+        {
+          "reg": "COLPM0-3",
+          "value": [
+            42,
+            42,
+            42,
+            42
+          ],
+          "src": "$1F6A"
+        },
+        {
+          "reg": "COLBK",
+          "value": 60,
+          "src": "$1F75"
+        }
+      ]
+    },
+    {
+      "dli": 3,
+      "line": 48,
+      "handler": "$1453",
+      "visible_colbk_line": 53,
+      "writes": [
+        {
+          "reg": "COLPF1",
+          "value": 4,
+          "src": "$1F6F"
+        },
+        {
+          "reg": "HPOSP0-3",
+          "value": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "src": "$302F"
+        },
+        {
+          "reg": "COLPF0",
+          "value": 36,
+          "src": "$1F6E"
+        },
+        {
+          "reg": "COLPF2",
+          "value": 42,
+          "src": "$1F70"
+        },
+        {
+          "reg": "COLBK",
+          "value": 148,
+          "src": "$15B2"
+        },
+        {
+          "reg": "HSCROL",
+          "value": 0,
+          "src": "$3008[0]"
+        }
+      ]
+    },
+    {
+      "dli": 4,
+      "line": 72,
+      "handler": "$14A7",
+      "visible_colbk_line": null,
+      "writes": [
+        {
+          "reg": "HSCROL",
+          "value": 0,
+          "src": "$3008[1]"
+        }
+      ]
+    },
+    {
+      "dli": 5,
+      "line": 88,
+      "handler": "$153F",
+      "visible_colbk_line": 90,
+      "writes": [
+        {
+          "reg": "HSCROL",
+          "value": 0,
+          "src": "$3008[2]"
+        },
+        {
+          "reg": "COLBK",
+          "value": 150,
+          "src": "$15B3"
+        }
+      ]
+    },
+    {
+      "dli": 6,
+      "line": 104,
+      "handler": "$14A7",
+      "visible_colbk_line": null,
+      "writes": [
+        {
+          "reg": "HSCROL",
+          "value": 1,
+          "src": "$3008[3]"
+        }
+      ]
+    },
+    {
+      "dli": 7,
+      "line": 120,
+      "handler": "$14A7",
+      "visible_colbk_line": null,
+      "writes": [
+        {
+          "reg": "HSCROL",
+          "value": 3,
+          "src": "$3008[4]"
+        }
+      ]
+    },
+    {
+      "dli": 8,
+      "line": 136,
+      "handler": "$1573",
+      "visible_colbk_line": 138,
+      "writes": [
+        {
+          "reg": "HSCROL",
+          "value": 1,
+          "src": "$3008[5]"
+        },
+        {
+          "reg": "COLBK+COLPF2",
+          "value": 152,
+          "src": "$15B4"
+        }
+      ]
+    },
+    {
+      "dli": 9,
+      "line": 152,
+      "handler": "$14EB",
+      "visible_colbk_line": null,
+      "writes": [
+        {
+          "reg": "CHBASE",
+          "value": 32,
+          "src": "immediate"
+        },
+        {
+          "reg": "HSCROL",
+          "value": 0,
+          "src": "$3009[6] = $300F = player0 $3008[7]"
+        }
+      ]
+    },
+    {
+      "dli": 10,
+      "line": 168,
+      "handler": "$1505",
+      "visible_colbk_line": null,
+      "writes": [
+        {
+          "reg": "CHBASE",
+          "value": 56,
+          "src": "immediate"
+        },
+        {
+          "reg": "COLPF2",
+          "value": 42,
+          "src": "$1F70"
+        },
+        {
+          "reg": "COLPF1",
+          "value": 4,
+          "src": "$15B6"
+        }
+      ]
+    },
+    {
+      "dli": 11,
+      "line": 184,
+      "handler": "$14A7",
+      "visible_colbk_line": null,
+      "writes": [
+        {
+          "reg": "HSCROL",
+          "value": 0,
+          "src": "$3008[8]"
+        }
+      ]
+    },
+    {
+      "dli": 12,
+      "line": 200,
+      "handler": "$1522",
+      "visible_colbk_line": null,
+      "writes": [
+        {
+          "reg": "CHBASE",
+          "value": 32,
+          "src": "immediate"
+        },
+        {
+          "reg": "COLPF2",
+          "value": 152,
+          "src": "$15B5"
+        },
+        {
+          "reg": "COLPF1",
+          "value": 0,
+          "src": "$15B7"
+        }
+      ]
+    }
+  ],
+  "hscrol_waves": [
+    {
+      "slot": 0,
+      "loaded_by_dli": 3,
+      "screen_rows": [
+        7,
+        8
+      ]
+    },
+    {
+      "slot": 1,
+      "loaded_by_dli": 4,
+      "screen_rows": [
+        9,
+        10
+      ]
+    },
+    {
+      "slot": 2,
+      "loaded_by_dli": 5,
+      "screen_rows": [
+        11,
+        12
+      ]
+    },
+    {
+      "slot": 3,
+      "loaded_by_dli": 6,
+      "screen_rows": [
+        13,
+        14
+      ]
+    },
+    {
+      "slot": 4,
+      "loaded_by_dli": 7,
+      "screen_rows": [
+        15,
+        16
+      ]
+    },
+    {
+      "slot": 5,
+      "loaded_by_dli": 8,
+      "screen_rows": [
+        17,
+        18
+      ]
+    },
+    {
+      "slot": 7,
+      "loaded_by_dli": 9,
+      "screen_rows": [
+        21,
+        22
+      ]
+    },
+    {
+      "slot": 8,
+      "loaded_by_dli": 11,
+      "screen_rows": [
+        23,
+        24
+      ]
+    }
+  ],
+  "trace_summary": {
+    "frames": 600,
+    "rows": [
+      {
+        "entry": "$0528",
+        "screen_row": 7,
+        "slot": 0,
+        "lms_min": 10034,
+        "lms_max": 10082,
+        "lms_changes": 51
+      },
+      {
+        "entry": "$052B",
+        "screen_row": 8,
+        "slot": 0,
+        "lms_min": 10082,
+        "lms_max": 10130,
+        "lms_changes": 51
+      },
+      {
+        "entry": "$052E",
+        "screen_row": 9,
+        "slot": 1,
+        "lms_min": 10130,
+        "lms_max": 10178,
+        "lms_changes": 48
+      },
+      {
+        "entry": "$0531",
+        "screen_row": 10,
+        "slot": 1,
+        "lms_min": 10178,
+        "lms_max": 10226,
+        "lms_changes": 48
+      },
+      {
+        "entry": "$0534",
+        "screen_row": 11,
+        "slot": 2,
+        "lms_min": 10226,
+        "lms_max": 10274,
+        "lms_changes": 32
+      },
+      {
+        "entry": "$0537",
+        "screen_row": 12,
+        "slot": 2,
+        "lms_min": 10274,
+        "lms_max": 10322,
+        "lms_changes": 32
+      },
+      {
+        "entry": "$053A",
+        "screen_row": 13,
+        "slot": 3,
+        "lms_min": 10364,
+        "lms_max": 10402,
+        "lms_changes": 38
+      },
+      {
+        "entry": "$053D",
+        "screen_row": 14,
+        "slot": 3,
+        "lms_min": 10524,
+        "lms_max": 10562,
+        "lms_changes": 38
+      },
+      {
+        "entry": "$0540",
+        "screen_row": 15,
+        "slot": 4,
+        "lms_min": 10763,
+        "lms_max": 10801,
+        "lms_changes": 38
+      },
+      {
+        "entry": "$0543",
+        "screen_row": 16,
+        "slot": 4,
+        "lms_min": 10923,
+        "lms_max": 10961,
+        "lms_changes": 38
+      },
+      {
+        "entry": "$0546",
+        "screen_row": 17,
+        "slot": 5,
+        "lms_min": 11004,
+        "lms_max": 11042,
+        "lms_changes": 38
+      },
+      {
+        "entry": "$0549",
+        "screen_row": 18,
+        "slot": 5,
+        "lms_min": 11164,
+        "lms_max": 11202,
+        "lms_changes": 38
+      },
+      {
+        "entry": "$0550",
+        "screen_row": 21,
+        "slot": 7,
+        "lms_min": 11342,
+        "lms_max": 11365,
+        "lms_changes": 140
+      },
+      {
+        "entry": "$0553",
+        "screen_row": 22,
+        "slot": 7,
+        "lms_min": 11390,
+        "lms_max": 11413,
+        "lms_changes": 140
+      },
+      {
+        "entry": "$0556",
+        "screen_row": 23,
+        "slot": 8,
+        "lms_min": 11434,
+        "lms_max": 11434,
+        "lms_changes": 0
+      },
+      {
+        "entry": "$0559",
+        "screen_row": 24,
+        "slot": 8,
+        "lms_min": 11482,
+        "lms_max": 11482,
+        "lms_changes": 0
+      }
+    ]
+  }
+}

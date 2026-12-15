@@ -1,0 +1,1170 @@
+{
+  "scenario": "play_idle",
+  "frames": 300,
+  "elapsed_s": 5.01,
+  "total_cycles": 8960400,
+  "total_insns": 1510987,
+  "cycles_per_frame": 29868.0,
+  "poll_cycles": 4808416,
+  "poll_per_frame": 16028.053333333333,
+  "game_cycles_per_frame": 13839.946666666667,
+  "title_music_wait_cycles": 0,
+  "title_music_wait_per_frame": 0.0,
+  "work_cycles_per_frame": 13839.946666666667,
+  "dli_handler_insns": {
+    "13f0": 300,
+    "140c": 300,
+    "1428": 300,
+    "1453": 300,
+    "14a7": 1200,
+    "153f": 300,
+    "14c9": 0,
+    "1573": 300,
+    "14eb": 300,
+    "1505": 300,
+    "1522": 300
+  },
+  "dli_per_frame": 13.0,
+  "hot_top": [
+    {
+      "addr": "$078c",
+      "addr24": "$00078c",
+      "gaddr": "$0000078c",
+      "cycles": 2422262,
+      "insns": 421223,
+      "calls": 0
+    },
+    {
+      "addr": "$078a",
+      "addr24": "$00078a",
+      "gaddr": "$0000078a",
+      "cycles": 2386154,
+      "insns": 421223,
+      "calls": 0
+    },
+    {
+      "addr": "$14b6",
+      "addr24": "$0014b6",
+      "gaddr": "$000014b6",
+      "cycles": 142780,
+      "insns": 3000,
+      "calls": 0
+    },
+    {
+      "addr": "$15a3",
+      "addr24": "$0015a3",
+      "gaddr": "$000015a3",
+      "cycles": 111616,
+      "insns": 1228,
+      "calls": 0
+    },
+    {
+      "addr": "$0acd",
+      "addr24": "$000acd",
+      "gaddr": "$00000acd",
+      "cycles": 64792,
+      "insns": 9600,
+      "calls": 0
+    },
+    {
+      "addr": "$0a9d",
+      "addr24": "$000a9d",
+      "gaddr": "$00000a9d",
+      "cycles": 64206,
+      "insns": 9600,
+      "calls": 0
+    },
+    {
+      "addr": "$0a4a",
+      "addr24": "$000a4a",
+      "gaddr": "$00000a4a",
+      "cycles": 61500,
+      "insns": 9600,
+      "calls": 0
+    },
+    {
+      "addr": "$c193",
+      "addr24": "$00c193",
+      "gaddr": "$5000c193",
+      "cycles": 61361,
+      "insns": 3900,
+      "calls": 0
+    },
+    {
+      "addr": "$0a77",
+      "addr24": "$000a77",
+      "gaddr": "$00000a77",
+      "cycles": 60904,
+      "insns": 9600,
+      "calls": 0
+    },
+    {
+      "addr": "$0a98",
+      "addr24": "$000a98",
+      "gaddr": "$00000a98",
+      "cycles": 55492,
+      "insns": 9600,
+      "calls": 0
+    },
+    {
+      "addr": "$0a73",
+      "addr24": "$000a73",
+      "gaddr": "$00000a73",
+      "cycles": 53691,
+      "insns": 9600,
+      "calls": 0
+    },
+    {
+      "addr": "$0acb",
+      "addr24": "$000acb",
+      "gaddr": "$00000acb",
+      "cycles": 51642,
+      "insns": 9600,
+      "calls": 0
+    },
+    {
+      "addr": "$0ac6",
+      "addr24": "$000ac6",
+      "gaddr": "$00000ac6",
+      "cycles": 51608,
+      "insns": 9600,
+      "calls": 0
+    },
+    {
+      "addr": "$11b3",
+      "addr24": "$0011b3",
+      "gaddr": "$000011b3",
+      "cycles": 48871,
+      "insns": 3600,
+      "calls": 0
+    },
+    {
+      "addr": "$c18e",
+      "addr24": "$00c18e",
+      "gaddr": "$5000c18e",
+      "cycles": 48636,
+      "insns": 4200,
+      "calls": 0
+    },
+    {
+      "addr": "$0a9a",
+      "addr24": "$000a9a",
+      "gaddr": "$00000a9a",
+      "cycles": 44994,
+      "insns": 9600,
+      "calls": 0
+    },
+    {
+      "addr": "$0ac8",
+      "addr24": "$000ac8",
+      "gaddr": "$00000ac8",
+      "cycles": 41999,
+      "insns": 9600,
+      "calls": 0
+    },
+    {
+      "addr": "$11ae",
+      "addr24": "$0011ae",
+      "gaddr": "$000011ae",
+      "cycles": 39024,
+      "insns": 3600,
+      "calls": 0
+    },
+    {
+      "addr": "$14c8",
+      "addr24": "$0014c8",
+      "gaddr": "$000014c8",
+      "cycles": 35803,
+      "insns": 3000,
+      "calls": 0
+    },
+    {
+      "addr": "$0ad0",
+      "addr24": "$000ad0",
+      "gaddr": "$00000ad0",
+      "cycles": 34484,
+      "insns": 9600,
+      "calls": 0
+    },
+    {
+      "addr": "$14c7",
+      "addr24": "$0014c7",
+      "gaddr": "$000014c7",
+      "cycles": 34286,
+      "insns": 3000,
+      "calls": 0
+    },
+    {
+      "addr": "$1419",
+      "addr24": "$001419",
+      "gaddr": "$00001419",
+      "cycles": 34200,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$13fd",
+      "addr24": "$0013fd",
+      "gaddr": "$000013fd",
+      "cycles": 34200,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$14c5",
+      "addr24": "$0014c5",
+      "gaddr": "$000014c5",
+      "cycles": 34161,
+      "insns": 3000,
+      "calls": 0
+    },
+    {
+      "addr": "$13fa",
+      "addr24": "$0013fa",
+      "gaddr": "$000013fa",
+      "cycles": 34093,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$1416",
+      "addr24": "$001416",
+      "gaddr": "$00001416",
+      "cycles": 33900,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$1486",
+      "addr24": "$001486",
+      "gaddr": "$00001486",
+      "cycles": 33000,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$1462",
+      "addr24": "$001462",
+      "gaddr": "$00001462",
+      "cycles": 32700,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$1516",
+      "addr24": "$001516",
+      "gaddr": "$00001516",
+      "cycles": 32400,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$1582",
+      "addr24": "$001582",
+      "gaddr": "$00001582",
+      "cycles": 31634,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$11a8",
+      "addr24": "$0011a8",
+      "gaddr": "$000011a8",
+      "cycles": 31628,
+      "insns": 3600,
+      "calls": 0
+    },
+    {
+      "addr": "$0aa0",
+      "addr24": "$000aa0",
+      "gaddr": "$00000aa0",
+      "cycles": 31497,
+      "insns": 9600,
+      "calls": 0
+    },
+    {
+      "addr": "$154e",
+      "addr24": "$00154e",
+      "gaddr": "$0000154e",
+      "cycles": 31005,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$148f",
+      "addr24": "$00148f",
+      "gaddr": "$0000148f",
+      "cycles": 30300,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$c191",
+      "addr24": "$00c191",
+      "gaddr": "$5000c191",
+      "cycles": 30227,
+      "insns": 4200,
+      "calls": 0
+    },
+    {
+      "addr": "$0a7a",
+      "addr24": "$000a7a",
+      "gaddr": "$00000a7a",
+      "cycles": 29704,
+      "insns": 9600,
+      "calls": 0
+    },
+    {
+      "addr": "$1438",
+      "addr24": "$001438",
+      "gaddr": "$00001438",
+      "cycles": 29700,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$0a4d",
+      "addr24": "$000a4d",
+      "gaddr": "$00000a4d",
+      "cycles": 29699,
+      "insns": 9600,
+      "calls": 0
+    },
+    {
+      "addr": "$1444",
+      "addr24": "$001444",
+      "gaddr": "$00001444",
+      "cycles": 29100,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$14fc",
+      "addr24": "$0014fc",
+      "gaddr": "$000014fc",
+      "cycles": 28950,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$149e",
+      "addr24": "$00149e",
+      "gaddr": "$0000149e",
+      "cycles": 27900,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$1480",
+      "addr24": "$001480",
+      "gaddr": "$00001480",
+      "cycles": 27900,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$1471",
+      "addr24": "$001471",
+      "gaddr": "$00001471",
+      "cycles": 27900,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$0acf",
+      "addr24": "$000acf",
+      "gaddr": "$00000acf",
+      "cycles": 27875,
+      "insns": 9600,
+      "calls": 0
+    },
+    {
+      "addr": "$14c2",
+      "addr24": "$0014c2",
+      "gaddr": "$000014c2",
+      "cycles": 27687,
+      "insns": 3000,
+      "calls": 0
+    },
+    {
+      "addr": "$11b6",
+      "addr24": "$0011b6",
+      "gaddr": "$000011b6",
+      "cycles": 26447,
+      "insns": 3600,
+      "calls": 0
+    },
+    {
+      "addr": "$1015",
+      "addr24": "$001015",
+      "gaddr": "$00001015",
+      "cycles": 25414,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$101b",
+      "addr24": "$00101b",
+      "gaddr": "$0000101b",
+      "cycles": 25193,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$1538",
+      "addr24": "$001538",
+      "gaddr": "$00001538",
+      "cycles": 24900,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$0fde",
+      "addr24": "$000fde",
+      "gaddr": "$00000fde",
+      "cycles": 23719,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$14bf",
+      "addr24": "$0014bf",
+      "gaddr": "$000014bf",
+      "cycles": 23413,
+      "insns": 3000,
+      "calls": 0
+    },
+    {
+      "addr": "$14bc",
+      "addr24": "$0014bc",
+      "gaddr": "$000014bc",
+      "cycles": 23387,
+      "insns": 3000,
+      "calls": 0
+    },
+    {
+      "addr": "$0a9f",
+      "addr24": "$000a9f",
+      "gaddr": "$00000a9f",
+      "cycles": 20712,
+      "insns": 9600,
+      "calls": 0
+    },
+    {
+      "addr": "$0a4c",
+      "addr24": "$000a4c",
+      "gaddr": "$00000a4c",
+      "cycles": 20402,
+      "insns": 9600,
+      "calls": 0
+    },
+    {
+      "addr": "$0a79",
+      "addr24": "$000a79",
+      "gaddr": "$00000a79",
+      "cycles": 20402,
+      "insns": 9600,
+      "calls": 0
+    },
+    {
+      "addr": "$14ad",
+      "addr24": "$0014ad",
+      "gaddr": "$000014ad",
+      "cycles": 20194,
+      "insns": 1200,
+      "calls": 0
+    },
+    {
+      "addr": "$0a75",
+      "addr24": "$000a75",
+      "gaddr": "$00000a75",
+      "cycles": 19808,
+      "insns": 9600,
+      "calls": 0
+    },
+    {
+      "addr": "$11ab",
+      "addr24": "$0011ab",
+      "gaddr": "$000011ab",
+      "cycles": 18869,
+      "insns": 3600,
+      "calls": 0
+    },
+    {
+      "addr": "$0eb2",
+      "addr24": "$000eb2",
+      "gaddr": "$00000eb2",
+      "cycles": 18565,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$11ac",
+      "addr24": "$0011ac",
+      "gaddr": "$000011ac",
+      "cycles": 17466,
+      "insns": 3600,
+      "calls": 0
+    },
+    {
+      "addr": "$14b9",
+      "addr24": "$0014b9",
+      "gaddr": "$000014b9",
+      "cycles": 16813,
+      "insns": 3000,
+      "calls": 0
+    },
+    {
+      "addr": "$14c6",
+      "addr24": "$0014c6",
+      "gaddr": "$000014c6",
+      "cycles": 16800,
+      "insns": 3000,
+      "calls": 0
+    },
+    {
+      "addr": "$11b2",
+      "addr24": "$0011b2",
+      "gaddr": "$000011b2",
+      "cycles": 16546,
+      "insns": 3600,
+      "calls": 0
+    },
+    {
+      "addr": "$11b1",
+      "addr24": "$0011b1",
+      "gaddr": "$000011b1",
+      "cycles": 16362,
+      "insns": 3600,
+      "calls": 0
+    },
+    {
+      "addr": "$0d83",
+      "addr24": "$000d83",
+      "gaddr": "$00000d83",
+      "cycles": 15359,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$0d80",
+      "addr24": "$000d80",
+      "gaddr": "$00000d80",
+      "cycles": 15080,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$1020",
+      "addr24": "$001020",
+      "gaddr": "$00001020",
+      "cycles": 14868,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$1357",
+      "addr24": "$001357",
+      "gaddr": "$00001357",
+      "cycles": 14683,
+      "insns": 1200,
+      "calls": 0
+    },
+    {
+      "addr": "$c092",
+      "addr24": "$00c092",
+      "gaddr": "$5000c092",
+      "cycles": 14401,
+      "insns": 2700,
+      "calls": 0
+    },
+    {
+      "addr": "$101f",
+      "addr24": "$00101f",
+      "gaddr": "$0000101f",
+      "cycles": 13960,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$0eb5",
+      "addr24": "$000eb5",
+      "gaddr": "$00000eb5",
+      "cycles": 13670,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$0fe3",
+      "addr24": "$000fe3",
+      "gaddr": "$00000fe3",
+      "cycles": 13138,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$0ee4",
+      "addr24": "$000ee4",
+      "gaddr": "$00000ee4",
+      "cycles": 13135,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$09bd",
+      "addr24": "$0009bd",
+      "gaddr": "$000009bd",
+      "cycles": 12900,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$13f7",
+      "addr24": "$0013f7",
+      "gaddr": "$000013f7",
+      "cycles": 12289,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$0cc9",
+      "addr24": "$000cc9",
+      "gaddr": "$00000cc9",
+      "cycles": 12280,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$136c",
+      "addr24": "$00136c",
+      "gaddr": "$0000136c",
+      "cycles": 11799,
+      "insns": 900,
+      "calls": 0
+    },
+    {
+      "addr": "$0d86",
+      "addr24": "$000d86",
+      "gaddr": "$00000d86",
+      "cycles": 11604,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$135f",
+      "addr24": "$00135f",
+      "gaddr": "$0000135f",
+      "cycles": 11522,
+      "insns": 900,
+      "calls": 0
+    },
+    {
+      "addr": "$134a",
+      "addr24": "$00134a",
+      "gaddr": "$0000134a",
+      "cycles": 11456,
+      "insns": 1200,
+      "calls": 0
+    },
+    {
+      "addr": "$14b3",
+      "addr24": "$0014b3",
+      "gaddr": "$000014b3",
+      "cycles": 11360,
+      "insns": 1200,
+      "calls": 0
+    },
+    {
+      "addr": "$1018",
+      "addr24": "$001018",
+      "gaddr": "$00001018",
+      "cycles": 11201,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$c08b",
+      "addr24": "$00c08b",
+      "gaddr": "$5000c08b",
+      "cycles": 11102,
+      "insns": 2700,
+      "calls": 0
+    },
+    {
+      "addr": "$101e",
+      "addr24": "$00101e",
+      "gaddr": "$0000101e",
+      "cycles": 11041,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$1353",
+      "addr24": "$001353",
+      "gaddr": "$00001353",
+      "cycles": 11009,
+      "insns": 1200,
+      "calls": 0
+    },
+    {
+      "addr": "$0dc2",
+      "addr24": "$000dc2",
+      "gaddr": "$00000dc2",
+      "cycles": 10833,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$09ba",
+      "addr24": "$0009ba",
+      "gaddr": "$000009ba",
+      "cycles": 10501,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$1410",
+      "addr24": "$001410",
+      "gaddr": "$00001410",
+      "cycles": 10328,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$142c",
+      "addr24": "$00142c",
+      "gaddr": "$0000142c",
+      "cycles": 10290,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$1019",
+      "addr24": "$001019",
+      "gaddr": "$00001019",
+      "cycles": 9810,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$14aa",
+      "addr24": "$0014aa",
+      "gaddr": "$000014aa",
+      "cycles": 9600,
+      "insns": 1200,
+      "calls": 0
+    },
+    {
+      "addr": "$1363",
+      "addr24": "$001363",
+      "gaddr": "$00001363",
+      "cycles": 9407,
+      "insns": 900,
+      "calls": 0
+    },
+    {
+      "addr": "$0cce",
+      "addr24": "$000cce",
+      "gaddr": "$00000cce",
+      "cycles": 9349,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$0ee3",
+      "addr24": "$000ee3",
+      "gaddr": "$00000ee3",
+      "cycles": 9075,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$1368",
+      "addr24": "$001368",
+      "gaddr": "$00001368",
+      "cycles": 9006,
+      "insns": 900,
+      "calls": 0
+    },
+    {
+      "addr": "$c090",
+      "addr24": "$00c090",
+      "gaddr": "$5000c090",
+      "cycles": 8999,
+      "insns": 2700,
+      "calls": 0
+    },
+    {
+      "addr": "$0fe2",
+      "addr24": "$000fe2",
+      "gaddr": "$00000fe2",
+      "cycles": 8990,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$0dc6",
+      "addr24": "$000dc6",
+      "gaddr": "$00000dc6",
+      "cycles": 8853,
+      "insns": 1200,
+      "calls": 0
+    },
+    {
+      "addr": "$c08e",
+      "addr24": "$00c08e",
+      "gaddr": "$5000c08e",
+      "cycles": 8700,
+      "insns": 2700,
+      "calls": 0
+    },
+    {
+      "addr": "$0fe1",
+      "addr24": "$000fe1",
+      "gaddr": "$00000fe1",
+      "cycles": 8602,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$c096",
+      "addr24": "$00c096",
+      "gaddr": "$5000c096",
+      "cycles": 8401,
+      "insns": 2700,
+      "calls": 0
+    },
+    {
+      "addr": "$0dc9",
+      "addr24": "$000dc9",
+      "gaddr": "$00000dc9",
+      "cycles": 8294,
+      "insns": 1200,
+      "calls": 0
+    },
+    {
+      "addr": "$0a7e",
+      "addr24": "$000a7e",
+      "gaddr": "$00000a7e",
+      "cycles": 8101,
+      "insns": 1200,
+      "calls": 0
+    },
+    {
+      "addr": "$0d7b",
+      "addr24": "$000d7b",
+      "gaddr": "$00000d7b",
+      "cycles": 8034,
+      "insns": 2100,
+      "calls": 0
+    },
+    {
+      "addr": "$134e",
+      "addr24": "$00134e",
+      "gaddr": "$0000134e",
+      "cycles": 7925,
+      "insns": 1200,
+      "calls": 0
+    },
+    {
+      "addr": "$0ad2",
+      "addr24": "$000ad2",
+      "gaddr": "$00000ad2",
+      "cycles": 7801,
+      "insns": 1200,
+      "calls": 0
+    },
+    {
+      "addr": "$c150",
+      "addr24": "$00c150",
+      "gaddr": "$5000c150",
+      "cycles": 7800,
+      "insns": 1200,
+      "calls": 0
+    },
+    {
+      "addr": "$13f4",
+      "addr24": "$0013f4",
+      "gaddr": "$000013f4",
+      "cycles": 7796,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$0dc1",
+      "addr24": "$000dc1",
+      "gaddr": "$00000dc1",
+      "cycles": 7703,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$1183",
+      "addr24": "$001183",
+      "gaddr": "$00001183",
+      "cycles": 7518,
+      "insns": 600,
+      "calls": 0
+    },
+    {
+      "addr": "$1459",
+      "addr24": "$001459",
+      "gaddr": "$00001459",
+      "cycles": 7516,
+      "insns": 300,
+      "calls": 0
+    },
+    {
+      "addr": "$1343",
+      "addr24": "$001343",
+      "gaddr": "$00001343",
+      "cycles": 7511,
+      "insns": 1200,
+      "calls": 0
+    },
+    {
+      "addr": "$09c1",
+      "addr24": "$0009c1",
+      "gaddr": "$000009c1",
+      "cycles": 7500,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$12e2",
+      "addr24": "$0012e2",
+      "gaddr": "$000012e2",
+      "cycles": 7356,
+      "insns": 879,
+      "calls": 0
+    },
+    {
+      "addr": "$14a9",
+      "addr24": "$0014a9",
+      "gaddr": "$000014a9",
+      "cycles": 7200,
+      "insns": 1200,
+      "calls": 0
+    },
+    {
+      "addr": "$14a7",
+      "addr24": "$0014a7",
+      "gaddr": "$000014a7",
+      "cycles": 7200,
+      "insns": 1200,
+      "calls": 0
+    },
+    {
+      "addr": "$0a54",
+      "addr24": "$000a54",
+      "gaddr": "$00000a54",
+      "cycles": 6900,
+      "insns": 1200,
+      "calls": 0
+    },
+    {
+      "addr": "$0d79",
+      "addr24": "$000d79",
+      "gaddr": "$00000d79",
+      "cycles": 6722,
+      "insns": 2400,
+      "calls": 0
+    },
+    {
+      "addr": "$1358",
+      "addr24": "$001358",
+      "gaddr": "$00001358",
+      "cycles": 6709,
+      "insns": 900,
+      "calls": 0
+    },
+    {
+      "addr": "$0a2f",
+      "addr24": "$000a2f",
+      "gaddr": "$00000a2f",
+      "cycles": 6601,
+      "insns": 1200,
+      "calls": 0
+    }
+  ],
+  "meta": {
+    "scenario": "play_idle",
+    "forced": [],
+    "start_state": {
+      "mode": 0,
+      "last_player": 0,
+      "timer": 153,
+      "timer_frac": 26,
+      "scores": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threshold_hi": 0,
+      "threshold_lo": 0,
+      "bonus_count": 0,
+      "targets": [
+        0,
+        0,
+        0
+      ],
+      "shot_y": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "shot_x": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hscrol": [
+        0,
+        0,
+        0,
+        1,
+        3,
+        1,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "stats": {
+    "max_targets": 3,
+    "max_shots": 0,
+    "max_total_objects": 3,
+    "frames_with_3_targets": 125,
+    "frames_with_4_shots": 0,
+    "mode_changes": 0,
+    "timer_changes": 5,
+    "score_changes": 0,
+    "modes": {
+      "0": 300
+    },
+    "first": {
+      "mode": 0,
+      "last_player": 0,
+      "timer": 153,
+      "timer_frac": 27,
+      "scores": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threshold_hi": 0,
+      "threshold_lo": 0,
+      "bonus_count": 0,
+      "targets": [
+        0,
+        0,
+        0
+      ],
+      "shot_y": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "shot_x": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hscrol": [
+        0,
+        0,
+        0,
+        1,
+        3,
+        1,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "last": {
+      "mode": 0,
+      "last_player": 0,
+      "timer": 148,
+      "timer_frac": 26,
+      "scores": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "threshold_hi": 0,
+      "threshold_lo": 0,
+      "bonus_count": 0,
+      "targets": [
+        1,
+        1,
+        1
+      ],
+      "shot_y": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "shot_x": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hscrol": [
+        3,
+        0,
+        3,
+        2,
+        2,
+        2,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "screenshot": "shots/stage0/atari_play_idle.png"
+}

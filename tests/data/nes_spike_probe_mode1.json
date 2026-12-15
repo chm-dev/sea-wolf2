@@ -1,0 +1,76 @@
+{
+ "mode": 1,
+ "frames_profiled": 62,
+ "nmi_to_a": {
+  "min": 1073,
+  "max": 1077
+ },
+ "win_a": {
+  "min": 10287,
+  "max": 10298
+ },
+ "band": {
+  "min": 13027,
+  "max": 13027
+ },
+ "win_b": {
+  "min": 5369,
+  "max": 5378
+ },
+ "frame": {
+  "min": 29778,
+  "max": 29783
+ },
+ "hit_sl": {
+  "min": 79,
+  "max": 79
+ },
+ "hit_dot": {
+  "min": 24,
+  "max": 44
+ },
+ "done_sl": {
+  "min": 193,
+  "max": 193
+ },
+ "done_dot": {
+  "min": 231,
+  "max": 251
+ },
+ "nmi_sl": {
+  "min": 241,
+  "max": 241
+ },
+ "w2005_dot": {
+  "min": 272,
+  "max": 294
+ },
+ "w2005_sl": {
+  "min": 79,
+  "max": 192
+ },
+ "w2006b_dot": {
+  "min": 65535,
+  "max": 0
+ },
+ "w2007_dot": {
+  "min": 65535,
+  "max": 0
+ },
+ "w2007_sl": {
+  "min": 65535,
+  "max": 0
+ },
+ "w2007_count": {
+  "min": 0,
+  "max": 0
+ },
+ "main_work": {
+  "min": 23326,
+  "max": 23337
+ },
+ "sprite_update": {
+  "min": 3362,
+  "max": 3665
+ }
+}
