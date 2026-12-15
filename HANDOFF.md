@@ -29,8 +29,9 @@ port code yet.
   `tools/collision_model.py`, `collision_validate.py` (0 mismatches / 2,007,460 bytes,
   122 collision events, 11 goldens, exit 0, lead re-ran twice, deterministic). 4c done - `tools/movement_model.py`, `movement_validate.py`
   (0 mismatches / 2,123,718 bytes, 11 goldens, exit 0, lead-verified; per-frame display
-  model state in `docs/display_model_state.json`). Open: 4d round/flow/timer/bonus, 4e
-  sound-state model.
+  model state in `docs/display_model_state.json`). 4d done - `tools/flow_model.py`, `flow_validate.py` (0 mismatches /
+  1,542,240 bytes, 11 goldens, exit 0, lead-verified; rank re-point writer closed: no
+  delayed writer, first full VBI after the release-wait). Open: 4e sound-state model.
 - **Gates:** G0 = option A (default mapper, no raster kernel; CHR-RAM); G1 = 0.8x for
   gameplay art/sprites, fonts 1:1 + 256-px text fit; **G3 decided 2026-12-15: equivalent
   software RNG generator preserving call-site odds is accepted** (no POKEY LFSR exactness);

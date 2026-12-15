@@ -13,6 +13,7 @@ emulator needed.
 | RNG (POKEY $D20A) + target spawn/progression | `tools/rng_model.py`, `tools/spawn_model.py` | `tools/spawn_validate.py` | **done, 100% on all 11 goldens (exit 0)**; lead re-ran the validator twice (exit 0, identical output, 0 mismatches / 463,260 compared bytes) and spot-checked the three corrections |
 | Shot lifecycle + collision + scoring | `tools/collision_model.py` | `tools/collision_validate.py` | **done, 100% on all 11 goldens (exit 0)**; 0 mismatches / 2,007,460 compared bytes across 9 windows, 122 collision events (48 hits + 74 records), hit-set and spawn-timeline cross-checks clean |
 | Object movement + row scroll + display list | `tools/movement_model.py` | `tools/movement_validate.py` | **done, 100% on all 11 goldens (exit 0)**; 0 mismatches / 2,123,718 compared bytes across 7 windows (21,894 frames), plus the per-frame DISPLAY MODEL STATE dump for Stage 3 |
+| Round/mode/timer/bonus/title flow | `tools/flow_model.py` | `tools/flow_validate.py` | **done, 100% on all 11 goldens (exit 0)**; 0 mismatches / 1,542,240 compared bytes (22,032 frames × 70 B), 48 hit events, 3 round-end decisions, 9 INIT episodes; validator run twice — identical output, exit 0 |
 
 Lead review notes (2026-12-15): accepted. The three corrections (the `$14` cadence gate
 does not throttle spawns; attract spawns demo targets; `$305A-$3079` explosion records are
@@ -918,3 +919,345 @@ $308D-$308E, $307A/$307B, $00CA-$00CD), `RESULT: PASS`. `docs/display_model_stat
 (attract page-flip lags one frame; $D01F bit-0 clear truncates the VBI; $304E+s reloaded per
 spawn; round-over phase clears $302B-$302E; $3013 is a one-frame-delayed mirror) are
 recorded above with their evidence.
+
+---
+
+# Round, mode and timer flow (Stage 1 step 4, sub-task d)
+
+Scope: the per-frame game/round state machine the other three models treat as
+external — the mode flag `$04C6` and every write site, the INIT chain
+(INIT_ATTRACT `$0600` / INIT_GAME `$0612` / INIT_SHARED `$0628`), the timer
+block (`$1022-$1041`), the round-end evaluation at expiry (`$1044-$112B`)
+and the results block (`$112C-$1180`), the foreground console/timeout loop
+(`$0788-$0869`), the title-page state (rank row `$2EB8-$2EBF`, HIGH SCORE
+row `$2ED6-$2EDD`, message row `$26C6-$26DF`, `$CA-$CD` pointers), and the
+attract timeout `$04CC/$04CD`. Model `tools/flow_model.py`, validator
+`tools/flow_validate.py` (host-only, no emulator). It reuses nothing from
+4a-4c at run time except their conventions (frame-0 seeding, event
+injection, INIT re-sync); the 4c `display_model_state.json` is untouched.
+
+## 1. Byte map [V-stat]
+
+| Bytes | Meaning | Written / read by |
+|---|---|---|
+| `$04C0-$04C5` | scores, BCD, interleaved P0/P1 (hi/mid/lo: `$04C0/$04C2/$04C4` = P0, `$04C1/$04C3/$04C5` = P1) | hit add `$0D54/$0D5C` (4b); INIT_GAME clear `$061C-$0620` |
+| `$04C6` | mode: 1 = attract/title, 0 = play | `$0602` (INIT_ATTRACT), `$0619` (INIT_GAME), `$0864` (foreground START), `$09E2` (VBI START press), `$1121` (bonus continuation, writes 0), `$1128` (return, writes 1) |
+| `$04C7` | last-player index (SELECT toggle) | `$0821`; selects the live player for fire (4b), movement (4c) and the HUD score rows; read `$079`-territory paths (`$0E40+`, `$0DFD+`, `$0FA6+`) |
+| `$04C8-$04CA` | best score (BCD pair bytes, lo/mid/hi order `$04C8`/`$04C9`/`$04CA`) | round-end copy `$1074-$1083`; title row reads them `$0FF5-$1006` |
+| `$04CB` | constant `$0F` after any INIT | `$0667`; never written elsewhere |
+| `$04CC/$04CD` | 16-bit attract timeout, init `$8F00` | `$0607-$060C`, round-end re-arm `$10CF-$10D6`, bonus-branch zero `$10E1-$10E3`, INIT_GAME zero `$0622-$0625`; VBI decrement `$099D-$09AD`; foreground window check `$07A8-$07B7` |
+| `$04CE` | level: 0 = ADMIRAL, 1 = ENSIGN (OPTION toggle) | `$0842`; selects the rank-row table half (`$1009`), the title-buffer variant at INIT (`$070B/$0724`), the spawn cadence (4a) and the `$CA-$CD` values (`$0B62-$0B88`) |
+| `$04CF` | never written in the goldens (constant `$00`) | — |
+| `$3087` | round timer, BCD, init `$99` (displayed at `$05BC` via `$0FE5`) | INIT `$076A`; timer block `$1031-$103D`; bonus re-arm `$30` `$111C` |
+| `$3088` | 0-59 frame divider of the timer | timer block `$1027-$1033` (sole writer) |
+| `$3089` | elapsed-seconds counter, +1 per `$3088` wrap | timer block `$1041` (sole INC site — the static-scan caveat in HANDOFF is confirmed live here: 22k frames, no other writer needed) |
+| `$30A6` | rounds-expired counter / results-phase flag | round-end `$1089`; block clear |
+| `$30A8/$30A9` | per-player "qualified" flags (P0/P1) | INIT `$066C-$066F` (=1); round-end `$10B2-$10CC`; read by the fire path (4b) and the results block (`$1135/$115D`) |
+| `$30AE/$30AF` | bonus threshold, BCD (`$30AE` = low pair, `$30AF` = high pair) | re-arm `$1092-$10AA` = BCD(5 + 45×`$30A6`); bonus branch +`$45` `$10F4-$1103`; block clear |
+| `$308D/$308E` | player X (fire source) | INIT `$06BC/$06C3` (`$60`/`$A0`); stick motion is 4c's |
+| `$26BE-$26E5` | message rows (window `$26C6-$26DF` compared) | INIT clear `$0672-$067A`; bonus write `$10E8-$1117` + `$1260` |
+| `$2EB8-$2EBF` | rank row, screen codes | rank render `$1009-$1021` every full VBI |
+| `$2ED6-$2EDD` | title HIGH SCORE row (6 digits + 2 residual) | `$0FF5-$1006` + `$1358` every full VBI |
+| `$00CA-$00CD` | message/bonus pointers | presentation block `$0B62-$0B88` (cadence 4c); INIT does not clear them |
+
+## 2. Mode flag and the two VBI exit paths [V-stat + V-live]
+
+`$04C6` write sites: `$0602` (INIT_ATTRACT → 1), `$0619` (INIT_GAME → 0),
+`$0864` (foreground START consumption → 0), `$09E2` (VBI START press → 0),
+`$1121` (bonus branch → 0, no-op value-wise), `$1128` (expiry return → 1).
+The VBI carries two early exits that matter to the flow:
+
+* **START press** — `$09D6-$09E5`: `$D01F` bit 0 clear → `INC $3001`,
+  `$04C6 := 0`, `JMP $E462` (XITVBV). The frame's VBI ends there: no
+  spawns, no timer, no HUD. The foreground then consumes `$3001` at
+  `$0854` → `$085C` → `$0612` (INIT_GAME) — visible in the NEXT frame's
+  sample (start_during_play f0: `$04C6=0` in-sample, the INIT clears not).
+* **Console hold** — `$09E8-$0A02`: while `$02FC == $0A` (the SELECT/
+  OPTION release-wait loop `$0824-$082E` / `$0845-$084F` parks the key
+  state there) the VBI mutes POKEY, zeroes `$3012` and exits. Everything
+  after `$0A03` — spawn, timer, round-end, HUD, rank row — is skipped.
+  The timeout countdown at `$099D` runs BEFORE both exits and therefore
+  on every frame (verified: title_option decrements `$04CC/$04CD` through
+  the whole hold).
+
+This is the mechanism behind the "stalled" frames 4c reported (title_
+option/select f63-84): during a hold the VBI state simply does not advance.
+
+## 3. INIT chain [V-stat]
+
+* **INIT_ATTRACT `$0600`**: `$04C6=1`; `$04CC=0`, `$04CD=$8F`; then
+  INIT_SHARED. (Boot and attract-timeout re-init path, via `JMP ($000A)`.)
+* **INIT_GAME `$0612`**: `$3000=0`; `$04C6=0`; `$04C0-$04C5 = 0` (six
+  stores, X=5..0); `$04CC=0`, `$04CD=0`; falls into INIT_SHARED. THE BEST
+  SCORE `$04C8-$04CA`, `$04C7` and `$04CE` SURVIVE a restart (verified:
+  bonus f7818+ keeps best `00/81/00`, player 1).
+* **INIT_SHARED `$0628`** (what it clears, in program order): POKEY mute;
+  `$3000-$30FF` block clear (`$063D-$0650` — includes `$3087-$3089`,
+  `$30A6`, `$30A8/$30A9`, `$30AE/$30AF`, `$308D/$308E`, `$30B0-$30B2`,
+  and the 4b gun bytes `$303F-$3044`/`$3023-$3032`); `$0580-$05FF` clear;
+  `$02C0-$02C8` preset; `$04CB := $0F`; `$30A8 := $01`, `$30A9 := $01`;
+  `$26BE-$26E5` clear (40 bytes — the message rows); player glyphs and
+  `$303B-$303E` boat X; shot X/life clears; `$307B := $9F`;
+  `$308D := $60`, `$308E := $A0`; PMG/boat presets; `$022F/$0230/$0231/
+  $D01D/$D20F/$026F` presets; **`$3087 := $99`** (`$076A`); VVBLKD install;
+  `INC $3000`; `$3001 := 0`; `$4D := 0`; `$02FC := $FF`. It does NOT touch
+  `$04C7`, `$04CE`, `$04C8-$04CA` or the message pointers `$CA-$CD`.
+* **Held START re-init**: while START stays down, every VBI re-runs the
+  `$09D6` path, so the foreground re-runs INIT_GAME every frame; samples
+  land mid-INIT (`$3000`/`$3087` read `$00` between the block clear and
+  the `$076A` re-arm). The goldens show 2-4 churn frames per press
+  (start_during_play f0-f4, bonus f7817-f7821); the validator excludes
+  exactly those frames and re-syncs at the first clean counting frame —
+  the same "detect and re-synchronise" convention 4b/4c used.
+
+## 4. Timer block `$1022-$1041` [V-stat + V-live]
+
+Only in mode 0: `INC $3088` every full play VBI; when the result is `$3C`
+(60): `$3088 := 0`, `$3087 := $3087 - 1` (BCD, `$1036-$103D`),
+`INC $3089`. Evidence: `$3088` walks `$01..$3B` then wraps with the
+decrement and the `$3089` increment in the SAME frame (round_idle_expiry:
+99 wraps → `$3089 = $63` at the decision frame f5943; bonus: `$3089 = $63`
+at f5971 and `$81` = 129 at f7771). The ABSOLUTE first-increment frame is
+boot-phase dependent (measured: f4 in the play_idle/play_fire/play_move/
+round_idle recipes, f32 in p2_fire/bonus after their START at f28, f5 in
+start_during_play — the ±1 first-boot jitter class of
+docs/atari_traces.md §6/§8.1); the validator pins it per episode from the
+golden (`timer_first_inc`) and validates the 60-frame period, the wrap
+semantics and the decision alignment, not the phase itself. Note the
+earlier trace note "wraps at 64+60k" is recipe-specific; the invariant is
+"first increment frame + 60k".
+
+## 5. Round end at expiry `$1044-$112B` [V-stat + V-live]
+
+Entry: mode 0 AND `$3087 == 0` (the frame the BCD decrement lands on `$00`
+— decision and expiry are the same VBI, measured). In code order:
+
+1. **Best-score copy** (`$1056-$1086`), X = 1 then X = 0: whole-triple
+   lexicographic compare of (`$04C0+X`, `$04C2+X`, `$04C4+X`) against
+   (`$04CA`, `$04C9`, `$04C8`); copy when strictly greater at any pair
+   (the equal-at-all-pairs case also "copies" — a no-op). Both players are
+   scanned regardless of `$04C7` (verified: `$04C7=1` scenarios still copy
+   the P0 triple). Bonus f5971: P1(00,42,00) then P0(00,63,00) → best
+   `00/63/00`; f7771: P0(00,81,00) → `00/81/00`.
+2. **`INC $30A6`** (`$1089`).
+3. **Threshold re-arm** (`$1092-$10AE`): `$30AE := $05`, `$30AF := $00`,
+   then BCD-add `$45`, `$30A6` times (SED/CLD around the loop) → the ladder
+   is BCD(5 + 45×`$30A6`): level 1 → `$50` (verified round_idle f5943),
+   level 2 → `$95` (verified bonus f7771; note NOT `+45` again — the
+   re-arm replaces, the bonus branch adds).
+4. **Qualification flags** (`$10B0-$10CC`), X = 1 then X = 0: clear
+   `flag[X]`; set it when `score[$04C0+X] > $30AF`, or equal and
+   `score[$04C2+X] >= $30AE`. Verified: f5971 P0 63 ≥ 50 → `$30A8=1`,
+   P1 42 < 50 → `$30A9=0`; f7771 both < 95 → both 0.
+5. **Timeout re-arm `$8F00`** (`$10CF-$10D6`) happens BEFORE the branch.
+6. **Branch** on `$30A8 | $30A9`:
+   * **bonus** (`$10E1-$1124`): `$04CD := 0` (timeout disabled for the
+     continuation round); threshold += BCD `$45`; message row `$26C6` :=
+     "NEXT BONUS TIME AT " (19 chars, `$11F1`, screen-code via `$10E8-$10F2`)
+     + the new threshold digits via `$1260` (high pair `$30AF` at `$26D9`,
+     low pair `$30AE` at `$26DB`, `$00` at `$26DD`) — verified byte-exact
+     `NEXT BONUS TIME AT 009500`; `$3087 := $30`; `$04C6 := 0` (play
+     continues).
+   * **no bonus** (`$1126-$1128`): `$04C6 := 1` (attract); the timeout
+     stays `$8F00` and counts down again.
+7. The **results block** (`$112C-$1180`) runs on the same and every later
+   VBI: with `$30A6 != 0` it clears the shot-X bytes per qualification
+   flag (`$302B-$302E`/`$D004-$D007` for `$30A8==0`, `$302F-$3032`/
+   `$D000-$D003` for `$30A9==0`) and calls `$1244` (message → `$0580+`
+   buffer); with both flags clear it also reaches the RELOAD/ammo label
+   loop (`$1181-$11BC` → `$05B2+`). None of these bytes is in the compared
+   windows (4b/4c own `$302B-$3032`; `$0580`/`$05B2` are display-side).
+
+## 6. Foreground loop `$0788-$0869` [V-stat + V-live]
+
+Per foreground iteration: wait for `$14` (`$0788-$078C`); `$02FC` latch
+check (`$078E-$0795` → `$0854` when latched); mode test (`$0798`): in
+attract clear `$3084/$3085` and run the title-music player `$086A` — which
+waits for `$14` to advance by 2 (`$086E-$0870`), i.e. an attract iteration
+takes ~3 frame ticks (measured: `$30B2` steps ~once per 3 frames; 134
+distinct values in 400 frames); then the timeout window check (`$07A8`:
+`$04CD != 0` and not negative → zero both and `JMP ($000A)` = re-init);
+then the `$30B0/$30B1` presentation-buffer consumes (`$07BA-$0810`); then
+SELECT (`$0812-$0830`) and OPTION (`$0833-$0851`) toggles with their
+release-wait loops; then `$3001` check (`$0854`) → START consumption
+(`$085C-$0867`: `$022F/$D40F` clear, `$04C6 := 0`, `JMP $0612`).
+
+Measured toggle latency: the key is seen by the foreground at press+1 and
+the toggle lands in that frame's sample at **press+2** (four episodes:
+title_option/title_select f60→f62, p2_fire/bonus f0→f2); the hold-exit
+window is [press+2 .. release-frame] inclusive (the release frame's VBI
+still runs before the foreground restores `$02FC`; the first full VBI after
+a hold is release+1 — title_option rank row rewrites at f85, release f84).
+
+**Attract re-init cadence**: in attract the check runs once per ~3-frame
+iteration. The single window entry in the whole golden set (attract_timeout)
+reproduces only with the check phase ≡ 2 (mod 3): the value first enters
+the window `$01-$7F` (high byte) at f3552 (`$7FFF`), the check frames fall
+on f3551/3554 (phase 2 misses 3552/3553), so the re-init fires at f3554
+(mid-INIT sample: timeout `$8F00`, `$3087`/`$3000` still `$00`), the state
+is clean at f3555 with one countdown applied (`$8EFF`). Phases 0/1 fire at
+f3552/f3553 and are rejected by the validator. The ±1 first-boot jitter
+class (docs/atari_traces.md §6) means this phase is calibrated, not derived;
+one event constrains it.
+
+## 7. Title-page state [V-stat + V-live]
+
+* **Rank row `$2EB8-$2EBF`** — writer `$1009-$1021`: every FULL VBI,
+  X = `$04CE`·8+7 down to `$04CE`·8, `LDA $1204,X / SBC #$20 / STA $2EB8,Y`
+  (table `$1204` = "ADMIRAL ENSIGN  !!!!"; rendered rows `21 24 2D 29 32
+  21 2C 00` / `25 2E 33 29 27 2E 00 00`, byte-verified). **This closes the
+  open "rank re-point" item** (docs/atari_states.md §11 Q2,
+  docs/atari_symbols.md §13 Q2, Step-3 finding "title rank re-point at
+  recorded frame 85"): there is no delayed re-point writer. In title_option
+  `$04CE` toggles at f62, the rank row stays ADMIRAL until **f85** because
+  f62-f84 are console-hold VBI exits (§2) — f85 is the first full VBI after
+  the f84 release. title_select (same hold, `$04CE` untouched) rewrites the
+  same row invisibly; the play scenarios never change it. The 4c "stall"
+  window is the same phenomenon.
+* **HIGH SCORE row `$2ED6-$2EDD`** — `$0FF5-$1006`: `LDY #0`, then
+  `$04CA`/`$04C9`/`$04C8` through `$1358` (BCD nibble → `| $10` screen
+  codes), every full VBI. Because the HUD block runs BEFORE the round-end
+  block, the row lags a best-score change by one frame (bonus: best changes
+  f5971, row follows f5972 `006300`, then `008100` from f7772). Bytes
+  `$2EDC-$2EDD` are never written by this path (constant `$00` in all
+  goldens).
+* **Message row `$26C6-$26DF`** — written only by the bonus branch (§5.6)
+  and cleared by INIT_SHARED (§3); persists across attract (verified: the
+  f5971 message is still on screen at f7771+, gone after the f7818 restart
+  INIT).
+* **`$CA-$CD` pointers** — set by the presentation block when `$307B`
+  reaches `$10` (`$0B5E-$0B88`): ADMIRAL `26 2D 76 2D`, ENSIGN `C6 2D 16
+  2E`. The cadence/countdown (`$307A/$307B`, `$0B36-$0BFD`) is 4c's
+  (validated there); the flow validator injects the set frames
+  (round_idle f1142, bonus f1170 — both level 0, value `26 2D 76 2D`
+  verified) and derives the value from `$04CE`. No ENSIGN set event occurs
+  in any golden (no in-play OPTION press) — the ENSIGN value stays [V-stat].
+
+## 8. Two-player aspects [V-stat + V-live]
+
+* Scores, thresholds and qualification flags are per player and
+  independent of `$04C7`: the round-end evaluates BOTH players (X=1 then
+  X=0) whatever the select state; the best-score copy scans both.
+* `$04C7` selects the LIVE player for: the fire path's per-player loop
+  (4b), the movement loop (4c: `$04C7=1` runs two iterations), the HUD
+  score rows (`$0FA6-$0FCB`: X runs `$04C7`..0 — one row for 0, two for 1;
+  row bases `$05AB`/`$05C7` via `$11D3`), and the high-score-row source in
+  the original HUD design line. In the compared windows `$04C7` appears
+  only as the os byte (input-driven toggle, validated in all four episodes).
+* Hit → player attribution for the score injection does NOT use `$04C7`:
+  the scoring player is the consumed shot's slot (slot >> 2). The validator
+  reads the consumed slot off the shot bytes (life `$3023+s` → 0 and X
+  `$302B+s` → 0 in the hit frame with X ≠ 0 before — the scan consumes both
+  at `$0D6A/$0D6D`, while decay clears life only and firing re-sets X).
+  All 48 golden hits have exactly one consumed slot (ambiguity is a hard
+  validator error); attribution cross-checks against the 4b-validated score
+  windows because the flow model re-applies the BCD adds itself.
+
+## 9. Validation [V-live]
+
+`python tools/flow_validate.py` on the host (no emulator), 2026-12-16,
+run twice — identical output, exit 0 both times:
+
+```
+scenario                     frames    cmp  excl  mism hits dec leg  verdict
+--------------------------------------------------------------------------------------
+title_attract                   400    400     0     0    0   0   0  PASS
+title_option                    400    400     0     0    0   0   0  PASS
+title_select                    400    400     0     0    0   0   0  PASS
+play_idle                       413    409     4     0    0   0   0  PASS
+    episodes: start f0..f3 (count@f4)
+play_fire                       713    709     4     0    1   0   0  PASS
+    episodes: start f0..f3 (count@f4)
+play_move                       613    609     4     0    0   0   0  PASS
+    episodes: start f0..f3 (count@f4)
+p2_fire                         641    637     4     0    3   0   0  PASS
+    episodes: start f28..f31 (count@f32)
+attract_timeout                4400   4399     1     0    0   0   0  PASS
+    episodes: attract_reinit f3554..f3554
+round_idle_expiry              6004   6000     4     0    0   1   0  PASS
+    episodes: start f0..f3 (count@f4)
+    $CA-$CD set at: [1142]
+    round-end decisions at: [5943]
+bonus_two_player_highscore     7855   7846     9     0   44   2   0  PASS
+    episodes: start f28..f31 (count@f32); start f7817..f7821 (count@f7822)
+    $CA-$CD set at: [1170]
+    round-end decisions at: [5971, 7771]
+start_during_play               232    223     9     0    0   0   0  PASS
+    episodes: start f0..f4 (count@f5); start f188..f191 (count@f192)
+--------------------------------------------------------------------------------------
+TOTAL: 1542240 hard-window bytes compared, 0 mismatches, 0 violations -> agreement 100.0000%
+```
+
+22,071 recorded frames (matches docs/atari_traces.md), 22,032 compared,
+39 excluded episode frames; 70 hard bytes/frame:
+os `$04C0-$04CF` (16), blk `$3087-$3089/$30A6/$30A8-$30A9/$30AE-$30AF` (8),
+message row (26), rank row (8), title row (8), `$CA-$CD` (4).
+
+Cross-checks that came out of the run: 48 hit events total (44 bonus +
+3 p2_fire + 1 play_fire) — equal to 4b's independently validated hit
+count; 3 round-end decisions (f5943 / f5971 / f7771) at the frames the
+trace doc predicted (±1 boot-jitter class); 48-hit score attribution
+reproduces every score byte of the 11 goldens; the bonus interval
+f5971→f7771 = 1800 frames = exactly 30 × 60 (the `$30` re-arm);
+`$3089` reads 99/129 at the two bonus decisions as documented.
+
+Legality checks (independent of the model): hits and row changes only on
+full-VBI frames; every `$04CC/$04CD` change is a decrement, an episode
+boundary or a round-end; `$30B0/$30B1 == 0`, `$04CF == 0`, `$04CB == $0F`
+on every frame; report-only zero ranges (`$308A-$308C`, `$308F-$3092`,
+`$309D-$30A4`, `$30A7`) stay zero; `$308D/$308E` are back at `$60/$A0`
+after every INIT resync.
+
+## 10. Scope exclusions (stated, not hidden)
+
+* **4b/4c/4e bytes inside the wider `$3084-$30B2` span are report-only**:
+  `$3084/$3085` (SFX counters — set by fire/hit, decayed by the sound
+  code), `$308D/$308E` beyond their INIT values (stick motion — 4c; only
+  the INIT value is checked here), `$3093/$3094` (fire-path scratch),
+  `$3095-$309C` (GTIA collision latch — hardware input, 4b), `$30A5`
+  (type-7 banner timer — 4a), `$30AA-$30AD` (VBI scratch), `$30B0/$30B1`
+  (presentation flags — zero-invariant checked), `$30B2` (music step —
+  4e). The zero-invariants and the INIT-value checks above are enforced.
+* The results block's own writes (`$302B-$3032`, `$D000-$D007`, the
+  `$0580+` message buffer, the `$05B2+` RELOAD/ammo labels) are outside
+  the compared windows; the model documents them but does not predict them
+  (4b/4c/display cover the equivalents).
+* `$303F-$3044` (reload/ammo/cooldown) are cleared by the INIT block
+  clear but belong to 4b; not in the windows.
+* The INIT-side title double-buffer copy (`$28A6/$29E6/$2B26/...` selected
+  by `$04CE` at `$0707-$0730`) is display-side, outside the windows.
+* Sub-frame input-application timing: where the runner's manual `apply()`
+  episodes differ from segment-driven ones by one frame (bonus second
+  START: first clean count at f7822 = press+5 vs the usual press+4), the
+  validator anchors the episode end at the golden's first clean counting
+  frame and excludes the churn — the same convention 4b/4c used for their
+  INIT boundaries. The disassembly cannot distinguish these cases; the
+  goldens can.
+* The 3-frame attract check cadence phase is calibrated against the single
+  observed re-init (phase 2 of {0,1,2}; the other phases fire at f3552/
+  f3553 and are rejected). A second window entry would be needed to confirm
+  the phase independently.
+
+## 11. Open items after 4d
+
+* None new blocking. The rank re-point question is closed (§7). Carried
+  forward from earlier steps and untouched here: the `$30A5` type-7 banner
+  cadence never exercised in play (4a), the `$15E4-$1997` data identity,
+  and the sound-state model (4e — `$30B2`/POKEY side of this window).
+* For the port (Stage 5): the flow model is the reference for the NES
+  round/mode machine — mode flag, INIT contents, timer divider, expiry
+  decision order (best → counter → threshold → flags → branch), the
+  one-frame HUD lag and the console-hold VBI exits all reproduced here are
+  behavioural requirements, not Atari artefacts (the `$02FC` latch and the
+  music-wait cadence ARE artefacts — on the NES the equivalent is "input
+  menu state suppresses simulation frames", already 4c's note).
+
+---
+
+Lead verification (2026-12-15, step 4d): the flow validator was re-run by the lead twice on
+the host - exit 0, byte-identical output, 0 mismatches / 0 legality violations over
+1,542,240 hard-window bytes (22,032 of 22,071 frames x 70 B), 100.0000% agreement.
+Accepted. Closure note: the attract title rank re-point has no delayed writer - the f85
+change in `title_option` is the first full VBI after the release-wait VBIs that skip the
+rank render ($09E8 path); recorded here and pointed to from `docs/atari_traces.md` and
+`docs/atari_symbols.md`.

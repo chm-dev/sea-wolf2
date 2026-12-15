@@ -480,3 +480,15 @@ held) → 40 frames. Checks:
 - The subagent's full `--scenario all` run took ~18-19 min (1093 s / 1132 s) on the shared
   local model host; a full trace re-run is now the most expensive regression, so keep
   smoke tests to the scenario being changed and run `all` only at a step gate.
+
+## 10. Ledger of later closures (2026-12-15/16, step 4 models)
+
+- The title rank re-point writer (open in §4/§5 for the first half): closed statically in
+  `docs/atari_models.md` "Round, mode and timer flow" - the rank row is written by
+  `$1009-$1021` every full VBI; the recorded frame-85 change in `title_option` is the first
+  full VBI after the SELECT/OPTION release-wait (hold VBIs exit via `$09E8` and keep the row
+  stale). No delayed writer exists.
+- `$3089` single-writer behaviour confirmed across 22k frames (flow validator, 0 mismatches).
+- Timer wrap phase: "first-increment frame + 60k" (recipe-dependent), not a fixed 64+60k.
+  Note: a superseded `$3089` question remains only in the older docs' wording; the model
+  section in `docs/atari_models.md` is authoritative.
