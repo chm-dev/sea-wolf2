@@ -19,6 +19,7 @@ Base tools copied from `C:\dev\AI\!ATARI_PORTS\KetstoneKapers-port\tools`. Only 
 | `atari_live.py` | Shared AltirraBridge helpers (find newest token, connect, NTSC fresh boot + 320 frames, console press, 8/16-bit reads). Imported by Stage 1 scripts. |
 | `atari_xref.py` | Static xref/recursive-descent helper used for the Stage 1 address map. |
 | `atari_verify_anchor.py` | Fresh-boot live anchor check for the Stage 1 map: RAM image diff, mode flag, DL, vectors, timer, SELECT/OPTION/START, timeout restart; writes `tests/data/atari_anchor_verify.json` (13 checks). Needs a running AltirraBridgeServer and quits it at the end. |
+| `atari_states.py` | Stage 1 step 2: deterministic real-input state-capture runner (no pokes; fresh boot each scenario; 14 scenarios: title/player/OPTION/START, movement clamps, fire/reload, timer expiry/return, hits/score/explosion, bonus/rank decision, high score, ENSIGN). `--scenario all\|name[,name]`, `--token`, `--no-quit`; writes `tests/data/atari_states.json`, `shots/recon/atari_<name>.png`; exits 0 iff all checks pass. Evidence in `docs/atari_states.md`. **Run on a fresh AltirraBridgeServer and finish with `--scenario all`** (a subset run overwrites the manifest; the first boot on a reused server lands 1 frame late vs INIT_ATTRACT, shifting title PNG hashes). |
 
 ## Not copied yet
 
@@ -34,3 +35,10 @@ The game-specific RE/asset/model generators and test harnesses from the sibling 
 * Always redirect AltirraBridgeServer stdout/stderr to files; see `info/ALTIRRA_BRIDGE_NOTES.md`.
 * `frame(n)` is a gate: the next command waits for `n` emulated frames.
 * The bundled GBDK `lcc` needs `-mmos6502:nes` (not `-mnes`) for NES targets.
+* Boot/input recipe for Seawolf II (`atari_live.boot`, `atari_states.Runner.boot`):
+  `config("video","ntsc")`, `fresh()`, `boot(XEX)`, 320 frames; console keys via
+  `a.consol(**{name:True})` held 4 frames then released; joystick via
+  `a.joy(port, direction, fire=...)`; START flips `$04C6` in 1 frame, SELECT/OPTION in 2-3.
+  The start sequence in `atari_trace.py` and `tests/mcp_client.mjs` is not Seawolf II's.
+* AltirraBridge determinism: use a fresh server per full `atari_states.py` run; compare
+  manifests ignoring `meta.generated_utc`.

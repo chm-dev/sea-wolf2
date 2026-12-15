@@ -99,3 +99,45 @@ History and rationale log. `HANDOFF.md` is the current state. Do not rewrite or 
 - Next: Stage 1 steps 2-7 (deterministic input scripts + state captures, live
   traces, models, asset extraction incl. 1:1 fonts/tile counts/palette fit,
   sound inventory, ATARI_RE_SPEC.md -> gates G2/G3).
+
+### 2026-12-15 - Stage 1 step 2: deterministic input scripts + live state captures
+
+- Subagent s1-states-a (seppia qwen4-35b-a3b) built tools/atari_states.py: fresh-boot
+  (NTSC, fresh(), boot(XEX), 320-frame wait) real-input-only runner (a.joy/a.consol, no
+  pokes) with a @scenario registry and Runner helpers; 10 scenarios, 12 screenshots,
+  tests/data/atari_states.json, docs/atari_states.md. Lead re-ran the full manifest on
+  fresh servers: 39/39 checks, 10/10; two fresh-server runs 0-field manifest diff and
+  12/12 identical screenshot hashes. Accepted.
+  Scenarios: title_attract, title_select_player1, title_option_ensign,
+  title_option1_player1, play_idle, play_player1, play_option1_player1, play_move_edges,
+  play_fire_reload, timer_end_return.
+  Key live facts: boot/title = high-score/rank page; SELECT toggles $04C7, OPTION $04CE
+  (title rank line ADMIRAL->ENSIGN), 2-3 frame latency, no double toggle; START $04C6=0 in
+  1 frame; player X is $308D/$308E ($60/$A0 init; clamps $37/$C8; 1/frame); $302F-$3032 are
+  shot slots 4-7 X (brief's "player X $302F" corrected); boat X $303B-$303E drifts once per
+  256 frames; fire 4 shots then $303F=$98 reload lock on wrap, cooldown $3043=$20, 33-frame
+  cadence, auto-refire while held, "RELOAD" HUD label; natural timer expiry ~5931 frames
+  after START: $30A6 INC, $30AE/$30AF 00/00 -> 50/00, $04C6->1; first boot per server lands
+  1 frame late vs INIT_ATTRACT (title PNG phase) -> fresh server per determinism run.
+- Subagent s1-states-b extended the same tool with 4 scenarios (play_hits_score incl.
+  explosion, bonus_rank_message, play_high_score, play_rank_ensign), 29 more checks,
+  6 more screenshots, docs sections 5-10. Lead re-ran the full manifest on a fresh server:
+  69/69 checks, 14/14, 18/18 screenshot sha match on disk; hit at +214, bonus decision at
+  +5931, return at +7731 repeat exactly. Accepted.
+  Key live facts: score add = BCD add via $11D5-$11DC table (00,01,01,03,03,05,05,10)
+  indexed by target type $3048+slot into $04C2/$04C0; hit frame -> type 08, $3051=00,
+  $3057=8->7, $3085=$20, shot slot consumed; explosion 08->09@+7->0A@+15->despawn@+23
+  (0B never persists; $305D-$307F records never written; starburst = $12E3 cell glyph);
+  hit geometry is row-band based (shot X irrelevant, $1F5A bucket); $3095-$309C are a VBI
+  shadow copy of $D000-$D007 with a one-shot non-zero at $3095+consumed-slot (source [H]);
+  expiry decision ONLY at timer expiry ($30A8/$30A9 set at init, re-evaluated there):
+  re-arm BCD(5+45x$30A6), bonus branch (+$45, message row "NEXT BONUS TIME AT 009500" at
+  $26C6+, $3087=$30, mode stays 0) vs return (mode 1, scores PERSIST; cleared at next START
+  via $0612); one-player fire-held reaches BCD 49 vs 50 so no bonus, two-player (SELECT +
+  fire on both ports) qualifies (P0 63); best score $04CA<-$04C0, $04C9<-$04C2, $04C8<-$04C4
+  on greater (X=1 then X=0) -> title HIGH SCORE row; rank row $2EB8 = "ADMIRAL "/"ENSIGN  "
+  from table $1204, not drawn on the play screen; $3089 not a plain elapsed-seconds counter.
+- Stage 1 step 2 complete. No AltirraBridgeServer left running. HANDOFF.md rewritten; next
+  is Stage 1 step 3 (live traces: per-frame game vars, DL values, per-row DLI/palette/
+  HSCROL/CHBASE events, PMG positions/shapes, collision latches; goldens tests/data/,
+  screenshots shots/recon/).

@@ -1,9 +1,10 @@
-# Seawolf II — deterministic state captures (Stage 1 step 2, first half)
+# Seawolf II — deterministic state captures (Stage 1 step 2)
 
 Runner: [`tools/atari_states.py`](../tools/atari_states.py) · manifest:
 [`tests/data/atari_states.json`](../tests/data/atari_states.json) · screenshots:
 `shots/recon/atari_*.png` (sha256 in the manifest) · produced 2026-12-15 by subagent
-`s1-states-a`. Every scenario starts from a fresh boot (NTSC config, `fresh()`,
+`s1-states-a` (scenarios 1-10, sections 0-4) and `s1-states-b` (scenarios 11-14,
+sections 5-9). Every scenario starts from a fresh boot (NTSC config, `fresh()`,
 `boot(XEX)`, 320-frame wait) and uses **real input only** — no pokes, no forced state.
 Reproduce: `python tools/atari_states.py [--scenario all|name[,name]] [--token PATH]
 [--no-quit]`. Exit 0 iff every check passed. `tools/atari_live.py` was **not** modified.
@@ -45,6 +46,10 @@ the manifest meta).
 | 8 | `play_move_edges` | START, hold left→clamp, hold right→clamp, centre + 600f boat window | left: 96→55 (`$37`) in 41 steps, clamp stable; right: 55→200 (`$C8`) in 145 steps; `$308E` and `$302F-$3032` unchanged; boat drift 2 events/600f | `atari_play_left_edge.png`, `atari_play_right_edge.png` |
 | 9 | `play_fire_reload` | START, hold fire (port 0) ~310f, release, wait clear, re-press | see §2.2 | `atari_play_reload_lock.png` |
 | 10 | `timer_end_return` | START, idle (no input) to natural expiry | see §2.4 | `atari_timer_end.png`, `atari_timer_return.png` |
+| 11 | `play_hits_score` | START, hold fire (port 0) to 780f | see §5 | `atari_play_hits_score.png`, `atari_play_hits_score_explosion.png`, `atari_play_hits_score_explosion_late.png` |
+| 12 | `bonus_rank_message` | SELECT, START, hold fire on **both** ports to natural expiry and the return | see §6 | `atari_bonus_rank_message.png` |
+| 13 | `play_high_score` | SELECT, START, hold fire both ports through expiry rounds until return | see §7 | `atari_play_high_score.png` |
+| 14 | `play_rank_ensign` | OPTION, START, 60f play | see §8 | `atari_play_rank_ensign.png` |
 
 ## 2. Mechanics verified live
 
@@ -105,16 +110,190 @@ revision, identical values/sha except the check-name edit between revisions) agr
 Earlier contaminated runs (server reused after probes) showed only the §0 first-boot-phase
 title PNG difference; all state values matched.
 
-## 4. Unknowns / for the next task (hit/explosion/bonus/rank captures)
+## 4. Unknowns / open questions (updated after the second half)
 
 - [H] mechanism of the console-input timing shift of the attract animation (§2.3).
 - [H] exact scroll-phase frame at which the title rank line re-points to the `$04CE` page.
 - [H] display path of the HUD "RELOAD" label and of the rank/score text rows
-  (`$1233` string, `$05BC/$0FE7` timer display) — trace needed.
-- Scoring/hits/explosions/bonus/rank states need real shot-on-target play (POKEY RANDOM
-  spawn phase) — out of scope here (no scoring in this task); the Runner's
-  `seg/press_consol/joy_hold_until_stable/shot/check/state` helpers and the `@scenario`
-  registry are the extension points.
-- Two-player port-1 movement (`$308E` via STICK1 when `$04C7=1`) is mapped [V-stat] but
-  not yet captured as a scenario.
-- `$30A6` (level counter) semantics beyond "INC at round end" are [H].
+  (`$1233` string, `$05BC/$0FE7` timer display) — partially resolved in §5-§8 (score and
+  bonus rows traced), RELOAD label write site still untraced.
+- [H] **source of the non-zero collision-scan shadow bytes** `$3095-$309C` on hit frames
+  (§5.4): the VBI shadow copy at `$09B8` reads GTIA `$D000-$D007`; on Altirra the read
+  returns `$00` in normal frames even though `$0994` writes boat X (`$40/$48/$C0/$C8`) and
+  DLI band 4 (`$1462-$147A`) writes `$302F-$3032` into `$D000-$D003` every frame. On hit
+  frames one byte (`$3095 + consumed-shot-slot`) reads a small non-zero value for exactly
+  one frame. CPU-write watchpoints on `$D000/$D003` did not catch a writer (only the
+  known band-4/boat-copy writes); the value has no slot+1 pattern (slot 0 observed with
+  both `$01` and `$04`). Static writers of `$D000-$D003` are only `$0994`, `$1465-$147A`
+  and the round-end clear `$1170-$1179`. Unresolved -> port-phase question.
+- [H] why `0B` never persists: the despawn (`$136D`) clears active/type/phase in the same
+  VBI that would increment to `0B` (§5.5); a frame where `0B` is visible was never observed.
+- [H] score-display scale: the middle byte `$04C2/$04C3` changes by the hit value and the
+  HUD prints `[C0][C2][C4]` (§5.2), so one value-3 hit shows "000300" — the ×100 meaning
+  of the middle pair is display convention, not traced to a multiply.
+- `$3089` semantics: NOT a simple elapsed-seconds counter — it read `$63` right after the
+  first expiry re-arm and `$81` at the attract return (§6); counter direction/source needs
+  a trace. (First-half §2.4 called it "elapsed-seconds"; corrected here.)
+- Two-player port-1 movement (`$308E` via STICK1 when `$04C7=1`) is mapped [V-stat]; the
+  second-half scenarios keep both sticks centred (rows-only hit geometry makes movement
+  irrelevant for scoring — §5.3).
+- `$30A6` (level counter) semantics: now pinned as "bonus-decision counter", INC once per
+  expiry VBI, drives the threshold re-arm `5+45×$30A6` (§6) [V-live+V-stat].
+
+## 5. Hits, score and explosions (`play_hits_score`, scenario 11)
+
+Recipe: START, then fire held on port 0, joystick centred; 780-frame capture window with
+per-frame polling of `$04C0-$04C5`, `$3045-$3062`, `$3095-$309C`, `$3023-$3032`, `$3085`.
+
+### 5.1 Hit timeline
+Observed score-change frames: **159 and 337** on the probe server (four independent boots,
+identical — POKEY RNG is deterministic per `fresh()` boot), **214** (single hit) on a later
+boot with the scenario's exact 5-frame-later fire start. Hit cadence/phase is therefore
+recipe-sensitive but deterministic per recipe; the manifest records the exact frames and the
+two-run comparison asserts they repeat.
+
+### 5.2 Score add is a BCD add against the type table
+Hit value table `$11D5-$11DC` = `00 01 01 03 03 05 05 10` (`$11DD=$10`), indexed by the
+target **type byte `$3048+slot` before the hit** [V-stat image + V-live: types `03` and
+`04` both add BCD `03`]. The add goes to the player's middle byte `$04C2` (P1: `$04C3`)
+with carry to `$04C0`: observed `$04C2 $00→$03→$06` across two type-`04` hits [V-live].
+HUD prints `[C0][C2][C4]` left-to-right (score "000300" after one value-3 hit —
+`atari_play_hits_score.png`) [V-live]; the ×100 scale of the middle pair is [H] (§4).
+
+### 5.3 Hit geometry: row bands, not columns
+The collision scan (`$0CC7-$0D76`) buckets the shot's row byte `$3013+slot` (+4) through
+the `$1F5A` table (`40 50 60 70 80 90 A0`); bucket `Y<3` selects **target slot Y**; the
+X position of the shot plays no part. Live proof: the explosion (starburst, drawn at the
+shot X via `$0CF6/$305A+`) appears in the boat's column while the hit target (orange sub)
+sat far right in the same frame (`atari_play_hits_score.png`, probe shot at f159). Shots
+rise: row byte `$3013+slot` decrements 1/frame from `$AA`.
+
+### 5.4 Hit-frame marks and the collision shadow
+On the hit frame [V-live]: type `$3048+slot → $08`; direction `$3051+slot → $00`; timer
+`$3057+slot` set to 8 then DEC'd to `$07` in the same VBI; explosion-sound counter
+`$3085 = $20`; the shot of the matching slot is consumed (`$3023/$302B+slot → $00`).
+The shadow byte `$3095 + consumed-slot` flips `00 → non-zero` in that frame and back to
+`$00` in the next VBI (one-shot). The non-zero value has no slot pattern ($01, $04, $04
+observed for slots 0, 3, 0) and its source is unresolved [H] — see §4; the game's scan
+consumes exactly the slot whose shadow byte it found non-zero, so the observable contract
+(one-shot latch at `$3095+slot`, one frame) is what the checks assert.
+
+### 5.5 Explosion progression
+`$3048+slot` advances `08 → 09 → 0A` via INC every 8 frames (`$0DC6+`), then the target
+despawns (`$136D`: active/type/phase → 0). Observed offsets from the hit frame: `09` at
++7, `0A` at +15, despawn at +23 (both probe hits and the scenario hit) [V-live]. `0B` is
+transient within the same VBI and never observed persisting [V-live+H]. The explosion
+record bytes `$305A-$307F` (Y=3-5 offsets, used by the explosion blit path) were never
+written in any captured window — the visible starburst is the target-cell glyph swap
+(`$12E3`), not those records [V-live absence].
+Visual series (visual inspection, 336×224 captures): the orange starburst **is visible at
+states `08` and `09`** (hit-frame shot `atari_play_hits_score.png` and
+`atari_play_hits_score_explosion.png`); the state-`0A` capture
+(`atari_play_hits_score_explosion_late.png`) shows **no discernible explosion glyph** at
+this resolution — what `0A` draws instead is [H] (possibly an off-screen or dim variant of
+`$12E3`'s glyph list `00 4F 50 00 00 A0 51 52 00 00`).
+
+## 6. Round-end bonus / rank decision (`bonus_rank_message`, scenario 12)
+
+### 6.1 Recipe and reachability
+The first natural expiry (~5940 frames after game start) re-evaluates the bonus flags
+**only at that moment** (`$1022+` timer-expiry path; not per-frame — this corrects the
+lead's brief). One-player fire-held reaches **BCD 49** at the first expiry vs threshold
+**BCD 50** — misses by 1 and returns (probe, 14 hits, 420→5940 frames). The **two-player
+recipe** (SELECT on title → `$04C7=1`, then fire held on **both** ports) roughly doubles
+the hit rate (44 hits observed) and **does** qualify: probe expiry score P0 `54` / P1 `58`
+≥ 50 → bonus branch taken; the scenario runs qualify with P0 63-81 / P1 42-75 depending
+on boot phase [V-live].
+
+### 6.2 Decision-frame semantics
+At the expiry VBI, in order: best-score copy (§7); `INC $30A6`; threshold re-arm
+`$30AE/$30AF = BCD(5 + 45×$30A6)`; flags `$30A8/$30A9` zeroed then set when that player's
+score qualifies (`$04C0+X vs $30AF` then `$04C2+X vs $30AE`, unsigned byte compare);
+if either flag set → **bonus branch**: threshold += BCD `$45`, message row `$11F1`
+("NEXT BONUS TIME AT ") + threshold digits printed to `$26C6+`, `$3087 = $30` (30 s
+re-arm), mode stays 0; else → return: mode 1, scores/best persist (§7.3) [V-stat
+`$108C-$1124` + V-live].
+Live values: `$30AE/$30AF` init **`00/00`** and are written only inside the expiry VBI
+(lead's "initial 00/00" confirmed; prev-frame read `00/00`). First expiry (level 0→1):
+threshold `00/00 → 50/00` (BCD 5+45×1); bonus adds +45 → **`95/00`**; message row decodes
+to **"NEXT BONUS TIME AT 009500"** and is visible on screen in
+`atari_bonus_rank_message.png`; `$3087=$30` after. Second expiry (level 1→2, +1800f):
+threshold re-arms to the same `95/00` (5+45×2); score P0 75/81 < 95 → flags 0 → **return**
+(mode 1) [V-live]. The checks recompute the flags from score-vs-rearmed-threshold and the
+mode from the flags, so the scenario passes on either branch and records which one fired.
+
+### 6.3 Rank row
+During play `$2EB8-$2EBF` holds the rank render every VBI (`$1009-$1021`, table `$1204`
+"ADMIRAL ENSIGN  !!!!", screen code = chr−`$20`): default (`$04CE=0`) decodes to
+`"ADMIRAL "` — verified live in scenario 12 [V-live+V-stat].
+
+## 7. Best score and the high-score screen (`play_high_score`, scenario 13)
+
+### 7.1 Best-score copy
+At the expiry VBI, X=1 then X=0: if `$04C0+X > $04CA` etc. the triple is copied —
+`$04CA ← $04C0+X`, `$04C9 ← $04C2+X`, `$04C8 ← $04C4+X` [V-stat `$1056-$1083`]. Live:
+score P0 54 / P1 58 → best `00/58/00`; score P0 66 / P1 75 → best `00/75/00`; scenario
+P0 81 / P1 66 → best `00/81/00`. Observed behaviour equals **pairwise byte-wise max** of
+the two players' triples in all samples; whole-triple-copy-on-greater is the static reading
+and is indistinguishable from byte-wise max in these samples [V-live vs V-stat].
+The lead's guess "best for 12 pts = `$04C8=12`" is wrong: the middle byte lands in
+**`$04C9`** (`$04C8` takes `$04C4`); display order is `$04CA,$04C9,$04C8` left-to-right
+(`$0FF5-$1006` via `$1358`).
+
+### 7.2 Title HIGH SCORE row
+After the return the title page shows the best as six digits in `$2ED6+` (print order
+CA, C9, C8): best `00/75/00` → "007500", scenario best `00/81/00` → "008100" — decoded
+from the PNG and from the `$2ED6` row codes; `atari_play_high_score.png` /
+`atari_title_after.png` (probe) show "HIGH SCORE: 007500" [V-live].
+
+### 7.3 Scores persist into attract — correction
+The return does **not** clear `$04C0-$04C5`: 10 frames after the return the scores still
+read `66/75` (probe) and `81/66` (scenario); the attract HUD keeps printing them
+("006600" / "007500" visible in `p2_title_after` probe shot). They are cleared at the next
+game START via the `$0612` init [V-live]. The first half's `timer_end_return` check
+`scores_zero_after_return` passed **vacuously** (that idle round never scored); treated as
+a correction, not a contradiction (§9).
+
+## 8. ENSIGN rank row (`play_rank_ensign`, scenario 14)
+
+OPTION on title (`$04CE=1`) then START: `$2EB8-$2EBF = [25 2E 33 29 27 2E 00 00]` →
+decodes to **"ENSIGN  "** (trailing spaces), distinct from the ADMIRAL render; `$04CE=1`
+and `$04C6=0` during play [V-live]; render derived from `$1009-$1021` + table `$1204`
+[X=`$04CE*8+7` down, Y=7..0, SBC `$20`] [V-stat]. Screenshot `atari_play_rank_ensign.png`.
+**The rank row is not drawn anywhere on the gameplay screen** (visual inspection: the
+capture shows no rank line; `$2EB8` is screen RAM written every VBI but unmapped to a
+visible display list line during play) — the byte evidence is the capture; the visible
+rank line exists on the title page only (§2.3, `atari_title_option_ensign.png`).
+
+## 9. Corrections to previously reported facts (second half)
+
+1. `$30A8/$30A9` are **not** re-evaluated per frame; they are set once at init
+   (`$066A-$066F` = `01/01`) and re-evaluated **only at the timer-expiry VBI** (§6.2).
+2. `$30AE/$30AF` init `00/00` (lead's brief) and are written only inside the expiry VBI
+   (re-arm `5+45×$30A6`, +`$45` in the bonus branch) — first-half §2.4's "rearmed at
+   expiry" reading stands; the "initial" value is `00/00`, not the re-arm value.
+3. Best-score mirror is `$04CA←$04C0`, `$04C9←$04C2`, `$04C8←$04C4` (per player, X=1
+   first); the lead's "`$04C8=12` for 12 pts" guess points at the wrong byte.
+4. Scores do **not** zero on the attract return (§7.3); the first-half check was vacuous.
+5. `$3095-$309C` are a VBI shadow copy of `$D000-$D007`, not dedicated collision latches;
+   the hit-frame non-zero values have no slot+1 pattern (§4, §5.4).
+6. Explosion record bytes live at `$305D-$305F/$3065-$3067/$306D-$306F/$3075-$3077`
+   (Y=3-5); the lead's wider ranges are supersets; none were written in captured windows.
+7. `$304B-$304D` ("delay") toggle `00/01` every frame after spawn — a parity/animation
+   byte, not a counted delay.
+8. `$3089` is not a plain elapsed-seconds counter (§4).
+9. Hit detection is row-band based (X-irrelevant) — §5.3; the shot-shadow one-shot latch
+   (§5.4) gates which shots the scan even considers.
+
+## 10. Second-half determinism
+
+Two full-manifest runs (all 14 scenarios), each on a **fresh** AltirraBridgeServer
+(ports 6505 and 6506), final tool revision: deep field-by-field manifest diff ignoring
+`meta.generated_utc` = **0 fields**; all **18** screenshot sha256 identical between runs
+and matching the on-disk PNGs; **69/69** checks passed in both runs (14/14 scenarios).
+Hit and decision frames repeat exactly across server instances (hit at +214; bonus and
+return decisions at +5931/+7731 after START+5 in both runs), confirming the POKEY-RNG
+determinism per `fresh()` boot also holds across servers. An earlier same-code pair of
+runs (ports 6503/6504, before a descriptive-clause fix in the `screenshots_recorded`
+check detail and the explosion-shot rename) was likewise 69/69 and mutually consistent
+apart from that clause; the final pair regenerates the manifest with the corrected text.
