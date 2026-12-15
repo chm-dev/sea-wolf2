@@ -3,7 +3,7 @@
 Runner: [`tools/atari_trace.py`](../tools/atari_trace.py) · first half produced 2026-12-15 by
 subagent `s1-trace-a2` (successor of `s1-trace-a`, which wrote the tool but never completed a
 run); **second half (§8) added the same day by `s1-trace-b`**: round end by natural expiry,
-the bonus branch, the high score and a second START. 11 scenarios, 22,072 recorded frames.
+the bonus branch, the high score and a second START. 11 scenarios, 22,071 recorded frames.
 **Lead verification (2026-12-15):** a full `--scenario all` run on a fresh server by the lead
 re-passed 54/54 checks, 8/8 scenarios, exit 0 in 372 s; all 18 PNG sha256s match; the
 `RELOAD` label lives at `$05B4` on exactly the lock frames (`$303F != 0`); the rank-row
@@ -23,7 +23,7 @@ Reproduce (a fresh `AltirraBridgeServer` is required for every run — see §7):
 python tools/atari_trace.py --scenario all --token <token-file>
 ```
 
-Outputs (22,072 recorded frames + 3,520 boot-wait frames, 83/83 checks, ~21 min/run;
+Outputs (22,071 recorded frames + 3,520 boot-wait frames, 83/83 checks, ~21 min/run;
 the last three scenarios are the second half, §8):
 
 | Scenario | Recorded frames | Checks | JSON (size) | Screenshots |
@@ -36,7 +36,7 @@ the last three scenarios are the second half, §8):
 | `play_move` | 613 | 7/7 | (76 KB) | after_left, after_right, end |
 | `p2_fire` | 641 | 9/9 | (145 KB) | start, end |
 | `attract_timeout` | 4,400 | 5/5 | (351 KB) | boot, reinit, end |
-| `round_idle_expiry` (§8) | 6,005 | 10/10 | (517 KB) | start, pre_expiry, return, end |
+| `round_idle_expiry` (§8) | 6,004 | 10/10 | (516 KB) | start, pre_expiry, return, end |
 | `bonus_two_player_highscore` (§8) | 7,855 | 15/15 | (1,443 KB) | start, return, after_second_start |
 | `start_during_play` (§8) | 232 | 4/4 | (66 KB) | before_second_start, end |
 
@@ -308,6 +308,19 @@ recorded per-file `sha256`). Cause and rule (states §0): the **first boot on a 
 server** lands 1 frame later relative to INIT_ATTRACT (title PNG phase shifts by that 1
 frame), so every verification run must use a fresh server — this run pair did.
 
+**Second half (2026-12-15, `s1-trace-b`):** two more full `--scenario all` runs, each on a
+fresh server (1,093 s and 1,132 s; both exit 0, 83/83 checks, 11/11 scenarios):
+
+- run A vs run B: deep diff over all **11** JSONs ignoring `meta.generated_utc` →
+  **0 differing fields**; **27/27** screenshots with identical sha256 (each also verified
+  against the PNG on disk).
+- run A vs the **pre-existing first-half goldens**: 8/8 JSONs **0 differing fields**,
+  18/18 PNG sha256 unchanged — the second-half work does not perturb the first half.
+- The ±1 first-boot phase is visible inside a single run pair: `round_idle_expiry` ends at
+  frame 5944 / 6,005 recorded frames when it is the server's first boot and 5943 / 6,004
+  when it runs later (§8.1). Checks use windows, and both comparison runs kept the same
+  scenario order on a fresh server.
+
 ## 7. Residual concerns
 
 - The per-frame sample point is post-VBI; a few thresholds (`$3095` shadow write order
@@ -327,16 +340,16 @@ frame), so every verification run must use a fresh server — this run pair did.
   (`round_idle_expiry` `return`/`end`) are phase-sensitive like every attract capture: keep
   the fresh-server rule (§6). The `$3089` "single writer" claim is a whole-image byte scan of
   `$0400-$3BFF`; an indirect `STA ($x),Y` cannot be excluded that way, but no clear was
-  observed in the 14,092 captured second-half frames.
+  observed in the 14,091 captured second-half frames.
 
 ## 8. Second half (2026-12-15, subagent `s1-trace-b`): round end, bonus, high score
 
 Three scenarios put the `docs/atari_states.md` §6-§7 mechanics under the per-frame capture.
 Same `TraceRunner`, same `REGIONS` and diff format, same fresh-boot + real-input rules; the
 first-half scenarios, recipes and goldens are untouched (a full `--scenario all` re-run
-reproduces them — §6). Second-half budget: **14,092 recorded frames** (task cap 25,000).
+reproduces them — §6). Second-half budget: **14,091 recorded frames** (task cap 25,000).
 
-### 8.1 `round_idle_expiry` — one-player natural expiry (6,005 f, 10/10 checks)
+### 8.1 `round_idle_expiry` — one-player natural expiry (6,004 f, 10/10 checks)
 
 Recipe: fresh boot → START 4 f press / 4 f release → 5 settle → **no input** until `$04C6`
 is back at 1 → 60 more attract frames. Screenshots `start`, `pre_expiry` (first frame with
@@ -346,7 +359,7 @@ is back at 1 → 60 more attract frames. Screenshots `start`, `pre_expiry` (firs
 |---|---|
 | 0-7 | START press/release, `$04C6` 1→0 in 1 frame. While START is *held* the VBI re-runs the whole game init every frame (`INC $3001` `$09DD` → main loop `$0854`/`$0857` → `$085C` → `$0612` → fall-through INIT_SHARED `$0628`), so `$3000`/`$3087` read `$00` on 2 of the 4 held frames: the post-VBI sample lands between the `$3000-$30FF` clear (`$064C`) and the `$3087=$99` re-arm (`$076A`) — the same window the first-half `attract_timeout` check tolerates |
 | 13 | first idle frame: `$3087=$99`, `$3088=$09`, `$3089=$00`, `$30A6/$30A8/$30A9/$30AE/$30AF` = `00/00/00/00/00`, best `$00×3`, scores `$00×6` |
-| 64 + 60·k | `$3088` wrap → one BCD decrement of `$3087` **and** one `INC $3089` in the same frame (99 wraps, the last at 5944) |
+| 64 + 60·k | `$3088` wrap → one BCD decrement of `$3087` **and** one `INC $3089` in the same frame (99 wraps, the last on the expiry frame) |
 | **5943/5944** | **expiry / decision VBI**: `$3087` `$01→$00`, and in that one frame `$30A6` 0→1, `$30AE/$30AF` `$00/$00`→`$50/$00` (BCD 50 = 5+45×1), flags `$30A8/$30A9` `$01/$01`→`$00/$00` (zeroed at `$10B2-$10B4`, not re-set: score 0 < 50), `$04CC/$04CD` re-armed `$8F00`, `$04C6`→1 (attract) |
 | decision+1 … +60 | attract: `$3087` stays `$00`, `$3088` frozen `$00`, timeout `$8F00`→`$8EC4` (−1/frame), `$26C6-$26DF` all-zero, rank row `ADMIRAL `, best/scores unchanged |
 
@@ -366,7 +379,7 @@ Findings:
   (`$0FE7`). The step-2 outliers are therefore just elapsed play-seconds: `$63` = 99 s at the
   first expiry, `$81` = 129 s at the second (§8.2 measures 99 and 129 again). Closes
   `docs/atari_states.md` §4 and §4-item-5 of this file.
-- **Decision ordering** [V-live + V-stat]: one frame (5944) carries the best-score copy, the
+- **Decision ordering** [V-live + V-stat]: one frame (5943/5944) carries the best-score copy, the
   `INC $30A6`, the threshold re-arm, the flag evaluation and the branch. Static order: best
   copy `$1056-$1086` (X=1 then X=0) → `INC $30A6` `$1089` → re-arm `$30AE=$05` then
   `+$45 × $30A6` `$108C-$10AE` → flags zeroed/set `$10B0-$10CC` → `ORA`/`BEQ` branch
@@ -422,7 +435,7 @@ Findings:
   shadow byte going `00 → non-zero` on the hit frame, and that index equals the **consumed
   shot slot** (the `$3023-$302A` life byte that drops to 0 in the same frame) in every case —
   slots 0-7, both players (consumed-slot histogram `0:4 1:6 2:11 3:7 4:2 5:3 6:8 7:3`,
-  identical to the shadow-index histogram). Values seen: `$01`×8, `$02`×17, `$03`×2, `$04`×13.
+  identical to the shadow-index histogram). Values seen over all 44 hits: `$01`×8, `$02`×18, `$03`×3, `$04`×15.
   The *source* of the non-zero read stays **[H]** (`docs/atari_states.md` §4); the observable
   contract (one-shot at `$3095+slot`, cleared next frame) now holds for the two-player path
   too, which the step-2 one-player run could not show.
