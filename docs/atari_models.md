@@ -14,6 +14,7 @@ emulator needed.
 | Shot lifecycle + collision + scoring | `tools/collision_model.py` | `tools/collision_validate.py` | **done, 100% on all 11 goldens (exit 0)**; 0 mismatches / 2,007,460 compared bytes across 9 windows, 122 collision events (48 hits + 74 records), hit-set and spawn-timeline cross-checks clean |
 | Object movement + row scroll + display list | `tools/movement_model.py` | `tools/movement_validate.py` | **done, 100% on all 11 goldens (exit 0)**; 0 mismatches / 2,123,718 compared bytes across 7 windows (21,894 frames), plus the per-frame DISPLAY MODEL STATE dump for Stage 3 |
 | Round/mode/timer/bonus/title flow | `tools/flow_model.py` | `tools/flow_validate.py` | **done, 100% on all 11 goldens (exit 0)**; 0 mismatches / 1,542,240 compared bytes (22,032 frames × 70 B), 48 hit events, 3 round-end decisions, 9 INIT episodes; validator run twice — identical output, exit 0 |
+| Sound state (title music + in-play SFX) | `tools/sound_model.py` | `tools/sound_validate.py` | **done, 100% on all 11 goldens (exit 0)**; 0 mismatches / 88,284 compared bytes (`$3084/$3085/$30B2/$3012` × 22,071 frames); 122 boom events = 4b's collision events; POKEY write schedule report-only (step 6); run twice — identical output, exit 0 |
 
 Lead review notes (2026-12-15): accepted. The three corrections (the `$14` cadence gate
 does not throttle spawns; attract spawns demo targets; `$305A-$3079` explosion records are
@@ -1261,3 +1262,262 @@ Accepted. Closure note: the attract title rank re-point has no delayed writer - 
 change in `title_option` is the first full VBI after the release-wait VBIs that skip the
 rank render ($09E8 path); recorded here and pointed to from `docs/atari_traces.md` and
 `docs/atari_symbols.md`.
+
+---
+
+# Sound state (Stage 1 step 4, sub-task e)
+
+Scope: the game's sound STATE as visible from the goldens — the stable RAM copies the
+sound code writes — plus the POKEY register-write **schedule** the disassembled code
+computes per frame (extracted from the image constants, not captured live). Model
+`tools/sound_model.py` (`SoundModel`), validator `tools/sound_validate.py` (host-only,
+deterministic, no emulator). Out of scope by design: the live POKEY inventory (step 6),
+the audible synthesis, and anything downstream of the sound bytes.
+
+## 1. Byte map — which sound bytes exist [V-stat]
+
+Whole-image scans of the sound code paths (`$086A-$08C0`, `$09E8-$0A02`, `$0EE9-$0F70`,
+`$0628-$0639`, `$0760`) find exactly these RAM writes:
+
+| Bytes | Meaning | Written by |
+|---|---|---|
+| `$3084` | shot-SFX counter | set `$1F` `$0E9B` (fire), attract clear `$079F`, DEC `$0EF4`, INIT block clear |
+| `$3085` | explosion-SFX counter | set `$20` `$0D75` (hit/record), attract clear `$07A2`, DEC `$0F09`, INIT block clear |
+| `$30B2` | title-music step | INC `$0872` (foreground `$086A` player only), INIT block clear |
+| `$3012` | console-hold scratch | written `$09FD` (VBI console-hold exit, value 0); never read |
+
+There is **no `$3086`** (no `STA/LDA $3086` anywhere in the image) and no other sound-
+associated byte in the `blk` (`$3000-$30B2`) or `disp` (`$0500-$05FF`) windows — the
+`disp` writes near the HUD (`$05B4+`) are the RELOAD/ammo labels (4d), not sound. The
+only other POKEY write site in the image is the unreachable legacy blob at `$19E5`
+(`STA $D200,Y`, zeroes `$D200-$D207`) in the no-callers `$19xx` region the RNG/spawn
+§3 already marks dead (the `$19ED STA $14` site). POKEY registers themselves are **not** captured per frame in the
+goldens (only boundary `hw_samples`) — that is the step-6 item.
+
+## 2. Register map and AUDC layout [V-stat + Mapping the Atari]
+
+Even/odd split confirmed both by the disassembly's own usage (pitch tables go to `$D200/
+$D202/$D204/$D206`, control bytes to `$D201/$D203/$D205/$D207`) and by the init mute
+(writing 0 to the four odd addresses = volume 0): `$D200 AUDF1, $D201 AUDC1, $D202
+AUDF2, $D203 AUDC2, $D204 AUDF3, $D205 AUDC3, $D206 AUDF4, $D207 AUDC4, $D208 AUDCTL`
+(plus `$D20F` status written `$03` at `$0760`). AUDC bit layout per *Mapping the Atari*
+(POKEY §): bits 7-5 = poly-mask ("distortion") select, bits 4-0 = volume; `$A0`/`$E0`
+plus volume = pure tones. The game's control bytes therefore are: title tones =
+`$A6/$A4/$A4` (pure-tone mask, volumes 6/4/4) and the ch4 cycle `$A7..$A0` (volume
+7..0, same mask); the SFX envelopes are plain volumes `8..0` (shot) and `15..0`
+(explosion). AUDCTL is zeroed once at init (`$062D`) and never written again — the
+17-bit-poly bit stays 0 all session, as 4a §7 already recorded for `$D20A` [V-stat].
+Bit-level decode of the poly masks is [H] here; step 6 verifies the audible result.
+
+## 3. In-play SFX counters `$3084`/`$3085` [V-stat + V-live]
+
+* **Sets.** Fire path `$0E40` (`$3084 := $1F`, `$0E9B`) — play mode only (`$04C6 == 0`
+  gate); scan hit/record `$0D75` (`$3085 := $20`). Both counters set *before* the
+  `$0EE9` block in the same VBI, so a fire frame that is also an odd-`$14` frame shows
+  the post-decrement value (golden: play_fire f13 = `$1E` [V-live]).
+* **Decrement block `$0EE9-$0F18`.** Runs on odd-`$14` frames only (`$0EEB AND #$01`):
+  `if $3084: DEC; X ← new value; $D201 ← $1EC2[X]; $D200 ← $1EA2[X]` then the same for
+  `$3085` (`$D203 ← $1EE2[X]; $D202 ← $1F02[X]`, code order FREQ-then-CTRL). The
+  counter reaching 0 leaves the register at its last written value (volume 0) — the
+  block writes nothing more while the counter is 0.
+* **Envelopes (extracted from the image)** — indexed by the *post-decrement* counter:
+  - shot ch1: CTRL `$1EC2` = `08×9, 07×3, 06×3, 05×3, 04×3, 03×3, 02×3, 01×2, 00×2`
+    in the write order (X = `$3084` after DEC, `$1E`→`$00`) → "volume 8 → 0";
+    FREQ `$1EA2` = `06×8, 05×8, 04×8, 03,03, 02,02, 01,01, 00,00` (rising divider).
+  - explosion ch2: CTRL `$1EE2` = `00,00,01,01,01,01,01,02,02,02,02,03,04,05,06,07,
+    08,09,0A,0B,0C,0C,0C,0D,0D,0D,0E,0E,0E,0F,0F,0F` → "volume 15 → 0"; FREQ `$1F02`
+    = `40,41,…,5E,5F` (rising divider).
+  `$3084` counts down `$1F→$00` (31 writes), `$3085` `$20→$00` (32 writes) — both
+  reproduced byte-exactly in the fire scenarios [V-live: 304 + 262 + 4,174 + 97
+  observed decrements, all consistent with one parity phase per scenario].
+* **Parity phase is per-scenario** (external writer, 4a §3): `play_fire`/`p2_fire`/
+  `bonus`/`start_during_play` all decrement on odd *trace frames* in their own phase
+  (`start_during_play` phase 0 vs the others' 1); the validator derives the phase from
+  the observed decrements and checks every observation (4b §8 convention) [V-live].
+* **Attract clear.** The foreground clears both counters every iteration in attract
+  (`$079F`/`$07A2`, `$04C6 == 1` branch `$0798`) — all three title scenarios and
+  `attract_timeout` hold 0 throughout [V-live]. The clear lands in the capture of the
+  mode-transition frame itself: bonus `$3084/85` were non-zero at f7770 (`$11/$13`),
+  the capture at f7771 (mode 0→1) reads 0 [V-live].
+
+## 4. Type-5/6 periodic noise (ch3) and type-7 tone (ch4), `$0F19-$0F6D` [V-stat]
+
+Play mode only (`$04C6 == 0` gate at `$0F1C`/`$0F4D`; both blocks run in the same VBI,
+ch3 first):
+
+* **ch3:** scan `$304A, $3049, $3048` (slot order 2→0) for type 5 or 6 — any hit
+  writes `$D204 ← $2C` (fixed divider) and `$D205 ← $1F22[$14 & $0F]`
+  (`22 22 23 24 25 24 23 22 | 22 22 23 24 25 24 23 22`, a 16-entry periodicity
+  pattern); no type-5/6 target writes `$D205 ← 0` (mute; `$D204` keeps `$2C`).
+* **ch4:** `$3049` (slot 1) `== 7` → `$D206 ← $60` and
+  `$D207 ← $1F32[($14 >> 2) & $0F]` (`A6 A6 A5 A5 A4 A4 A3 A3 A2 A2 A2 A2 A1 A1 A1
+  A1`); otherwise `$D207 ← 0` (mute). The type-7 target is the special slot-1 banner
+  target of 4a §5; its life spans frames make the ch4 tone a per-frame presence, not
+  an event [V-stat].
+* Both blocks are *state* tests, not edges: the registers are re-written every play
+  VBI. The golden frames confirm both branches fire in real play (type-5/6 live on
+  2,496-3,993 slot-frames in the long scenarios; type-7 on 352-1,149 [V-live]).
+
+## 5. Title-music player `$086A` [V-stat + V-live]
+
+* **Call site:** the foreground attract branch only (`$0798` mode test; play never
+  calls it) — in play `$30B2` stays 0 (its last value is the INIT clear) [V-live: all
+  play-mode frames].
+* **Cadence:** `LDY $14 / INY×2 / CPY $14 / BNE` — waits for `$14` to advance by 2 —
+  then `INC $30B2`. With the foreground's own one-frame `$14` wait this is one step
+  per 3 displayed frames [V-live: `title_attract` 133 steps / 400 frames, every gap
+  exactly 3; seed phase is boot-dependent and scenario-specific (observed: `≡1` in
+  `title_attract`, `≡2` in `title_option`/`title_select`/`p2_fire`/`bonus`)].
+* **128-active/128-silent blocks:** `INC $30B2 / BPL` — steps `$00-$7F` play, `$80-
+  $FF` mute. `title_attract` runs `$60→$E5` inside the recorded window, i.e. it
+  crosses `$80` mid-run (values 96..229) and spends the tail of the window in the
+  silent block [V-live & V-stat].
+* **Per step (active):** `X ← $30B2 >> 2` (0..31 in that half); four pitch writes
+  `$D200 ← $08C1[X]`, `$D202 ← $08E1[X]`, `$D204 ← $0901[X]`, `$D206 ← $0921[X]`
+  (the 32-entry tables below), then `$D201 ← $A6`, `$D203 ← $A4`, `$D205 ← $A4`, and
+  the ch4 volume cycle `$D207 ← ($30B2 & 7) EOR $A7` → `$A7,$A6,…,$A0` (volume 7→0,
+  one step per music step). Silent half: `$D201/$D203/$D205/$D207 ← 0` every step
+  (frequency registers keep their last value — the mute is volume-0 on all 4 ch).
+
+Music tables (extracted from the image, `tables_from_image()` re-checks them every
+validator run) [V-stat]:
+
+| table | addr | bytes |
+|---|---|---|
+| P1 → ch1 freq | `$08C1` | `6C 6C 6C 6C 55 55 48 48 40 40 40 55 40 40 40 40 35 35 35 35 2F 2F 48 48 35 35 35 35 35 35 35 35` |
+| P2 → ch2 freq | `$08E1` | `90 90 90 90 6C 6C 55 55 55 55 55 6C 55 55 55 55 48 48 48 48 39 39 51 51 48 48 48 48 48 48 48 48` |
+| P3 → ch3 freq | `$0901` | `AD AD AD AD 90 90 6C 6C 6C 6C 6C 80 6C 6C 6C 6C 55 55 55 55 48 48 72 72 55 55 55 55 55 55 55 55` |
+| P4 → ch4 freq | `$0921` | `D9 D9 90 90 D9 D9 90 90 FF FF AD AD FF FF AD AD D9 D9 AD AD C1 C1 90 90 D9 D9 90 90 D9 D9 D9 D9` |
+
+## 6. POKEY write schedule per frame (computed from the disassembly)
+
+This is the per-frame write list the model reproduces — the contract step 6's live
+capture must confirm. `[V-stat]` = address taken from the disassembly; values = the
+image constants.
+
+| Register | Ch | Source | Value(s) | When |
+|---|---|---|---|---|
+| `$D200` AUDF1 | 1 | `$1EA2[$3084−1]` (`$0EFE`) | shot freq envelope `06→00` | odd-`$14` frames while `$3084≠0` |
+| `$D201` AUDC1 | 1 | `$1EC2[$3084−1]` (`$0EF8`) | shot volume `8→0` | same; title player writes `$A6`; hold/INIT write `0` |
+| `$D202` AUDF2 | 2 | `$1F02[$3085−1]` (`$0F0D`) | explosion freq `40→5F` | odd-`$14` frames while `$3085≠0` |
+| `$D203` AUDC2 | 2 | `$1EE2[$3085−1]` (`$0F13`) | explosion volume `15→0` | same; title `$A4`; hold/INIT `0` |
+| `$D204` AUDF3 | 3 | `#$2C` (`$0F32/$0F34`) | `2C` fixed | every play VBI while a type-5/6 target is live |
+| `$D205` AUDC3 | 3 | `$1F22[$14&$0F]` (`$0F37-$0F3F`) | `22..25` pattern | same; else `0` (`$0F47`) |
+| `$D206` AUDF4 | 4 | `#$60` (`$0F56/$0F58`) | `60` fixed | every play VBI while `$3049 == 7` |
+| `$D207` AUDC4 | 4 | `$1F32[($14>>2)&$0F]` (`$0F5B-$0F65`) | `A6..A1` pattern | same; else `0` (`$0F6D`); title: `($30B2&7)^$A7` |
+| `$D208` AUDCTL | — | `#$00` (`$062D`) | `0` | INIT only |
+| `$D20F` | — | `#$03` (`$0760`) | `3` | INIT only (POKEY IRQ status write) |
+
+Plus the non-VBI paths: INIT (`$062A-$0639`: `$D208/$D201/$D203/$D205/$D207 ← 0`, in
+that order) and the console-hold VBI exit (`$09EF-$09FA`: `$D201/$D203/$D205/$D207 ←
+0`, then `$3012 ← 0` at `$09FD`). The `$09D6` START-press exit and the `$09B5`
+"$3000==0" exit write nothing (they jump out before any POKEY code). The
+`$14`-indexed bytes (`$D205`/`$D207`) need `$14`, whose absolute phase the goldens do
+not pin (only parity, §3) — the validator emits them with a frame-index anchor and
+labels the value indicative; step 6 captures the truth.
+
+## 7. Validation
+
+`tools/sound_validate.py` reconstructs `blk`/`os` (same algorithm as `atari_trace.py`),
+derives the event inputs from the golden's own bookkeeping and drives `SoundModel` one
+frame at a time:
+
+* **events (trace-derived inputs, not re-derived state):** fire frames = shot-life
+  0→nonzero transitions (`$3023+s`); `$3085`-set frames = a shot slot fully consumed
+  (life and X both nonzero→zero, `$0D68-$0D70`) with a live `$3095-$309C` latch byte
+  — the hit/record consumption. Cross-check against 4b (independently validated):
+  the derived boom events total **122 = 48 hits + 74 records** (play_fire 1+3,
+  p2_fire 3+3, bonus 44+68) — byte-identical event set; the hit/record split comes
+  from the target-type flip (4b's hits) [V-live].
+* **INIT detection:** window (`$3045-$3062`) nonzero→all-zero while `$3087` reads
+  `$00` — finds exactly the six documented INIT frames (start_during_play f1/f188,
+  p2_fire f28, bonus f28/f7818, attract_timeout f3554) and nothing else across all
+  11 goldens [V-live].
+* **`$14` parity:** derived per scenario from the observed `$3084/$3085` decrements;
+  every observation must agree with one phase (all do) [V-live].
+* **music cadence rules** (§5 + measures): 3-frame step, hold-window freeze with
+  re-anchor +3, attract-entry anchor +2, in-play INIT anchor +4 [H, single instance],
+  INIT resets `$30B2` to 0, in-play freeze.
+
+Run (2026-12-16, `python tools/sound_validate.py`, exit 0; two consecutive runs
+byte-identical):
+
+```text
+scenario                   frames    sfx84    sfx85    music    s3012  fire  boom  hit init  par  verdict
+---------------------------------------------------------------------------------------------
+title_attract                 400    0/400    0/400    0/400    0/400      0     0    0    0   ok  PASS
+title_option                  400    0/400    0/400    0/400    0/400      0     0    0    0   ok  PASS
+title_select                  400    0/400    0/400    0/400    0/400      0     0    0    0   ok  PASS
+play_idle                     413    0/413    0/413    0/413    0/413      0     0    0    0   ok  PASS
+play_fire                     713    0/713    0/713    0/713    0/713     12     4    1    0   ok  PASS
+play_move                     613    0/613    0/613    0/613    0/613      0     0    0    0   ok  PASS
+p2_fire                       641    0/641    0/641    0/641    0/641      9     6    3    1   ok  PASS
+attract_timeout              4400    0/4400   0/4400   0/4400   0/4400     0     0    0    1   ok  PASS
+round_idle_expiry            6004    0/6004   0/6004   0/6004   0/6004     0     0    0    0   ok  PASS
+bonus_two_player_highscore   7855    0/7855   0/7855   0/7855   0/7855   110   112   44    2   ok  PASS
+start_during_play             232    0/232    0/232    0/232    0/232      6     0    0    2   ok  PASS
+---------------------------------------------------------------------------------------------
+TOTAL: 88284 sound-state bytes compared (4 windows x 22071 frames), 0 mismatches
+       -> agreement 100.0000%
+```
+
+Plus per scenario (validator prints them): the observed `$14`-parity derivation
+counts, the boom event breakdown (= 4b's collision events, split hit/record), the
+INIT re-sync frames, and — report-only — the computed POKEY write totals per register
+across the run (`$D200` 3,554 / `$D201` 4,722 / `$D202` 3,077 / `$D203` 4,245 /
+`$D204` 7,156 / `$D205` 18,273 / `$D206` 3,354 / `$D207` 18,273 / `$D208` 6 /
+`$D20F` 6; `--pokey NAME:A-B` dumps any frame range). Exit 0 iff 0 mismatches.
+
+## 8. Scope exclusions (stated, not hidden)
+
+* **The POKEY register schedule is not compared against anything** — the goldens do not
+  capture POKEY per frame; only the RAM bytes (`$3084/$3085/$30B2/$3012`) are checked.
+  The register values are the *contract* for step 6's live inventory. `$D205/$D207`'s
+  `$14`-indexed values additionally carry the unknown absolute `$14` phase (labelled
+  indicative).
+* **Fire/boom events are injected from the golden's own shot bookkeeping** (the same
+  convention as 4b's latch feed and 4a's RNG oracle), not re-derived: the validator's
+  claim is that the sound state machine reproduces every `$3084/$3085/$30B2` byte
+  given those events — the events themselves are 4b-validated.
+* **Boot-time state before frame 0** (the models seed from the frame-0 image, as
+  4a-4d): the title-scenario `$30B2` seed and the `$14`-phase seed are boot products.
+* **The INIT-music re-anchor +4 is [H]** — one observed instance (attract_timeout
+  f3554); a second instance would confirm or refute it. The hold re-anchor (+3) and
+  attract-entry (+2) rules are each consistent over all their instances (126-133
+  steps/scenario).
+* **`$3012` is an invariant check, not behaviour**: written only by the console-hold
+  path and the INIT clear, always 0 in all 11 goldens — it proves the byte exists and
+  is zero; it does not exercise the hold-write path observably.
+* **The `$19E5` legacy blob** (writes `$D200-$D207` = 0) is in the no-callers `$19xx`
+  region (4a §3) and not modelled.
+* **No audible claims**: distortion-mask decode, the volume-0 "silence" behaviour and
+  the two-pure-tone claim (`$A6/$A4` = pure per *Mapping the Atari*) are static reads
+  (marked [H] where noted); the audio result is step 6's job.
+
+## 9. Open items for step 6 (live POKEY inventory)
+
+1. The actual POKEY register writes per frame during real play (AUDF/AUDC values,
+   `AUDCTL`), incl. the volatile `$14`-indexed ch3/ch4 bytes and the true `$14` phase
+   (beyond parity).
+2. Audible confirmation of: the shot/explosion envelopes (8→0 / 15→0) and their real
+   trigger feel; the type-5/6 periodic noise on ch3; the type-7 tone on ch4 (task 4a §5
+   "sound channel-4 special-target tone" handoff, now specified as `$D206=$60`,
+   `$D207=$1F32[($14>>2)&$0F]`).
+3. The title-music phrase: note lengths, the two `$A6/$A4` tone colours, the `$A0-$A7`
+   ch4 envelope, and whether the 128/128 active/silent blocks are the intended loop
+   (the goldens show one such block ending mid-attract-window).
+4. The AUDC distortion-bit semantics (which masks are "pure", per the decode in §2 —
+   static reads so far) and the init/boot POKEY state (power-on garbage vs the
+   `$062D` mute).
+5. The `$19E5` legacy blob's reachability (currently: none).
+
+---
+
+Lead verification (2026-12-15, step 4e): the sound validator was re-run by the lead twice on
+the host - exit 0, byte-identical output, 0 mismatches over 88,284 sound-state bytes
+($3084/$3085/$30B2/$3012 x 22,071 frames), 100.0000% agreement; 122 boom events = 48 hits +
+74 records = 4b's collision set; report-only POKEY schedule totals printed. Accepted.
+Step 4 is complete: 4a spawn/RNG, 4b collision/scoring, 4c movement/row-scroll, 4d
+round/mode/timer flow, 4e sound state - all host-validated on the 11 goldens with 0
+mismatches (run: `python tools/spawn_validate.py`, `collision_validate.py`,
+`movement_validate.py`, `flow_validate.py`, `sound_validate.py`).
