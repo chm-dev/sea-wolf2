@@ -413,3 +413,10 @@ ROM rebuilt 65,552 B; RAM free 897 B. Not play-tested.
 - HANDOFF.md rewritten (final state); BUGS&FEATS.md updated (stage-4 HUD entry resolved by
   stage 5 -> [~]; G2 entry notes the harness limit; stage-7 notes added). ROM left built;
   Mesen stopped; probe scripts kept under build/scratch/st7 (git-ignored). NOT play-tested.
+
+### 2026-12-16 - Stage 7: regression, budgets, report, final handover ROM
+
+- No code changes needed; final build byte-identical before/after (lead rebuild: BUILD OK, ROM 65,552 B, free RAM 736 B, SHA-256 14E7647E...). Full regression on Mesen: nes_smoke 5/5, nes_display 13/13, nes_gameplay 21/21, nes_flow 18/18, nes_sound 14/14, host parity 340 frames 0 mismatches (subagent run twice; lead separately re-verified the suites across the stages). Mapper 30, CHR-RAM, vertical mirroring; fixed-bank guard passes (~4.9 KiB margin); bank-1 scenes proven.
+- Worst-case CPU (45 s held fire + sweep): steady 60.1 fps, ~24.8k active cycles/frame of 29,780 (~17% headroom); peaks game_frame 9,863, collision scan 3,907, NMI ISR 3,167. Controller 2 wired in source + host parity, but MesenCE-MCP exposes port 0 only -> live two-player check is the user's playtest.
+- Docs: docs/PLAYTEST.md (consolidated user checklist), docs/STAGE7_REPORT.md (evidence, budgets, subsystem comparison, 16 deviations, open items), HANDOFF/PROGRESS/BUGS&FEATS updated. Commit 7242af3 pushed.
+- NES phase status: feature-complete, machine-verified, within budgets at 60 Hz; deviations documented (title voice 4 dropped, palette merges + 3 provisional values, fine scroll quantised, text reflow, splash-record latch path not triggered, static attract, press-edge inputs, RNG odds-preserving). Open: user playtest/listen (PLAYTEST.md), G2 confirmation, record-latch RE, palette probe. Not play-tested.
