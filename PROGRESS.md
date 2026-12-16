@@ -238,3 +238,10 @@ Stage 2 of PORTING_PLAN.md s4 complete, left uncommitted in the working tree for
   read disagrees with the ROM on palette slot 0 of palettes 1-2; both recorded, neither asserted.
 - Mesen PID 3708 started for the test and stopped afterwards; temp logs removed.
 - Docs updated in the same change: docs/STAGE2_BUILD.md (new), HANDOFF.md, tools/README.md.
+
+### 2026-12-16 - Stage 2: scaffolding, build, smoke, first converted-title NES ROM
+
+- build.ps1 (lcc -mmos6502:nes -Wl-j -Wl-m over src/*.c, header patch vertical mirroring, PRG/RAM/noi checks), src/platform.h, src/config.h (256x216 at y=8, 32x27 tiles, 0.8x picture resample, 32 text cols), src/main.c, src/game.h/.c, src/nes/nes_boot.c, nes_input.c, gfx_title.c/.h (generated: 206 tiles/3,296 CHR B, 960 B nametable, 240 attr, 4 palettes), tools/extract_title_frame.py, tools/gen_nes_art.py, tests/nes_smoke.mjs, tests/data/nes_smoke.json, docs/STAGE2_BUILD.md.
+- ROM roms/seawolf2.nes 32,784 B (PRG 32,768), free internal RAM 1,178/2,048 B, SHA-256 8F7599F6...; clean rebuild reproduces the hash; gen_nes_art reproduces gfx byte-identically. Smoke 5/5 PASS (lead re-ran on Mesen: game_frames 63->93 over 30 frames, sys_time $22 100->105, nametable == gfx_title_map 960 B, input override no stall, screenshot 256x240 shots/stage2/nes_title_boot.png). Built, NOT play-tested.
+- Lead fix: bundled GBDK sdcpp silently drops a header's declarations after <nes/nes.h> is included (main.c had implicit game_init/game_frame, sdcc warnings 112/84). Fixed: game.h included before platform.h in main.c, no platform.h/stdint in game.h, guard renamed SEAWOLF_GAME_H (GAME_H collided with config.h). Documented in info/GBDK_BUILD_NOTES.md. Warning-free build is the baseline.
+- Known deviations: title text rows are 0.8x resampled in Stage 2 (G1 1:1 text layout deferred to Stage 3/5; docs/atari_text_fit.md); title picture source is the Stage 0 captured frame (static screen RAM does not hold the visible picture; Stage 3 must resolve the real layout); 3 palette merges 13->10 colours. Mesen exposes neither CHR bytes at $0000 nor a trustworthy palette slot 0 (recorded, not asserted).
