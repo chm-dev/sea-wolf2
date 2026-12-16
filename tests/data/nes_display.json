@@ -1,0 +1,65 @@
+{
+ "rom": "C:\\dev\\AI\\!ATARI_PORTS\\sea-wolf2\\roms\\seawolf2.nes",
+ "frames": 40,
+ "game_frames": [
+  63,
+  103
+ ],
+ "dispTiles": 254,
+ "max_sprite_line": 2,
+ "results": [
+  {
+   "name": "frame loop advances (game_frames)",
+   "ok": true,
+   "detail": "@0x300: 63 -> 103 over 40"
+  },
+  {
+   "name": "vblank counter advances (sys_time $22)",
+   "ok": true,
+   "detail": "$22: 69 -> 109"
+  },
+  {
+   "name": "frame pacing ~1:1",
+   "ok": true,
+   "detail": "delta 40 vs 40"
+  },
+  {
+   "name": "title nametable == gd_title_map",
+   "ok": true,
+   "detail": "960 bytes"
+  },
+  {
+   "name": "title CHR tile count <= 256",
+   "ok": true,
+   "detail": "disp_tiles=254"
+  },
+  {
+   "name": "play nametable == gd_play_map",
+   "ok": true,
+   "detail": "960 bytes"
+  },
+  {
+   "name": "OAM table entries parse",
+   "ok": true,
+   "detail": "6 entries"
+  },
+  {
+   "name": "4 player glyphs on the two boat rows",
+   "ok": true,
+   "detail": "4/4"
+  },
+  {
+   "name": "sprite-per-line <= 8",
+   "ok": true,
+   "detail": "max 2 on a line"
+  },
+  {
+   "name": "title screenshot 256x240",
+   "ok": true
+  },
+  {
+   "name": "play screenshot 256x240",
+   "ok": true
+  }
+ ]
+}

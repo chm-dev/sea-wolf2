@@ -28,7 +28,7 @@ import { init, callTool, readBytes, sleep, symbolsFromNoi, requireSymbol } from 
 const FRAMES = Number(process.argv[2] ?? 30);
 const ROM = path.resolve(process.env.NES_ROM ?? 'roms/seawolf2.nes');
 const NOI = path.resolve(process.env.NES_NOI ?? 'roms/seawolf2.noi');
-const GFX = path.resolve('src/nes/gfx_title.c');
+const GFX = path.resolve('src/nes/gfx_display_title.c');
 const SYM = symbolsFromNoi(NOI);
 const S = n => requireSymbol(SYM, n);
 
@@ -41,7 +41,7 @@ async function stepFrames(n) {
 /* pull one `const uint8_t name[] = { ... };` array out of the generated C */
 function cArray(name) {
     const src = fs.readFileSync(GFX, 'utf8');
-    const m = src.match(new RegExp(`const uint8_t ${name}\\[\\] = \\{([\\s\\S]*?)\\};`));
+    const m = src.match(new RegExp(`const (?:unsigned )?char ${name}\\[[^\\]]*\\] = \\{([\\s\\S]*?)\\};`));
     if (!m) throw new Error(`${name} not found in ${GFX}`);
     return m[1].match(/0x[0-9A-Fa-f]{2}/g).map(h => parseInt(h, 16));
 }
@@ -76,7 +76,7 @@ check('vblank counter advances (sys_time $22)', st1 !== st0, `$22: ${st0} -> ${s
  *    nametable as NesNametableRam; CHR pattern bytes are NOT exposed by the
  *    MCP memory APIs - NesChrRam/NesPpuMemory read 0 at 0x0000 while the
  *    screen renders - so the pattern table is verified visually instead). */
-const mapExpected = cArray('gfx_title_map');
+const mapExpected = cArray('gd_title_map');
 const mapGot = await readBytes(0x0000, mapExpected.length, 'NesNametableRam');
 let mapMismatch = -1;
 for (let i = 0; i < mapExpected.length; i++) {

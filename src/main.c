@@ -18,5 +18,6 @@ void main(void) {
     for (;;) {
         vsync();
         game_frame();
+        platform_frame();
     }
 }

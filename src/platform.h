@@ -20,4 +20,8 @@
  * first screen.  Called once from main() before the frame loop. */
 void platform_boot(void);
 
+/* Per-target per-frame hook (display/OAM streaming).  Called from the shared
+ * frame loop after game_frame(); a no-op on targets without one. */
+void platform_frame(void);
+
 #endif /* PLATFORM_H */

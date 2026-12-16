@@ -245,3 +245,28 @@ Stage 2 of PORTING_PLAN.md s4 complete, left uncommitted in the working tree for
 - ROM roms/seawolf2.nes 32,784 B (PRG 32,768), free internal RAM 1,178/2,048 B, SHA-256 8F7599F6...; clean rebuild reproduces the hash; gen_nes_art reproduces gfx byte-identically. Smoke 5/5 PASS (lead re-ran on Mesen: game_frames 63->93 over 30 frames, sys_time $22 100->105, nametable == gfx_title_map 960 B, input override no stall, screenshot 256x240 shots/stage2/nes_title_boot.png). Built, NOT play-tested.
 - Lead fix: bundled GBDK sdcpp silently drops a header's declarations after <nes/nes.h> is included (main.c had implicit game_init/game_frame, sdcc warnings 112/84). Fixed: game.h included before platform.h in main.c, no platform.h/stdint in game.h, guard renamed SEAWOLF_GAME_H (GAME_H collided with config.h). Documented in info/GBDK_BUILD_NOTES.md. Warning-free build is the baseline.
 - Known deviations: title text rows are 0.8x resampled in Stage 2 (G1 1:1 text layout deferred to Stage 3/5; docs/atari_text_fit.md); title picture source is the Stage 0 captured frame (static screen RAM does not hold the visible picture; Stage 3 must resolve the real layout); 3 palette merges 13->10 colours. Mesen exposes neither CHR bytes at $0000 nor a trustworthy palette slot 0 (recorded, not asserted).
+
+### 2026-12-16 - Stage 3 display engine (subagent st3-display)
+
+Built the NES display engine against the Stage 1 display model (PORTING_PLAN
+§4 Stage 3). New: `tools/gen_nes_display.py` (golden display state -> NES CHR /
+nametable / 16x16 attributes / 4 palettes / shadow-OAM, 0.8x picture + 1:1
+text per G1, greedy 4-palette set-cover), `tools/analyse_display.py` +
+`tools/compare_display.py` (decode/verify), `src/nes/nes_display.{c,h}`
+(scene upload, <=16-tiles/frame dirty-tile streamer, shadow-OAM load, Start
+toggles title/play), generated `src/nes/gfx_display_{title,play}.{c,h}`, and
+`tests/nes_display.mjs`. Stage 2 `gfx_title.{c,h}` archived to
+`archive/stage2_gfx/` (superseded; ROM would not fit otherwise).
+
+Measured: ROM 32,784 B (PRG 32,768), `_CODE C000-F3C0`, free RAM 1,105 B;
+title 254 tiles / 4,064 B CHR, play 255 / 4,080 B (budget 8,192); 7 NES
+colours, 0 palette merges, 0 tile conflicts; OAM 4/6 entries, max 2 sprites per
+line (limit 8). `node tests/nes_display.mjs 40` = DISPLAY PASS (11 checks).
+Reference fidelity: decoded title f1 vs Altirra capture 77.0% exact pixels.
+
+Gate/budget findings: per-position pre-shifted CHR for the 8 HSCROL row-pairs
+is infeasible (10,524 measured moving tiles vs 512-tile CHR / 256-index
+nametable); the engine therefore uses dirty-tile streaming + pre-shifted strips
+only where they fit (`GD_<n>_SCROLL_VARIANTS`=0 for both shipped scenes).
+G4/known limits and the real test output are in `docs/STAGE3_DISPLAY.md`.
+Not play-tested; Mesen started and stopped by this task.
