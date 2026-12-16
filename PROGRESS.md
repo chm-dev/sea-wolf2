@@ -354,3 +354,29 @@ ROM rebuilt 65,552 B; RAM free 897 B. Not play-tested.
 - Two more bugs fixed: scene map chunk overwrote HUD tiles drained mid-upload (hud_invalidate on finish_scene_upload); gray screen because set_bkg_palette/set_sprite_* also funnel through the $0100 queue and PPUMASK bit4 moved the BG pattern base to $1000.
 - Lead re-verified on a fresh Mesen: nes_flow 18/18 (6 HUD nametable checks re-enabled), nes_gameplay 21/21, nes_display 13/13, nes_smoke 5/5, host parity 340 frames 0 mismatches; build OK, ROM 65,552 B, free RAM 755 B, NMI vector logged. Composite screenshot (tools/ppu_composite.mjs) shots/stage5/composite_play_hud.png viewed: rank word, high score, SCORE/TIME labels + digits visible.
 - Mesen screenshot capture is broken on this host (uniform/aliased frames) - PPU-state composite is the visual evidence; no automated pixel assertions. ~0.5 s picture blank during a scene-switch flood (accepted). ROM built, NOT play-tested.
+
+### 2026-12-16 - Stage 6: sound - POKEY->2A03 realised (nes_sound.c; tests 12/12)
+
+- `src/nes/nes_sound.c/.h` added, hooked in `nes_boot.c` (boot init + one step per frame after
+  `game_frame()`); reads mirrored state only - no shared-logic change, host parity untouched.
+  Allocation: pulse1 = title v1 / shot SFX, pulse2 = title v2 / boom SFX, triangle = title v3 /
+  ch4 tone, noise = ch3 (silent attract); title voice 4 dropped (G4 over-capacity, options +
+  rationale in `docs/STAGE6_SOUND.md` section 1).
+- Conversion per workspace docs: `f = 63920/(2*(AUDF+1))`, pulse `P = 7(A+1)/2 - 1`, triangle
+  `T = 7(A+1)/4 - 1`; AUDC decode per SND section 0; constant-volume + halt-bit controls
+  (`$B0|vol` pulses, `$30|vol` noise), triangle sustain via `$4008` rewrite, `$4015` gating,
+  `$4017=$40` frame-counter init. SFX use the PRE-decrement index (`table[$3084+1]`) on odd-`$14`
+  frames; boom index-32 first write (`$22`/`$40` -> vol 0) reproduced; INIT mute on START edge +
+  attract-timeout re-init signature; console-hold mute has no NES input equivalent (documented).
+- New `tests/nes_sound.mjs`: persistent Lua endFrame ring sampler at `$0600` (double-read torn
+  protection) + replay of the port's write rule over observed counters - 12/12 PASS (title
+  tables/envelopes/silent block, INIT mute, 31-write shot envelope, 48-write boom envelope incl.
+  observed edge-32 write, ch3 `$1F22` pattern, ch4 triangle). Regressions on same ROM: smoke 5/5,
+  display 13/13, gameplay 21/21, flow 18/18, host parity 340 frames 0 mismatch.
+- Two driver bugs found+fixed during development (recorded in stage doc section 5): pulse-2
+  control is `$4004` not `$4001` (that is the sweep reg); control-byte layout is `DDLC VVVV`
+  -> `$B0|vol` / `$30|vol` (verified live via Mesen duty/const readback).
+- ROM rebuilt: 65,552 B (PRG 65,536 unchanged), free internal RAM 736 B (sound state 19 B).
+  `docs/STAGE6_SOUND.md` (allocation, conversion, per-effect register schedules, real test
+  output, listening checklist, known limits); HANDOFF rewritten; BUGS&FEATS Stage 6 entry `[~]`
+  pending user listen. NOT play-tested/listened (user).

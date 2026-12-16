@@ -1,9 +1,9 @@
 {
  "rom": "C:\\dev\\AI\\!ATARI_PORTS\\sea-wolf2\\roms\\seawolf2.nes",
- "frames": 40,
+ "frames": 30,
  "game_frames": [
   1,
-  41
+  31
  ],
  "dispTiles": 0,
  "max_sprite_line": 2,
@@ -16,17 +16,17 @@
   {
    "name": "frame loop advances (game_frames)",
    "ok": true,
-   "detail": "@0x300: 1 -> 41 over 40"
+   "detail": "@0x300: 1 -> 31 over 30"
   },
   {
    "name": "vblank counter advances (sys_time $22)",
    "ok": true,
-   "detail": "$22: 40 -> 80"
+   "detail": "$22: 40 -> 70"
   },
   {
    "name": "frame pacing ~1:1",
    "ok": true,
-   "detail": "delta 40 vs 40"
+   "detail": "delta 30 vs 30"
   },
   {
    "name": "title nametable == gd_title_map",

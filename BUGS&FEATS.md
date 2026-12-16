@@ -50,3 +50,10 @@ provisional (G2 open). Status: [~] playtest pending.
   Altirra capture of the GTIA collision registers per frame around record events to derive
   the geometry (per-column playfield pixel map). Record arrays/blit/SFX remain in place,
   un-latched. [stage5]
+
+- [~] Stage 6: sound implemented - title tune + all four in-play effects on the 2A03
+  (`src/nes/nes_sound.c`, hooks in `nes_boot.c`; details + real test output in
+  `docs/STAGE6_SOUND.md`). `tests/nes_sound.mjs` 12/12 on the built ROM. Pending: user
+  LISTEN pass per the checklist in `docs/STAGE6_SOUND.md` §6 (title tune incl. the dropped
+  4th voice, START->mute, shot zip, boom fade, ch3 buzz, ch4 tone). Known approximations
+  (G4 compromises) listed in §7. [stage6]
