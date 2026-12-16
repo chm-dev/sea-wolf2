@@ -54,8 +54,8 @@ text in `BUGS&FEATS.md` → "USER PLAYTEST 2026-12-16" and `NEXT_SESSION.md`):
   lead verified: per-line fetch refuted). Each report was re-verified by the lead.
 - **Sandbox**: the session is full access now; earlier subdirectory write denials were fixed
   by the ACL diagnostic (backups in `%LOCALAPPDATA%\sea-wolf2-acl-reports\`).
-- **AltirraBridge** PID 21700 may still run (job `pwsh-87116027c1364883`, token
-  `C:\Users\chm2\AppData\Local\Temp\dsh-g8jCHX\altirra-bridge-21700.token`); stop at end.
+- **AltirraBridge**: PID 21700 was stopped at session end (2026-12-16 16:40); start a fresh
+  server next session (managed background job; `info/ALTIRRA_BRIDGE_NOTES.md`).
 - **Mesen gate scripts**: `tests/lead_gate_shot.mjs <rom> <out.png> [settleMs] [port]` (load
   ROM, pause, step, screenshot) then `tests/lead_gate_play.mjs <out.png> [settleMs] [port]`
   (presses START). Own port (9118 etc.), managed background job, stop the PID you started.
