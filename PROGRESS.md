@@ -660,3 +660,10 @@ STAGE3_DISPLAY §8, HANDOFF.
   Atari colours (sub gold/grey, ships brown/gold), but residuals remain (rows 7-11 the small
   target ships drawn at sea colour; rows 20-23 the PMG players missing; HUD text colour $90 vs
   model $00; clouds rows 1-2). Recorded in HANDOFF for the next task.
+
+- Subagent `colours-objects` delivered its report after being stopped. Lead verification: boat
+  rows 20-23 carry per-scanline screen data (codes B5/B6/B7 ripples, B8-BD hull pieces), but a
+  per-line mode-4 fetch was tested and REFUTED (all rows 86.08% vs line0 93.57%; rows 20-23
+  only 93.28%, no gain). Verified: COLPM0-3=$2A gold, HPOSP=$303B-$303E = 40 48 C0 C8, missiles
+  all 0; the gold ship at y181-190 x192-255 is a PMG player (shape $3620); clouds/sun/hills are
+  playfield INIT colours. Sub mechanism (black $00 hull) unresolved. Recorded in HANDOFF.

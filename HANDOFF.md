@@ -62,9 +62,16 @@ with hills, sea bands, boats and a legible SCORE/TIME HUD.**
      target ships are drawn in the DL rows there; the colour assignment or the glyph index
      mapping for those rows is wrong (the register values PF1=0x04/PF0=0x24 give
      #3E3C3F/#653D00, which the capture shows only as the sub grey/brown).
-   - rows 20-23: the boats/sub are missing from the model (all BK, 0x98) — they are PMG
-     players (shapes $341C/$351C/$3620/$3720, HPOSP0-3 from $303B-$303E, COLPM=$2A), plus the
-     OAM path (gd_play_oam has 4 entries).
+   - rows 20-23: the boat rows DO carry mode-4 screen data (codes B5/B6/B7 ripples, B8-BD
+     hull pieces — verified); the decode's line0 fetch misses scanlines 1-7 there. LEAD TEST:
+     per-line fetch for all rows = 86.08% (worse than line0 93.57%), per-line only for rows
+     20-23 = 93.28% (no gain) -> the per-line hypothesis is REFUTED for the current model;
+     the boat rows still mis-colour (model BK/0x98 where the capture is black/gold/grey).
+     Subagent verified: COLPM0-3=$2A (gold), HPOSP $303B-$303E = 40 48 C0 C8, missiles all 0;
+     the gold ship rows 181-190 x 192-255 = PMG player (shape $3620, HPOS $C0/$C8); clouds
+     ($0C)/sun ($2E)/hills ($C4) are playfield INIT colours (already in the scene). The sub's
+     black $00 hull matches no register -> sub mechanism unresolved (needs an Altirra
+     experiment: zero GRACTL / change COLPM, or a true per-scanline trace).
    - rows 24-25: the text colour: model gives $00 (#000000) where the capture is #000E4D =
      $90; the HUD text register value in REG_SCHEDULE (PF1 0x04 at DLI10, 0x00 at DLI12)
      does not produce the measured text colour — re-check how the text colour is set.
