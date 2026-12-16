@@ -328,3 +328,22 @@ ROM rebuilt 65,552 B; RAM free 897 B. Not play-tested.
 - BLOCKER found (verified probes, tests/chrprobe/): GBDK-NES VRAM transfer buffer is $0100-$01FF (gbdk/lib/nes/global.s __vram_transfer_buffer = 0x100), the lower half of the hardware stack -> deep call stacks corrupt queued bytes (C4), a scene burst + per-tile queue mixes corrupt (C5), raw PPUDATA from main context never lands in MesenCE-MCP (D/D1/E), >~1 KB single set_bkg_data bursts corrupt. The streaming uploader was reverted; HUD text rows render dark. Fix direction documented in docs/STAGE5_FIX_NOTES.md: own NMI PPUDATA path + flood-fill upload plan + dirty-tile next-vblank writer (no GBDK queue).
 - Record/splash latch path: no software rule derived from the goldens (latch bit 3 is GTIA pixel overlap; contradictory frames) -> residual documented in BUGS&FEATS + STAGE5_FIX_NOTES; needs an Altirra GTIA-collision capture or a pixel-level model.
 - ROM built, NOT play-tested; checklist docs/STAGE5_FLOW.md §5 + STAGE4_GAMEPLAY §7.
+
+### 2026-12-16 - Stage 5 HUD render fixed: own NMI upload path (st5-nmi)
+- Replaced GBDK's VRAM queue with an own NMI handler (`src/nes/nes_nmi.s`): OAM DMA +
+  HUD ring drain (<=6 tiles/vblank) + scene-plan flood (144 B/vblank) + sys_time++; vector
+  patched by `build.ps1`; never touches `-`.
+- Upload plans (`nes_upload.c`): scene CHR at `` (PPUMASK bit-4 bg base), glyphs
+  ``, sprites ``; palettes + sprite CHR/PAL ride as plan chunks; attribute
+  table captured to `gfx_attr_hw.c`; attract mode queues nothing.
+- Fixed two render bugs found in verification: scene map chunk overwriting mid-upload HUD
+  tiles (`hud_invalidate` on finish) and the queue-based palette/sprite path never being
+  drained (gray screen).
+- Tests on final ROM: nes_flow 18/18 (six HUD checks re-enabled, live-state expectations),
+  nes_display 13/13, nes_smoke 5/5, nes_gameplay 21/21, host parity 340 frames / 0 mismatch.
+- Docs: STAGE5_FIX_NOTES.md implementation record; STAGE5_FLOW.md blocker resolved;
+  BUGS&FEATS HUD entry [~]; HANDOFF rewritten.
+- Screenshot caveat: `mesen_take_screenshot` returns corrupted frames on this host;
+  visual evidence = PPU-state composite (`tools/ppu_composite.mjs` ->
+  `shots/stage5/composite_*.png`, HUD text visible).
+- ROM rebuilt (`roms/seawolf2.nes` 65,552 B, free RAM 755 B). NOT play-tested (user).

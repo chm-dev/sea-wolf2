@@ -1,9 +1,11 @@
 # Stage 5 — complete game flow (PORTING_PLAN §4)
 
 Status: **flow logic ported, host-verified and Mesen-flow-tested; on-screen HUD text rows
-blocked by a GBDK/Mesen VRAM-transfer defect (probes below) and therefore NOT rendered yet.**
+render since 2026-12-16** — the GBDK VRAM queue was replaced by an own NMI upload path
+(implementation record + post-mortem of the two render bugs: `docs/STAGE5_FIX_NOTES.md`).
 Everything state-side (modes, selections, timer, bonus continuation, re-init, attract return,
-message latch) is implemented and covered by `tests/nes_flow.mjs` + host parity.
+message latch) is implemented and covered by `tests/nes_flow.mjs` (18/18 PASS, the six HUD
+nametable SKIPs re-enabled) + host parity.
 
 ## 1. What was added (state side)
 
@@ -79,7 +81,9 @@ Conclusions (*verified*):
 Therefore the stage-5 streaming uploader (`nes_display.c`, reverted) could not be made reliable;
 the workspace keeps the stage-4 single-burst path. Scenes render (see `shots/stage5/g1_title.png`:
 correct bands/boats, palette still off vs `shots/stage5/offline_title.png` reference render);
-the dynamic HUD rows stay dark. Tracked in `BUGS&FEATS.md`.
+the dynamic HUD rows stayed dark at the time. **Resolved 2026-12-16** by the own-NMI upload
+path (`src/nes/nes_nmi.s` + `nes_upload.c` + `nes_hud.c`; record in
+`docs/STAGE5_FIX_NOTES.md`); the probes below are kept for reference.
 
 Candidate fixes for a later stage (none tried): own `crt0`-level transfer in NMI with a scratch
 buffer in `$0200-$07FF` (free RAM exists: 897 B after this build, minus what the buffer needs);
@@ -97,11 +101,17 @@ the blocker); or emulate the transfer with OAMDMA-shaped writes. Each needs its 
 
 ## 5. Known limits / playtest checklist additions
 
-1. No on-screen score/time/ammo digits, rank word, bonus message row (state is correct; display
-   path blocked, §3). Verify via RAM (`$04C0-$04C5`, `$3087`, `$04CE`, `$04C6`) instead.
-2. Title/play scenes show masked HUD rows (uniform dark band top/bottom) until §3 is fixed.
-3. Record/splash path still un-latched: goldens prove the `$3095-$309C` latch is GTIA pixel
+1. ~~No on-screen score/time/ammo digits, rank word, bonus message row~~ **resolved
+   2026-12-16**: the HUD rows render via the NMI upload path (§3 resolved); `nes_flow.mjs`
+   verifies them against live state (18/18). RAM also remains authoritative
+   (`$04C0-$04C5`, `$3087`, `$04CE`, `$04C6`).
+2. ~~Title/play scenes show masked HUD rows (uniform dark band top/bottom)~~ **resolved**:
+   scenes upload with the HUD rows masked out; the HUD writes its own cells on top during
+   play, and attract mode leaves the scene untouched (no blanking of title art).
+3. Scene switch blanks the picture (~0.5 s, `PPUMASK=0`) while the flood runs — accepted
+   trade-off; noticed on scene changes only.
+4. Record/splash path still un-latched: goldens prove the `$3095-$309C` latch is GTIA pixel
    overlap that does not reduce to a row band (8 latch frames without records); no software rule
    was derived — residual documented in `BUGS&FEATS.md` rather than guessed.
-4. Pause-stepped Mesen runs the game loop at ~half rate; pacing checks must use real-time
+5. Pause-stepped Mesen runs the game loop at ~half rate; pacing checks must use real-time
    resume (known artifact, not a game bug).

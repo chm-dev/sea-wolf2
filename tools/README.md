@@ -60,3 +60,10 @@ The game-specific RE/asset/model generators and test harnesses from the sibling 
   The start sequence in `atari_trace.py` and `tests/mcp_client.mjs` is not Seawolf II's.
 * AltirraBridge determinism: use a fresh server per full `atari_states.py` run; compare
   manifests ignoring `meta.generated_utc`.
+
+## ppu_composite.mjs
+Render a frame from live PPU state (nametable+attributes, CHR, palette RAM read through
+Mesen MCP) into a PNG. Use when `mesen_take_screenshot` is unreliable (it returns
+corrupted frames on some hosts): `node tools/ppu_composite.mjs <attract|play> out.png`.
+Background layer only; sprites not composited. Not an emulator screenshot - label it as a
+PPU-state composite in docs.

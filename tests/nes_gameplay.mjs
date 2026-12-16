@@ -45,6 +45,25 @@ await sleep(1200);
 await callTool('mesen_playback', { action: 'pause' });
 await step(4);
 
+/* Stage 5: boot streams the title scene through the NMI uploader across
+ * vblanks (blocking inside platform_boot); scene switches flood-fill too. */
+async function waitBoot(max = 240) {
+    for (let i = 0; i < max; i++) {
+        if ((await rd2(S('game_frames'))) > 0) return;
+        await step(1);
+    }
+}
+async function waitUpload(max = 420) {
+    let seen = false;
+    for (let i = 0; i < max; i++) {
+        const a = (await rd(S('up_active')));
+        if (a) seen = true;
+        else if (seen) return;
+        await step(1);
+    }
+}
+await waitBoot();
+
 /* ---- 1. boot: attract mode, frame loop running ---- */
 const gf0 = await rd2(S('game_frames'));
 await stepBatched(30);
@@ -142,6 +161,7 @@ check('best score copied (X=1 pass)', best[0] === cur[0] && best[1] === cur[1] &
 
 /* ---- 8. screenshots: play + attract ---- */
 await pad('Start'); await step(2); await pad('');
+await waitUpload();
 await stepBatched(10);
 await pad('A'); await stepBatched(20);
 fs.mkdirSync('shots/stage4', { recursive: true });

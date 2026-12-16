@@ -1,27 +1,32 @@
 {
  "rom": "C:\\dev\\AI\\!ATARI_PORTS\\sea-wolf2\\roms\\seawolf2.nes",
- "frames": 30,
+ "frames": 40,
  "game_frames": [
-  0,
-  23
+  1,
+  41
  ],
- "dispTiles": 200,
+ "dispTiles": 0,
  "max_sprite_line": 2,
  "results": [
   {
+   "name": "boot upload completes (frame loop starts)",
+   "ok": true,
+   "detail": "after 42 extra frames"
+  },
+  {
    "name": "frame loop advances (game_frames)",
    "ok": true,
-   "detail": "@0x300: 0 -> 23 over 30"
+   "detail": "@0x300: 1 -> 41 over 40"
   },
   {
    "name": "vblank counter advances (sys_time $22)",
    "ok": true,
-   "detail": "$22: 0 -> 28"
+   "detail": "$22: 40 -> 80"
   },
   {
    "name": "frame pacing ~1:1",
    "ok": true,
-   "detail": "delta 23 vs 30"
+   "detail": "delta 40 vs 40"
   },
   {
    "name": "title nametable == gd_title_map",
@@ -31,12 +36,17 @@
   {
    "name": "title CHR tile count <= 256",
    "ok": true,
-   "detail": "disp_tiles=200"
+   "detail": "disp_tiles=0"
   },
   {
-   "name": "play nametable == gd_play_map",
+   "name": "play scene upload completes",
    "ok": true,
-   "detail": "960 bytes"
+   "detail": "drained in ~25 frames"
+  },
+  {
+   "name": "play nametable == gd_play_map (non-HUD rows)",
+   "ok": true,
+   "detail": "960 bytes scanned"
   },
   {
    "name": "OAM table entries parse",

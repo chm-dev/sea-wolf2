@@ -45,6 +45,16 @@ if (-not $srcs) { throw 'no .c sources under src/' }
 Write-Host ("lcc: {0}" -f $lcc)
 Write-Host ("sources: {0} (+{1} bank1)" -f $srcs.Count, $bankRels.Count)
 
+# ---- Stage 5: own NMI handler (hand-written asm, assembled with sdas6500)
+# Installed at the NMI vector after linking (see below).  -g makes undefined
+# symbols (the C globals it references) external for the linker.
+$nmiSrc = Join-Path $root 'src\nes\nes_nmi.s'
+$nmiRel = Join-Path $root 'build\seawolf2_nmi.rel'
+if (-not (Test-Path $nmiSrc)) { throw "missing $nmiSrc" }
+& (Join-Path $root 'gbdk\bin\sdas6500.exe') -g -o $nmiRel $nmiSrc
+if ($LASTEXITCODE -ne 0) { throw "sdas6500 failed for nes_nmi.s" }
+$bankRels += $nmiRel
+
 & $lcc -mmos6502:nes -Wl-j -Wl-m -o $rom @srcs @bankRels
 if ($LASTEXITCODE -ne 0) { throw "lcc failed with exit code $LASTEXITCODE" }
 if (-not (Test-Path $rom)) { throw 'lcc produced no ROM' }
@@ -52,6 +62,35 @@ if (-not (Test-Path $rom)) { throw 'lcc produced no ROM' }
 # ---- header: vertical mirroring (mapper 30 keeps its number) ----
 & python (Join-Path $root 'tools\patch_nes_header.py') $rom
 if ($LASTEXITCODE -ne 0) { throw "patch_nes_header failed with exit code $LASTEXITCODE" }
+
+# ---- Stage 5: install the own NMI handler at $FFFA ----
+# GBDK's crt0 NMI ($C1F0 in the Stage 4 build) is replaced by
+# nes_nmi_isr (src/nes/nes_nmi.s): OAM DMA on demand, palette upload,
+# HUD dirty-tile drain, scene flood-fill drain, sys_time++.  The old
+# vector values are checked first so a GBDK change or a link overlap
+# into the vector page fails loudly instead of silently.
+$noiEarly = Join-Path $out 'seawolf2.noi'
+$nmiMatch = $null
+if (Test-Path $noiEarly) {
+    $nmiMatch = Select-String -Path $noiEarly -Pattern '(?m)^DEF\s+_nes_nmi_isr\s+0x([0-9A-Fa-f]+)'
+}
+if (-not $nmiMatch) { throw 'symbol _nes_nmi_isr not found in .noi - cannot install NMI vector' }
+$nmiAddr = [Convert]::ToUInt32($nmiMatch.Matches[0].Groups[1].Value, 16)
+if ($nmiAddr -lt 0xC000 -or $nmiAddr -ge 0x10000) {
+    throw "_nes_nmi_isr at 0x{0:X4} outside the fixed bank" -f $nmiAddr
+}
+$bytes = [System.IO.File]::ReadAllBytes($rom)
+$vecOff = $bytes.Length - 6                 # $FFFA: NMI lo/hi
+$oldNmi = [int]$bytes[$vecOff] + ([int]$bytes[$vecOff + 1] * 256)
+$oldRst = [int]$bytes[$bytes.Length - 4] + ([int]$bytes[$bytes.Length - 3] * 256)  # $FFFC
+if ($oldNmi -ne 0xC1F0 -or $oldRst -ne 0xC39A) {
+    throw ('unexpected vectors (NMI ${0:X4}, RESET ${1:X4}); expected GBDK defaults $C1F0/$C39A ' +
+           '- link overlap or GBDK change?') -f $oldNmi, $oldRst
+}
+$bytes[$vecOff]     = [byte]($nmiAddr -band 0xFF)
+$bytes[$vecOff + 1] = [byte](($nmiAddr -shr 8) -band 0xFF)
+[System.IO.File]::WriteAllBytes($rom, $bytes)
+Write-Host ('NMI vector: {0:X4} -> {1:X4} (_nes_nmi_isr)' -f $oldNmi, $nmiAddr)
 
 # ---- ROM size: PRG must fit 64 KiB (file = 16-byte header + PRG).
 # Mapper 30 UNROM-style: fixed 16 KiB bank at $C000 + switchable 16 KiB

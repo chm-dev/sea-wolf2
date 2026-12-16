@@ -54,7 +54,33 @@ await stepFrames(4);
 /* 1. boot / frame loop */
 const gfAddr = S('game_frames');
 const rd16 = async a => (await readBytes(a, 2))[0] | ((await readBytes(a + 1, 1))[0] << 8);
+
+/* Stage 5: the title scene streams in through the NMI uploader across
+ * vblanks (blocking inside platform_boot), so the frame loop only starts
+ * after ~40 frames; wait for it instead of assuming an instant boot. */
+async function waitBoot(max = 240) {
+    for (let i = 0; i < max; i++) {
+        if ((await rd16(gfAddr)) > 0) return i;
+        await stepFrames(1);
+    }
+    return -1;
+}
+/* ...and scene switches (START) flood-fill across vblanks too: up_active
+ * goes 1 while draining, back to 0 when done. */
+async function waitUploadDone(max = 420) {
+    let seen = false;
+    for (let i = 0; i < max; i++) {
+        const a = (await readBytes(S('up_active'), 1))[0];
+        if (a) seen = true;
+        else if (seen) return i;
+        await stepFrames(1);
+    }
+    return -1;
+}
+const bootWait = await waitBoot();
 const gf0 = await rd16(gfAddr);
+check('boot upload completes (frame loop starts)', bootWait >= 0,
+    bootWait >= 0 ? `after ${bootWait} extra frames` : 'game_frames still 0 after 240');
 const st0 = await rd16(0x22);
 await stepFrames(FRAMES);
 const gf1 = await rd16(gfAddr);
@@ -79,12 +105,23 @@ await callTool('mesen_input_override', { action: 'set', port: 0, buttons: 'Start
 await stepFrames(2);
 await callTool('mesen_input_override', { action: 'set', port: 0, buttons: '' });
 await stepFrames(4);
+const upWait = await waitUploadDone();
+check('play scene upload completes', upWait >= 0,
+    upWait >= 0 ? `drained in ~${upWait} frames` : 'up_active never cleared');
 const playMap = cArray('src/nes/gfx_display_play.c', 'gd_play_map');
 const ntPlay = await readBytes(0x0000, playMap.length, 'NesNametableRam');
+/* The HUD owns cells on NT rows 16/21/26/27 and rewrites them after the
+ * scene flood (nes_display.c: finish_scene_upload -> hud_invalidate), so
+ * compare every other row strictly; those four rows are covered by the
+ * dedicated HUD checks in nes_flow.mjs. */
+const HUD_ROWS = new Set([16, 21, 26, 27]);
 bad = -1;
-for (let i = 0; i < playMap.length; i++) if (ntPlay[i] !== playMap[i]) { bad = i; break; }
-check('play nametable == gd_play_map', bad < 0,
-    bad < 0 ? `${playMap.length} bytes` : `mismatch @${bad}: got ${ntPlay[bad]} want ${playMap[bad]}`);
+for (let i = 0; i < playMap.length; i++) {
+    if (HUD_ROWS.has((i / 32) | 0)) continue;
+    if (ntPlay[i] !== playMap[i]) { bad = i; break; }
+}
+check('play nametable == gd_play_map (non-HUD rows)', bad < 0,
+    bad < 0 ? `${playMap.length} bytes scanned` : `mismatch @${bad}: got ${ntPlay[bad]} want ${playMap[bad]}`);
 
 /* 4. OAM table (generated) sanity: entries parse, players sit on the two
  *    boat rows, and the per-scanline sprite count respects the 8/line PMG
@@ -123,6 +160,7 @@ await callTool('mesen_input_override', { action: 'set', port: 0, buttons: 'Start
 await stepFrames(2);
 await callTool('mesen_input_override', { action: 'set', port: 0, buttons: '' });
 await stepFrames(4);
+await waitUploadDone();
 const shotT = path.resolve('shots/stage3/nes_title.png');
 await callTool('mesen_take_screenshot', { outputFile: shotT });
 const pngT = fs.readFileSync(shotT), pngP = fs.readFileSync(shotP);

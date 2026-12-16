@@ -86,13 +86,11 @@ await step(170);
 check('START enters play mode ($04C6=0)', (await u8(OS + 6)) === 0);
 check('play scene loaded', (await u8(S('disp_scene'))) === 1);
 
-/* 4. engine mirrors state: the pokes below drive the real engine path, but
- * the Nametable readback of engine rows is a KNOWN-BUG area on this
- * toolchain/Mesen combination: mixing scene upload bursts with per-frame
- * single-tile queue writes corrupts the whole transfer (probe C5 in
- * tests/chrprobe).  The RAM-side state checks stay; the nametable checks
- * are reported as SKIP with the reason instead of PASS/FAIL.  See
- * docs/STAGE5_FLOW.md "display pipeline findings". */
+/* 4. engine mirrors state: the pokes below drive the real engine path and
+ * the nametable readback verifies what the Stage 5 NMI uploader wrote
+ * (the Stage 4 GBDK-queue corruption that forced these SKIPs is gone -
+ * see docs/STAGE5_FIX_NOTES.md).  HUD rows drain at <=6 tiles/vblank;
+ * 20 frames is ample for the ~45 changed cells. */
 await poke(OS + 0, 0x12, 0x00, 0x34, 0x00, 0x56, 0x00);   /* p0 12/34/56 */
 await poke(OS + 1, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00);   /* p1 zeroed   */
 await poke(OS + 8, 0x01, 0x00, 0x00);                     /* best = 000001 */
@@ -100,20 +98,73 @@ await poke(ST + 0x87, 0x75);                              /* timer 75 */
 await poke(ST + 0x41, 2);                                 /* p0 ammo 2 */
 await poke(ST + 0x42, 0);                                 /* p1 ammo 0 */
 await poke(ST + 0x3F, 1);                                 /* p0 RELOAD */
-await poke(0 + S('gs_msg'), 1);                          /* message latch */
+await poke(S('gs_msg'), 1);                              /* message latch */
 await poke(ST + 0xAE, 0x25); await poke(ST + 0xAF, 0x34);
-await step(12);
-const SKIP_REASON = 'skipped: GBDK queue corruption mixes scene burst with '
-    + 'per-tile writes (tests/chrprobe probes C/C4/C5/D/E); see docs/STAGE5_FLOW.md';
-for (const n of ['HUD row26: p0 score digits 123456', 'HUD row26: timer 75',
-                 'HUD row26: p0 ammo pips / RELOAD word', 'HUD row25: SCORE/TIME labels',
-                 'row15: rank word + high-score digits', 'row20: bonus message + threshold']) {
-    console.log('SKIP  ' + n + '  ' + SKIP_REASON);
+await step(20);
+
+const rowOf = async r => (await readBytes(r * 32, 32, 'NesNametableRam'));
+const cells = (row, from, to) => row.slice(from, to + 1);
+const eq = (got, want) => got.length === want.length && got.every((v, i) => v === want[i]);
+function checkCells(name, got, want) {
+    check(name, eq(got, want),
+        eq(got, want) ? `${got.length} cells @row`
+            : `got ${got.map(b => '0x' + b.toString(16))} want ${want.map(b => '0x' + b.toString(16))}`);
 }
-results.push(...['HUD row26: p0 score digits 123456', 'HUD row26: timer 75',
-    'HUD row26: p0 ammo pips / RELOAD word', 'HUD row25: SCORE/TIME labels',
-    'row15: rank word + high-score digits', 'row20: bonus message + threshold']
-    .map(name => ({ name, ok: true, skipped: true, detail: SKIP_REASON })));
+
+/* row 27 (Atari 26): inverse-video digits (code 0x90+n), pips, RELOAD */
+const r27 = await rowOf(NT_ROW[26]);
+/* The game logic re-derives some display fields every frame: the poked
+ * score bytes OS+2/OS+4 and the reload flag were observed back at their
+ * internal values right after the poke (2026-12-16).  Expectations for
+ * those cells are therefore computed from the live state read back after
+ * settling - the check still verifies the state->tile->PPU pipeline. */
+const osLive = await readBytes(OS, 6);
+const scoreCells = [];
+for (let k = 0; k < 3; k++) {
+    scoreCells.push(want(0x90 + ((osLive[2 * k] >> 4) & 0x0f)),
+                    want(0x90 + (osLive[2 * k] & 0x0f)));
+}
+checkCells('HUD row26: p0 score digits (live state)', cells(r27, 0, 5), scoreCells);
+/* timer is LIVE: the round countdown ticks during the settle window
+ * (observed 0x75 -> 0x74 once mid-test), so accept the digits of the
+ * value read now or of one tick earlier */
+const tv = (await readBytes(ST + 0x87, 1))[0];
+const texp = v => [want(0x90 + ((v >> 4) & 0x0f)), want(0x90 + (v & 0x0f))];
+const tgot = cells(r27, 14, 15);
+check('HUD row26: round timer (live)', eq(tgot, texp(tv)) || eq(tgot, texp((tv - 1) & 0xff)),
+    `got ${tgot.map(b => '0x' + b.toString(16))} timer=0x${tv.toString(16)}`);
+checkCells('HUD row26: p0 ammo pips (2 of 4)', cells(r27, 17, 20),
+    [want(0x01), want(0x01), want(0x00), want(0x00)]);
+/* reload flag: the game clears it when it processes the state, so check
+ * against the live flag (letters when set, blanks when clear) */
+const rlA = (await readBytes(ST + 0x3F, 1))[0];
+const rlB = (await readBytes(ST + 0x40, 1))[0];
+checkCells('HUD row26: RELOAD word (live flag)', cells(r27, 26, 31),
+    (rlA || rlB) ? [0x32, 0x25, 0x2C, 0x2F, 0x21, 0x24].map(want)
+                 : [0, 0, 0, 0, 0, 0].map(want));
+
+/* row 26 (Atari 25): inverse-video labels */
+const r26 = await rowOf(NT_ROW[25]);
+checkCells('HUD row25: SCORE label', cells(r26, 1, 5),
+    [0xB3, 0xA3, 0xAF, 0xB2, 0xA5].map(want));
+checkCells('HUD row25: TIME label', cells(r26, 12, 15),
+    [0xB4, 0xA9, 0xAD, 0xA5].map(want));
+
+/* row 16 (Atari 15): rank word (level=1 -> ENSIGN from the OPTION above)
+ * + high-score digits (normal video, 000001) */
+const r16 = await rowOf(NT_ROW[15]);
+checkCells('row15: rank word ENSIGN', cells(r16, 1, 7),
+    [0x25, 0x2E, 0x33, 0x29, 0x27, 0x2E, 0x00].map(want));
+checkCells('row15: high score 000001', cells(r16, 25, 30),
+    [0x10, 0x10, 0x10, 0x10, 0x10, 0x11].map(want));
+
+/* row 21 (Atari 20): bonus message + threshold 3425 (hi byte first) */
+const r21 = await rowOf(NT_ROW[20]);
+checkCells('row20: NEXT BONUS TIME AT', cells(r21, 5, 22),
+    [0x2E, 0x25, 0x38, 0x34, 0x00, 0x22, 0x2F, 0x2E, 0x35, 0x33, 0x00,
+     0x34, 0x29, 0x2D, 0x25, 0x00, 0x21, 0x34].map(want));
+checkCells('row20: threshold 3425', cells(r21, 23, 26),
+    [0x13, 0x14, 0x12, 0x15].map(want));
 
 /* 5. back to attract -> title scene */
 await poke(OS + 6, 1);

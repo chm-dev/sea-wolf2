@@ -1,12 +1,23 @@
-/* Seawolf II NES port - display engine (Stage 3 engine + Stage 4 object layer).
+/* Seawolf II NES port - display engine (Stage 3 engine + Stage 4 object
+ * layer + Stage 5 NMI upload path).
  *
  * Static scenes (title / play) come from the generated tables
- * (tools/gen_nes_display.py).  The Stage 4 object layer draws the ported
- * game state on top as shadow-OAM sprites: four surface boats, two player
- * boats, eight shot slots and the three target slots (including their
- * explosion states).  Positions are the Atari's own state bytes mapped 1:1
- * into NES x (the Stage 3 sc_x convention, clamped 0..248) with the G1
- * vertical placement (gameplay row r -> y = 8 + r*8).
+ * (tools/gen_nes_display.py).  Stage 5 replaced the Stage 4 GBDK queue
+ * upload (set_bkg_data/set_bkg_tiles - whose $0100 buffer collides with
+ * the hardware stack) with the own-NMI flood-fill uploader
+ * (nes_upload.c/nes_nmi.s): a scene switch blanks the picture, streams
+ * CHR/nametable/attribute chunks across vblanks, then restores it.  The
+ * HUD text rows are dirty-tile queued by nes_hud.c and drained by the
+ * same NMI.  Scene palettes still go through GBDK's shadow ($0320+),
+ * uploaded byte-identically to Stage 4 by the NMI's palette step.
+ *
+ * The Stage 4 object layer draws the ported game state on top as
+ * shadow-OAM sprites: four surface boats, two player boats, eight shot
+ * slots and the three target slots (including their explosion states).
+ * Positions are the Atari's own state bytes mapped 1:1 into NES x (the
+ * Stage 3 sc_x convention, clamped 0..248) with the G1 vertical placement
+ * (gameplay row r -> y = 8 + r*8).  The NMI DMAs shadow_OAM when
+ * oam_dirty is set (it used to DMA every vblank unconditionally).
  *
  * Target screen-x is a port-side proxy: the original moves targets by
  * scrolling the row's display-list window (an open RE item), so the port
@@ -14,21 +25,24 @@
  * aux reload edge, signed by the slot's dir byte).  Documented in
  * docs/STAGE4_GAMEPLAY.md.
  *
- * No raster kernel, no bank switching; one flat 32 KiB PRG, CHR-RAM
- * (G0 option A).  The NMI stays GBDK's OAM-DMA path; nothing here runs in
- * interrupt context.
+ * No raster kernel; one flat 32 KiB PRG, CHR-RAM (G0 option A).  Nothing
+ * in this file runs in interrupt context.
  */
 #include "../platform.h"          /* first: pulls <nes/nes.h> (sdcpp quirk) */
 #include "../config.h"
 #include "../game_logic.h"
 #include "nes_display.h"
+#include "nes_upload.h"
+#include "nes_hud.h"
 #include "gfx_display_title.h"
 #include "gfx_display_play.h"
-#include "gfx_sprites.h"
 
 uint8_t disp_scene = 0;
 uint8_t disp_tiles = 0;
 uint8_t disp_oam_n = 0;
+
+/* scene switch requested while a plan is still draining (2 = none) */
+static uint8_t up_pending = 2;
 
 /* sprite tile indices (tools/gen_nes_sprites.py order) */
 #define SPR_BOAT0   0
@@ -48,18 +62,6 @@ static uint8_t tgt_x[3];
 static uint8_t tgt_occ_prev[3];
 static uint8_t tgt_aux_prev[3];
 
-static void load_scene(const unsigned char *chr, unsigned chr_tiles,
-                       const unsigned char *map, const unsigned char *attr,
-                       const unsigned char *pal) {
-    DISPLAY_OFF;
-    set_bkg_data(0, (uint8_t)chr_tiles, chr);
-    set_bkg_tiles(0, 0, 32, 30, map);
-    set_bkg_attributes_nes16x16(0, 0, 16, 15, attr);
-    set_bkg_palette(0, 4, pal);
-    disp_tiles = (uint8_t)chr_tiles;
-    DISPLAY_ON;
-}
-
 static void oam_set(uint8_t i, uint8_t y, uint8_t tile, uint8_t x) {
     shadow_OAM[i].y = y;
     shadow_OAM[i].tile = tile;
@@ -74,27 +76,48 @@ static void oam_hide(uint8_t i) {
     shadow_OAM[i].x = 0;
 }
 
-static void load_scene_for(uint8_t scene) {
-    /* the generated scene tables live in the switchable bank (build.ps1
-     * compiles gfx_display_* with -Wf-bo1); map it while the upload reads
-     * them, then restore the fixed bank. */
-    SWITCH_ROM(1);
-    if (scene == 0) {
-        load_scene(gd_title_chr, GD_TITLE_CHR_TILES, gd_title_map,
-                   gd_title_attr, gd_title_pal);
-    } else {
-        load_scene(gd_play_chr, GD_PLAY_CHR_TILES, gd_play_map,
-                   gd_play_attr, gd_play_pal);
+/* Start the NMI flood-fill for `scene`: blank the picture, queue the
+ * palette + plan, invalidate the HUD shadow so every owned cell is
+ * re-queued against the new background. */
+static void begin_scene_upload(uint8_t scene) {
+    PPUMASK = 0x00;                      /* blank while flooding */
+    upload_scene(scene);                /* palette shadow + plan + pal_dirty */
+    disp_tiles = (scene == 0) ? GD_TITLE_CHR_TILES : GD_PLAY_CHR_TILES;
+    hud_invalidate();
+}
+
+/* The NMI finished the active plan: picture back on, OAM resynced.
+ * The plan's map chunk covers the HUD rows, so any HUD tile the NMI
+ * queue drained *during* the flood was overwritten by it; re-invalidate
+ * every owned cell so they are re-queued against the finished scene
+ * (observed 2026-12-16: without this, HUD cells written mid-upload
+ * stayed at scene values forever - the shadow said "written"). */
+static void finish_scene_upload(void) {
+    PPUMASK = 0x1E;                     /* bg+spr on, noLC (Stage 3/4 state) */
+    oam_dirty = 1;
+    up_done = 0;
+    if (up_pending != 2 && up_pending != disp_scene) {
+        uint8_t s = up_pending;
+        up_pending = 2;
+        begin_scene_upload(s);
+        return;                          /* its own hud_invalidate covers us */
     }
-    SWITCH_ROM(0);
+    hud_invalidate();
 }
 
 void nes_disp_init(void) {
-    static const uint8_t spal[4] = { 0x0F, 0x30, 0x17, 0x12 };
-    set_sprite_palette(0, 1, spal);
-    set_sprite_data(0, GFX_SPR_TILES, gfx_spr_chr);
-    SHOW_SPRITES;
-    load_scene_for(0);
+    /* Title scene, glyph CHR and the sprite patterns/palette all ride the
+     * NMI uploader's boot plan; GBDK's set_sprite_* would funnel through
+     * its VRAM transfer queue, which this NMI never drains (gray-screen
+     * bug, 2026-12-16).  PPUMASK is still 0 here (crt0 reset state /
+     * DISPLAY_OFF), so nothing partial is visible. */
+    upload_boot();
+    while (!up_done) {
+        vsync();
+    }
+    up_done = 0;
+    PPUMASK = 0x1E;
+    hud_init();
 }
 
 /* ---- target x bookkeeping (display-side only) ---- */
@@ -168,10 +191,30 @@ static void build_oam(void) {
 
 void game_render(void) {
     uint8_t scene = (sw_os[OS_MODE] == 0) ? 1 : 0;
+
     if (scene != disp_scene) {
         disp_scene = scene;
-        load_scene_for(scene);
+        if (up_active) {
+            up_pending = scene;         /* handled when the plan finishes */
+        } else {
+            begin_scene_upload(scene);
+        }
     }
+
+    if (up_active) {
+        /* NMI store order is done-then-active, so either value seen here
+         * is consistent; a completion missed in this branch is caught by
+         * the up_done check below on a later frame. */
+        if (up_done) {
+            finish_scene_upload();
+        }
+        hud_update();
+        return;
+    }
+    if (up_done) {
+        finish_scene_upload();
+    }
+
     if (scene == 1) {
         targets_track();
         build_oam();
@@ -181,5 +224,6 @@ void game_render(void) {
         for (i = 0; i < 17; i++) oam_hide(i);
         disp_oam_n = 0;
     }
-    /* GBDK's NMI DMAs shadow_OAM into hardware OAM each vblank */
+    oam_dirty = 1;                      /* NMI DMAs shadow_OAM next vblank */
+    hud_update();
 }

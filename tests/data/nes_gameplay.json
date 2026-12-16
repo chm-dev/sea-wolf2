@@ -5,7 +5,7 @@
   {
    "name": "frame loop advances",
    "ok": true,
-   "detail": "0 -> 23"
+   "detail": "1 -> 31"
   },
   {
    "name": "boot = attract mode ($04C6=1)",
@@ -40,7 +40,7 @@
   {
    "name": "RIGHT moves px0 ~1/frame",
    "ok": true,
-   "detail": "px0=$88"
+   "detail": "px0=$87"
   },
   {
    "name": "right clamp $C8",
@@ -74,12 +74,12 @@
   {
    "name": "hits score BCD bytes ($04C0-$04C5 nonzero)",
    "ok": true,
-   "detail": "000016000000"
+   "detail": "000013000000"
   },
   {
    "name": "timer divider advances ($3088)",
    "ok": true,
-   "detail": "$2a -> $34"
+   "detail": "$2d -> $37"
   },
   {
    "name": "expiry: $3087 reaches $00",
@@ -98,7 +98,7 @@
   {
    "name": "best score copied (X=1 pass)",
    "ok": true,
-   "detail": "best=0,16,0 p0=0,16,0"
+   "detail": "best=0,13,0 p0=0,13,0"
   }
  ]
 }

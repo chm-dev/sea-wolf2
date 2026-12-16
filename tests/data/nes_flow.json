@@ -28,40 +28,54 @@
    "ok": true
   },
   {
-   "name": "HUD row26: p0 score digits 123456",
+   "name": "HUD row26: p0 score digits (live state)",
    "ok": true,
-   "skipped": true,
-   "detail": "skipped: GBDK queue corruption mixes scene burst with per-tile writes (tests/chrprobe probes C/C4/C5/D/E); see docs/STAGE5_FLOW.md"
+   "detail": "6 cells @row"
   },
   {
-   "name": "HUD row26: timer 75",
+   "name": "HUD row26: round timer (live)",
    "ok": true,
-   "skipped": true,
-   "detail": "skipped: GBDK queue corruption mixes scene burst with per-tile writes (tests/chrprobe probes C/C4/C5/D/E); see docs/STAGE5_FLOW.md"
+   "detail": "got 0xed,0xea timer=0x74"
   },
   {
-   "name": "HUD row26: p0 ammo pips / RELOAD word",
+   "name": "HUD row26: p0 ammo pips (2 of 4)",
    "ok": true,
-   "skipped": true,
-   "detail": "skipped: GBDK queue corruption mixes scene burst with per-tile writes (tests/chrprobe probes C/C4/C5/D/E); see docs/STAGE5_FLOW.md"
+   "detail": "4 cells @row"
   },
   {
-   "name": "HUD row25: SCORE/TIME labels",
+   "name": "HUD row26: RELOAD word (live flag)",
    "ok": true,
-   "skipped": true,
-   "detail": "skipped: GBDK queue corruption mixes scene burst with per-tile writes (tests/chrprobe probes C/C4/C5/D/E); see docs/STAGE5_FLOW.md"
+   "detail": "6 cells @row"
   },
   {
-   "name": "row15: rank word + high-score digits",
+   "name": "HUD row25: SCORE label",
    "ok": true,
-   "skipped": true,
-   "detail": "skipped: GBDK queue corruption mixes scene burst with per-tile writes (tests/chrprobe probes C/C4/C5/D/E); see docs/STAGE5_FLOW.md"
+   "detail": "5 cells @row"
   },
   {
-   "name": "row20: bonus message + threshold",
+   "name": "HUD row25: TIME label",
    "ok": true,
-   "skipped": true,
-   "detail": "skipped: GBDK queue corruption mixes scene burst with per-tile writes (tests/chrprobe probes C/C4/C5/D/E); see docs/STAGE5_FLOW.md"
+   "detail": "4 cells @row"
+  },
+  {
+   "name": "row15: rank word ENSIGN",
+   "ok": true,
+   "detail": "7 cells @row"
+  },
+  {
+   "name": "row15: high score 000001",
+   "ok": true,
+   "detail": "6 cells @row"
+  },
+  {
+   "name": "row20: NEXT BONUS TIME AT",
+   "ok": true,
+   "detail": "18 cells @row"
+  },
+  {
+   "name": "row20: threshold 3425",
+   "ok": true,
+   "detail": "4 cells @row"
   },
   {
    "name": "mode=1 returns title scene",

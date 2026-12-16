@@ -43,7 +43,7 @@ function cArray(name) {
     const src = fs.readFileSync(GFX, 'utf8');
     const m = src.match(new RegExp(`const (?:unsigned )?char ${name}\\[[^\\]]*\\] = \\{([\\s\\S]*?)\\};`));
     if (!m) throw new Error(`${name} not found in ${GFX}`);
-    return m[1].match(/0x[0-9A-Fa-f]{2}/g).map(h => parseInt(h, 16));
+    return m[1].match(/-?\d+/g).map(Number);
 }
 
 const results = [];
@@ -57,6 +57,18 @@ console.log('load:', (await callTool('mesen_load_rom', { filepath: ROM })).trim(
 await sleep(1200);
 await callTool('mesen_playback', { action: 'pause' });
 await stepFrames(4);
+
+/* Stage 5: the title scene streams in through the NMI uploader across
+ * vblanks (blocking inside platform_boot); wait for the frame loop to
+ * start before measuring. */
+{
+    const gfAddr0 = S('game_frames');
+    for (let i = 0; i < 240; i++) {
+        const b = await readBytes(gfAddr0, 2);
+        if ((b[0] | (b[1] << 8)) > 0) break;
+        await stepFrames(1);
+    }
+}
 
 /* 1. frame loop */
 const gfAddr = S('game_frames');
