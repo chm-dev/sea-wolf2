@@ -347,3 +347,10 @@ ROM rebuilt 65,552 B; RAM free 897 B. Not play-tested.
   visual evidence = PPU-state composite (`tools/ppu_composite.mjs` ->
   `shots/stage5/composite_*.png`, HUD text visible).
 - ROM rebuilt (`roms/seawolf2.nes` 65,552 B, free RAM 755 B). NOT play-tested (user).
+
+### 2026-12-16 - Stage 5 fix: own NMI PPUDATA uploader (HUD text rows now render)
+
+- Root cause: GBDK-NES VRAM transfer buffer $0100-$01FF = lower stack (gbdk/lib/nes/global.s). Fix: own NMI handler src/nes/nes_nmi.s (_nes_nmi_isr; OAM DMA -> HUD ring drain <=6 tiles -> scene plan drain <=144 B -> sys_time++), NMI vector patched $FFFA after validating the GBDK layout (C1F0 -> E4CA); upload plans src/nes/nes_upload.c (up_chunk_t {ppu,src,len,bank}, flood-fill across vblanks; boot plan 4,992 B ~35 vblanks, play scene 4,384 B ~29-30); HUD dirty ring src/nes/nes_hud.c (16 slots); scene CHR -> $1000, glyphs -> $1C80, sprite CHR -> $0000, palettes via plan chunks; GBDK queue-based calls removed.
+- Two more bugs fixed: scene map chunk overwrote HUD tiles drained mid-upload (hud_invalidate on finish_scene_upload); gray screen because set_bkg_palette/set_sprite_* also funnel through the $0100 queue and PPUMASK bit4 moved the BG pattern base to $1000.
+- Lead re-verified on a fresh Mesen: nes_flow 18/18 (6 HUD nametable checks re-enabled), nes_gameplay 21/21, nes_display 13/13, nes_smoke 5/5, host parity 340 frames 0 mismatches; build OK, ROM 65,552 B, free RAM 755 B, NMI vector logged. Composite screenshot (tools/ppu_composite.mjs) shots/stage5/composite_play_hud.png viewed: rank word, high score, SCORE/TIME labels + digits visible.
+- Mesen screenshot capture is broken on this host (uniform/aliased frames) - PPU-state composite is the visual evidence; no automated pixel assertions. ~0.5 s picture blank during a scene-switch flood (accepted). ROM built, NOT play-tested.
