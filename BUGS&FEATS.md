@@ -4,6 +4,23 @@ Status: `[ ]` open · `[~]` fixed, waiting for the user's playtest · `[x]` conf
 
 # BUGS
 
+- [~] **G0-1 (2026-12-16, remediation) Flat blue screen / screen offset follows PPU writes.**
+  Real Mesen frame was a uniform blue field. Root cause: the hand-written NMI
+  (`src/nes/nes_nmi.s`) wrote `$2006` for the HUD ring and upload chunks and never restored
+  the PPU scroll/address latch. Fix: write `$2006,0 $2006,0 $2005,0 $2005,0` at the end of
+  every NMI. Verified in the real frame: title renders (`shots/remediation/fixed_title.png`),
+  scroll `(0,0)`. User playtest pending. [remediation]
+- [~] **G0-2 (2026-12-16, remediation) Play scene was the title picture.** Generated from
+  `play_idle f0`; frame 0 still has the title display-list page. Regenerated from `play_idle
+  f1`. Real play frame now has the play layout (`shots/remediation/v3_02_after_start.png`);
+  still sparse (display decode gap below). [remediation]
+- [ ] **Display decode incomplete (confirmed 2026-12-16).** The decode of the play frame
+  misses boats/submarine/sun/clouds and flattens the hills; `compare_display.py` reports
+  84-87% while the art is absent (`shots/remediation/cmp_play_f0.png`, `cmp_play_f1.png`).
+  Title decode is partial too. Needs a from-scratch decode against the real Altirra captures
+  before any display gate can pass. [remediation]
+- [ ] **HUD text garbled at play** in the real frame after the play-scene regeneration (left
+  column glyphs). Check HUD glyph base/CHR layout (`nes_hud.c`, `gd_play_chr`). [remediation]
 - [~] NES picture rendered as monochrome stripes/garbage on exact emulators (user report
   2026-12-16: Mesen + FCEUX both showed horizontal stripes; every harness gate so far read PPU
   *RAM* or model composites, and this host's MCP screenshot path is untrustworthy, so nothing

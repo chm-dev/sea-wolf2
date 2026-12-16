@@ -60,7 +60,7 @@ Port of the Atari 8-bit **Seawolf II** (`xex/Seawolf II.xex`, 14,477 bytes) to N
 ## Orchestration (user rule, 2026-12-15)
 
 - **The lead agent (DeepSeek Flash) is the orchestrator; most of the work is done by subagents.** The lead prepares task briefs, splits the work into small self-contained tasks so outcomes can be verified often, delegates them, and verifies each outcome itself before moving on. It should not do the bulk of the implementation; it may make small targeted corrections, integration edits and the status files.
-- **Subagents run the local Qwen4 model** (`seppia` / `qwen4-35b-a3b`) with **reasoning effort `xhigh`** — always pass `reasoning_effort: "xhigh"` when spawning.
+- **Subagents run the local Qwen4 model** (`qwen4-fast` / `Qwen4-35B-A3B`) with **reasoning effort `xhigh`** — always pass `reasoning_effort: "xhigh"` when spawning.
 - **One subagent at a time.** Never run two concurrently: there is one shared, VRAM-constrained local model server. Wait for the current subagent to finish (or stop it) before spawning the next.
 - **Task briefs must include:** read `AGENTS.md` and `HANDOFF.md` first; the exact scope and non-goals; the deliverable file paths; how the result will be verified (real tool output, tests, addresses/traces — not assertions); "do not guess, mark each claim *verified* or *hypothesis*"; do not edit `HANDOFF.md`, `PROGRESS.md`, `AGENTS.md` or `PORTING_PLAN.md` unless the task says so; no git commits/add; stop any emulator/server they started and remove their temp files.
 - **Verify, do not trust the report.** Re-run the scripts/tests, spot-check key claims against the binary or a live trace, and check the files parse (JSON/documents) before accepting a task. A subagent's summary is a claim, not evidence.

@@ -554,3 +554,33 @@ STAGE3_DISPLAY §8, HANDOFF.
 - User also does not accept the "Atari ground truth is fine" claim - the next session must re-verify the Atari side first (re-run the state captures + validators; re-derive the display decode against real Altirra screenshots; the known unexplained items: boats/sub/clouds not covered by the decode, $04/$24/$2A provisional colours).
 - HANDOFF.md rewritten as the remediation plan: verification policy (orchestrator-only verification, user-visible gates, no self-validating tests, negative controls, no "tool is broken" without proof, percentages banned as sole evidence), the Atari re-verify pass, the NES stage rebuild with gates, the subagent pattern, known traps (display decode, screen position vs input, title never disappearing, gameplay, sound).
 - Status: stopped; current ROM is not a deliverable. Commits up to the stop notice; docs up to date.
+
+### 2026-12-16 - Remediation G0: real-frame verification; scroll-restore fix; play scene regenerated
+
+- Re-opened the ROM in Mesen with real screenshots (paused + frame-stepped). The stopped ROM's
+  real frame is a uniform blue field (`shots/remediation/boot_title.png`, hash identical to
+  `shots/stage7/live_title.png`): the "screenshot path is broken" claim was false; the tool
+  returns the true frame (verified: the known-good `build/feasibility/seawolf_spike.nes`
+  screenshots its picture correctly in the same session).
+- G0-1 root cause: the hand-written NMI (`src/nes/nes_nmi.s`) writes PPUADDR (`$2006`) for the
+  HUD ring and upload chunks and never restores the PPU scroll/address latch before RTI. PPU
+  memory was correct (live NT == gd_title_map, CHR $1000 == gd_title_chr, palette ==
+  gd_title_pal - verified by dump + offline render `tools/lead_offline_render.py`), but the
+  frame rendered from the wrong address -> backdrop colour only. Static proof:
+  `mesen_get_tilemap_info` reported scroll `(256,435)`; after a Lua `$2005/$2006` reset the
+  title rendered (`shots/remediation/scroll_reset.png`). Fix: end-of-vblank `$2006,0 $2006,0
+  $2005,0 $2005,0` in `nes_nmi.s`. Rebuilt; real title frame renders
+  (`shots/remediation/fixed_title.png`), scroll `(0,0)`.
+- G0-2: the generated play scene (`play_idle f0`) was the title picture - trace frame 0 still
+  has the title DL page (rows 13-20 mode2; live DL flips at frame 1). Regenerated with
+  `python tools/gen_nes_display.py play_idle 1 --name play --mask-engine-rows` (95 tiles,
+  gt_base 47); real play frame now has the play layout (`shots/remediation/v3_02_after_start.png`).
+- Still broken: the Atari display decode misses boats/submarine/sun/clouds and the hills are
+  flat (`shots/remediation/cmp_play_f1.png`: decode left, Atari capture right, 87.07% while
+  the art is absent); HUD text at play is garbled; sound and input unverified; Atari state
+  captures/validators not yet re-run.
+- New lead tools: `tests/lead_shot.mjs`, `tests/lead_lua.mjs`, `tests/lead_ppu_probe.mjs`,
+  `tests/lead_ppu_snapshot.mjs`, `tests/lead_sample.mjs`, `tests/lead_post_reset_probe.mjs`,
+  `tests/lead_input_probe.mjs`, `tools/lead_offline_render.py`. Policy written:
+  `docs/VERIFICATION_POLICY.md`.
+- Status: NOT a deliverable; next = finish the display decode against the real Atari captures.

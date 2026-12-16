@@ -64,6 +64,22 @@ _nes_nmi_isr:
 L_no_oam:
         ;---- 2. HUD ring + scene plan drain ----
         jsr     L_step
+        ;---- 2b. restore the PPU scroll/address latch ----
+        ; The drain above writes PPUADDR ($2006) for every HUD tile and
+        ; every plan chunk, which leaves the PPU's t/v address latch
+        ; pointing at the last VRAM address (palette $3F00 etc.).  The
+        ; PPU copies t into v at the pre-render line, so without this
+        ; the next frame renders from a garbage address: the whole
+        ; picture collapses to the backdrop colour and any later PPU
+        ; write (input-driven HUD updates, uploads) visibly shifts the
+        ; screen.  Standard end-of-vblank sequence: $2006 x2 selects
+        ; nametable 0 / address 0 (sets t), then $2005 x2 = 0 sets
+        ; coarse X and coarse Y/fine Y scroll to 0.
+        lda     #0x00
+        sta     0x2006
+        sta     0x2006
+        sta     0x2005
+        sta     0x2005
         ;---- 5. sys_time++ ----
         inc     0x0022
         bne     L_time
