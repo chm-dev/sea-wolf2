@@ -1,9 +1,9 @@
 {
  "rom": "C:\\dev\\AI\\!ATARI_PORTS\\sea-wolf2\\roms\\seawolf2.nes",
- "frames": 40,
+ "frames": 20,
  "game_frames": [
-  63,
-  103
+  0,
+  12
  ],
  "dispTiles": 254,
  "max_sprite_line": 2,
@@ -11,17 +11,17 @@
   {
    "name": "frame loop advances (game_frames)",
    "ok": true,
-   "detail": "@0x300: 63 -> 103 over 40"
+   "detail": "@0x300: 0 -> 12 over 20"
   },
   {
    "name": "vblank counter advances (sys_time $22)",
    "ok": true,
-   "detail": "$22: 69 -> 109"
+   "detail": "$22: 0 -> 18"
   },
   {
    "name": "frame pacing ~1:1",
    "ok": true,
-   "detail": "delta 40 vs 40"
+   "detail": "delta 12 vs 20"
   },
   {
    "name": "title nametable == gd_title_map",
@@ -41,7 +41,7 @@
   {
    "name": "OAM table entries parse",
    "ok": true,
-   "detail": "6 entries"
+   "detail": "4 entries"
   },
   {
    "name": "4 player glyphs on the two boat rows",

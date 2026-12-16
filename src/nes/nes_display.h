@@ -1,20 +1,19 @@
-/* Seawolf II NES port - Stage 3 display engine API (NES-only).
+/* Seawolf II NES port - Stage 3/4 display engine API (NES-only).
  *
- * Uploader/streamer for the generated scene data (gfx_display_*.c) plus the
- * G0-option-A moving-row mechanism and the shadow-OAM PMG set.  The test
- * harness drives it by writing disp_scene / disp_scroll in RAM.
+ * Scene uploader (generated gfx_display_* tables) + the Stage 4 object layer:
+ * shadow-OAM sprites and per-slot target x bookkeeping driven by the ported
+ * Atari-layout state (sw_st/sw_os).  game_render() (declared in game_logic.h)
+ * is the per-frame hook; nes_disp_init() is the boot-time upload.
  */
 #ifndef NES_DISPLAY_H
 #define NES_DISPLAY_H
 
 #include <stdint.h>
 
-extern uint8_t disp_scene;    /* 0 = title, 1 = play (test-writable) */
-extern uint8_t disp_scroll;   /* fine HSCROL 0..3 for the demo row */
-extern uint8_t disp_tiles;    /* tiles uploaded last (budget check) */
-extern uint8_t disp_oam_n;    /* OAM entries written last */
+extern uint8_t disp_scene;    /* 0 = title/attract, 1 = play (mode-driven)  */
+extern uint8_t disp_tiles;    /* tiles uploaded last (budget check)         */
+extern uint8_t disp_oam_n;    /* OAM entries written last                   */
 
 void nes_disp_init(void);
-void nes_disp_frame(void);
 
 #endif /* NES_DISPLAY_H */

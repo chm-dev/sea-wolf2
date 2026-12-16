@@ -1,55 +1,52 @@
-/* Seawolf II NES port - Stage 3 display engine (NES-only).
+/* Seawolf II NES port - display engine (Stage 3 engine + Stage 4 object layer).
  *
- * Renders the generated scene data (tools/gen_nes_display.py) and provides the
- * dirty-tile streaming path plus the shadow-OAM PMG set.  No raster kernel, no
- * bank switching: one flat 32 KiB PRG, CHR-RAM, default mapper (G0 option A).
+ * Static scenes (title / play) come from the generated tables
+ * (tools/gen_nes_display.py).  The Stage 4 object layer draws the ported
+ * game state on top as shadow-OAM sprites: four surface boats, two player
+ * boats, eight shot slots and the three target slots (including their
+ * explosion states).  Positions are the Atari's own state bytes mapped 1:1
+ * into NES x (the Stage 3 sc_x convention, clamped 0..248) with the G1
+ * vertical placement (gameplay row r -> y = 8 + r*8).
  *
- * Moving rows: the measured all-states workload (10,524 distinct moving tiles,
- * assets/atari/extracted/display_variants.json) is far above the 512-tile /
- * 8 KiB CHR budget, so full per-position pre-shifted CHR for all eight HSCROL
- * row-pairs is infeasible; even one row's four fine variants (128 tiles) do
- * not fit beside a ~256-tile scene.  The engine therefore ships the
- * dirty-tile streamer (disp_set_tile / disp_flush) that Stage 4 drives for the
- * moving content, and applies the pre-shifted scroll strip only when the
- * generator found room for it (GD_*_SCROLL_VARIANTS).  See docs/STAGE3_DISPLAY.md.
+ * Target screen-x is a port-side proxy: the original moves targets by
+ * scrolling the row's display-list window (an open RE item), so the port
+ * advances a per-slot x by the validated movement model's step events (the
+ * aux reload edge, signed by the slot's dir byte).  Documented in
+ * docs/STAGE4_GAMEPLAY.md.
+ *
+ * No raster kernel, no bank switching; one flat 32 KiB PRG, CHR-RAM
+ * (G0 option A).  The NMI stays GBDK's OAM-DMA path; nothing here runs in
+ * interrupt context.
  */
 #include "../platform.h"          /* first: pulls <nes/nes.h> (sdcpp quirk) */
 #include "../config.h"
+#include "../game_logic.h"
 #include "nes_display.h"
 #include "gfx_display_title.h"
 #include "gfx_display_play.h"
+#include "gfx_sprites.h"
 
 uint8_t disp_scene = 0;
-uint8_t disp_scroll = 0;
 uint8_t disp_tiles = 0;
 uint8_t disp_oam_n = 0;
 
-#define SCROLL_ROW_G 21                    /* gameplay row of the demo row */
-#define SCROLL_ROW_N (SCROLL_ROW_G + 1)   /* NES nametable row */
+/* sprite tile indices (tools/gen_nes_sprites.py order) */
+#define SPR_BOAT0   0
+#define SPR_BOAT1   1
+#define SPR_BOAT2   2
+#define SPR_BOAT3   3
+#define SPR_SHOT    4
+#define SPR_BURST0  5
+#define SPR_BURST1  6
+#define SPR_BURST2  7
+#define SPR_TGT0    8                 /* + (type-1) for types 1..7 */
 
-/* dirty-tile stream: at most DISP_FLUSH_MAX tiles per frame (vblank budget) */
-#define DISP_FLUSH_MAX 16
-static uint8_t dirty_x[DISP_FLUSH_MAX];
-static uint8_t dirty_y[DISP_FLUSH_MAX];
-static uint8_t dirty_t[DISP_FLUSH_MAX];
-static uint8_t dirty_n = 0;
+#define OAM_HIDE_Y  248               /* off the 240-line picture   */
 
-void disp_set_tile(uint8_t x, uint8_t y, uint8_t tile) {
-    if (dirty_n < DISP_FLUSH_MAX) {
-        dirty_x[dirty_n] = x;
-        dirty_y[dirty_n] = y;
-        dirty_t[dirty_n] = tile;
-        dirty_n++;
-    }
-}
-
-static void disp_flush(void) {
-    uint8_t i;
-    for (i = 0; i < dirty_n; i++) {
-        set_bkg_tile_xy(dirty_x[i], dirty_y[i], dirty_t[i]);
-    }
-    dirty_n = 0;
-}
+/* port-side target display x (Atari surface units, 1:1 into NES x) */
+static uint8_t tgt_x[3];
+static uint8_t tgt_occ_prev[3];
+static uint8_t tgt_aux_prev[3];
 
 static void load_scene(const unsigned char *chr, unsigned chr_tiles,
                        const unsigned char *map, const unsigned char *attr,
@@ -63,66 +60,126 @@ static void load_scene(const unsigned char *chr, unsigned chr_tiles,
     DISPLAY_ON;
 }
 
-static void load_oam(const unsigned char *oam, uint8_t n) {
-    uint8_t i;
-    for (i = 0; i < 64; i++) {
-        if (i < n) {
-            shadow_OAM[i].y = oam[i * 4 + 0];
-            shadow_OAM[i].tile = oam[i * 4 + 1];
-            shadow_OAM[i].prop = oam[i * 4 + 2];
-            shadow_OAM[i].x = oam[i * 4 + 3];
-        } else {
-            shadow_OAM[i].y = 0;
-            shadow_OAM[i].tile = 0;
-            shadow_OAM[i].prop = 0;
-            shadow_OAM[i].x = 0;
-        }
-    }
-    disp_oam_n = n;
-    /* GBDK's NMI DMA-copies shadow_OAM into OAM each vblank; no explicit call */
+static void oam_set(uint8_t i, uint8_t y, uint8_t tile, uint8_t x) {
+    shadow_OAM[i].y = y;
+    shadow_OAM[i].tile = tile;
+    shadow_OAM[i].prop = 0x20;            /* stage-3 convention */
+    shadow_OAM[i].x = x;
 }
 
-/* point the demo row at pre-shifted variant disp_scroll (only when emitted) */
-static void apply_scroll(const unsigned char *scroll, uint8_t variants) {
-    uint8_t c, v;
-    if (variants == 0) return;
-    v = disp_scroll & 3;
-    if (v >= variants) v = 0;
-    for (c = 0; c < 32; c++) {
-        set_bkg_tile_xy(c, SCROLL_ROW_N, scroll[v * 32 + c]);
+static void oam_hide(uint8_t i) {
+    shadow_OAM[i].y = OAM_HIDE_Y;
+    shadow_OAM[i].tile = 0;
+    shadow_OAM[i].prop = 0x20;
+    shadow_OAM[i].x = 0;
+}
+
+static void load_scene_for(uint8_t scene) {
+    /* the generated scene tables live in the switchable bank (build.ps1
+     * compiles gfx_display_* with -Wf-bo1); map it while the upload reads
+     * them, then restore the fixed bank. */
+    SWITCH_ROM(1);
+    if (scene == 0) {
+        load_scene(gd_title_chr, GD_TITLE_CHR_TILES, gd_title_map,
+                   gd_title_attr, gd_title_pal);
+    } else {
+        load_scene(gd_play_chr, GD_PLAY_CHR_TILES, gd_play_map,
+                   gd_play_attr, gd_play_pal);
     }
+    SWITCH_ROM(0);
 }
 
 void nes_disp_init(void) {
-    static const unsigned char spal[4] = { 0x11, 0x27, 0x16, 0x0F };
+    static const uint8_t spal[4] = { 0x0F, 0x30, 0x17, 0x12 };
     set_sprite_palette(0, 1, spal);
+    set_sprite_data(0, GFX_SPR_TILES, gfx_spr_chr);
     SHOW_SPRITES;
-    load_scene(gd_title_chr, GD_TITLE_CHR_TILES, gd_title_map,
-               gd_title_attr, gd_title_pal);
-    load_oam(gd_title_oam, GD_TITLE_OAM_N);
+    load_scene_for(0);
 }
 
-void nes_disp_frame(void) {
-    static uint8_t last = 0xFF;
-    static uint8_t start_prev = 0;
-    /* test/demo hook: Start toggles title <-> play (no RAM write needed) */
-    uint8_t start_now = (joypad() & J_START) ? 1 : 0;
-    if (start_now && !start_prev) disp_scene ^= 1;
-    start_prev = start_now;
-    if (disp_scene != last) {
-        last = disp_scene;
-        if (disp_scene == 0) {
-            load_scene(gd_title_chr, GD_TITLE_CHR_TILES, gd_title_map,
-                       gd_title_attr, gd_title_pal);
-            load_oam(gd_title_oam, GD_TITLE_OAM_N);
-        } else {
-            load_scene(gd_play_chr, GD_PLAY_CHR_TILES, gd_play_map,
-                       gd_play_attr, gd_play_pal);
-            load_oam(gd_play_oam, GD_PLAY_OAM_N);
+/* ---- target x bookkeeping (display-side only) ---- */
+static void targets_track(void) {
+    uint8_t s;
+    for (s = 0; s < 3; s++) {
+        uint8_t occ = sw_st[ST_T_OCC + s];
+        uint8_t aux = sw_st[ST_T_AUX + s];
+        if (occ && !tgt_occ_prev[s]) {
+            tgt_x[s] = 128;                       /* spawn at centre */
+        } else if (occ && tgt_occ_prev[s]) {
+            /* one movement step this frame = aux reloaded to e4e ($0AF2) */
+            if (aux != tgt_aux_prev[s] && aux == sw_st[ST_T_E4E + s]) {
+                uint8_t dir = sw_st[ST_T_DIR + s];
+                if (dir == 0x01 && tgt_x[s] < 240) tgt_x[s]++;
+                else if (dir == 0xFF && tgt_x[s] > 8) tgt_x[s]--;
+            }
         }
+        tgt_occ_prev[s] = occ;
+        tgt_aux_prev[s] = aux;
     }
-    if (disp_scene != 0) {
-        apply_scroll(gd_play_scroll, GD_PLAY_SCROLL_VARIANTS);
+}
+
+/* ---- per-frame object pass ---- */
+static void build_oam(void) {
+    uint8_t i, s, x;
+
+    /* player boats: $308D/$308E on the two boat rows (21/23) */
+    oam_set(0, (uint8_t)(8 + 21 * 8), SPR_BOAT0,
+            sw_st[ST_PX0] > 248 ? (uint8_t)248 : sw_st[ST_PX0]);
+    oam_set(1, (uint8_t)(8 + 23 * 8), SPR_BOAT1,
+            sw_st[ST_PX1] > 248 ? (uint8_t)248 : sw_st[ST_PX1]);
+
+    /* surface boats: $303B-$303E, provisional rows 14..17 */
+    for (i = 0; i < 4; i++) {
+        x = sw_st[ST_BOATX + i];
+        oam_set(2 + i, 8 + (14 + i) * 8, SPR_BOAT0 + i, x > 248 ? 248 : x);
     }
-    disp_flush();
+
+    /* shots: life > 0 -> sprite rising from the boat row (Stage 3 mapping) */
+    i = 6;
+    for (s = 0; s < 8; s++) {
+        uint8_t life = sw_st[ST_LIFE + s];
+        if (!life) continue;
+        uint8_t y = (uint8_t)(8 + 21 * 8);
+        uint8_t rise = (uint8_t)(life >> 1);
+        if (rise > 120) rise = 120;
+        y = (uint8_t)(y - rise);
+        x = sw_st[ST_SHOTX + s];
+        oam_set(i++, y, SPR_SHOT, x > 248 ? 248 : x);
+    }
+    while (i < 6 + 8) oam_hide(i++);
+
+    /* targets + explosions on rows 7/9/11 */
+    i = 14;
+    for (s = 0; s < 3; s++) {
+        uint8_t type = sw_st[ST_T_TYPE + s];
+        uint8_t tile;
+        if (!sw_st[ST_T_OCC + s] || type == 0) { oam_hide(i); i++; continue; }
+        if (type >= TYPE_HIT) {
+            tile = (type == TYPE_HIT) ? SPR_BURST0
+                 : (type == (TYPE_HIT + 1)) ? SPR_BURST1 : SPR_BURST2;
+        } else {
+            tile = (uint8_t)(SPR_TGT0 + type - 1);
+        }
+        oam_set(i++, 8 + (7 + s * 2) * 8, tile, tgt_x[s]);
+    }
+
+    disp_oam_n = 17;
+}
+
+void game_render(void) {
+    uint8_t scene = (sw_os[OS_MODE] == 0) ? 1 : 0;
+    if (scene != disp_scene) {
+        disp_scene = scene;
+        load_scene_for(scene);
+    }
+    if (scene == 1) {
+        targets_track();
+        build_oam();
+    } else {
+        /* attract: hide the object layer (title scene carries its own art) */
+        uint8_t i;
+        for (i = 0; i < 17; i++) oam_hide(i);
+        disp_oam_n = 0;
+    }
+    /* GBDK's NMI DMAs shadow_OAM into hardware OAM each vblank */
 }

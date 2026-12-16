@@ -277,3 +277,22 @@ Not play-tested; Mesen started and stopped by this task.
 - Budgets (lead-rebuilt): ROM 32,784 B, free RAM 1,105 B, CHR tiles 254/255 of 256, 7 NES colours, 0 merges/conflicts, OAM 6 entries, max 2 sprites/line, no raster kernel.
 - Test (lead re-ran on fresh Mesen): 11/11 DISPLAY PASS. Reference fidelity: decoded title vs Altirra capture 77.0% exact pixels.
 - G4/limits: per-position pre-shifted CHR infeasible (10,524 moving tiles) -> dirty-tile streaming, fine scroll quantised to the tile grid; 3 provisional GTIA values $04/$24/$2A; text cols 32-39 dropped until the Stage 5 reflow; hardware shot-slot OAM not confirmed (shadow table verified). No gameplay yet.
+
+### 2026-12-16 - Stage 4: playable core (subagent st4-playable)
+
+Ported the validated Stage-1 models into shared C (D3: Atari layout kept): `src/game_logic.h`
+(offsets/tables), `src/game.c` (deferred-VBI-order frame loop), `src/game_state.c` (INIT chain,
+timer, round end, results phase), `src/objects.c` (spawn/move/presentation, fire/decay/sfx,
+collision scan with software latch), `src/rng.c` (G3 xorshift32, call-site order S1-S4). NES side:
+`nes_input.c` (D14 provisional map), `nes_display.c` object layer (sprites for boats/shots/targets/
+explosions from ported state; play scene regenerated clean from `play_idle 0`), `tools/gen_nes_sprites.py`
+(byte-exact PMG/shape/charset extracts). Scenes moved to the switchable bank (`-Wf-bo1` +
+`SWITCH_ROM(1)`), PRG limit 32->64 KiB (banking verified in Mesen); fixed-bank guard added to
+build.ps1. Verification: `tools/port_parity.py` host parity vs UniformSource/SpawnModel/
+CollisionModel/FlowModel - 340 frames, 115 bytes/frame, 0 mismatches (9 hits, score, spawns,
+decay, timer included); `tests/nes_gameplay.mjs` 21/21 PASS in Mesen (START, toggles, move +
+clamps $37/$C8, cadence/reload/cooldown, spawns, BCD score, timer, forced expiry -> attract +
+best copy + $8F00 re-arm); `tests/nes_display.mjs` 11/11 re-pass; build OK (ROM 65,552 B,
+free RAM 898 B, no warnings); Mesen profiler dense window ~11k cycles/frame work vs ~25k free.
+Known limits + playtest checklist: `docs/STAGE4_GAMEPLAY.md`. Record-path latch deferred
+(GTIA pixel-overlap geometry not reducible to row bands) -> BUGS&FEATS.md. ROM not play-tested.

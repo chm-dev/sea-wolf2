@@ -1,0 +1,104 @@
+{
+ "rom": "C:\\dev\\AI\\!ATARI_PORTS\\sea-wolf2\\roms\\seawolf2.nes",
+ "check_count": 21,
+ "results": [
+  {
+   "name": "frame loop advances",
+   "ok": true,
+   "detail": "64 -> 94"
+  },
+  {
+   "name": "boot = attract mode ($04C6=1)",
+   "ok": true
+  },
+  {
+   "name": "boot timer $3087 = $99",
+   "ok": true
+  },
+  {
+   "name": "START -> play mode ($04C6=0)",
+   "ok": true
+  },
+  {
+   "name": "play init: px0=$60 px1=$A0",
+   "ok": true
+  },
+  {
+   "name": "play init: scores cleared",
+   "ok": true
+  },
+  {
+   "name": "SELECT toggles $04C7",
+   "ok": true,
+   "detail": "1 -> 0"
+  },
+  {
+   "name": "OPTION (B) toggles $04CE",
+   "ok": true,
+   "detail": "1 -> 0"
+  },
+  {
+   "name": "RIGHT moves px0 ~1/frame",
+   "ok": true,
+   "detail": "px0=$88"
+  },
+  {
+   "name": "right clamp $C8",
+   "ok": true,
+   "detail": "px0=$c8"
+  },
+  {
+   "name": "left clamp $37",
+   "ok": true,
+   "detail": "px0=$37"
+  },
+  {
+   "name": "fire: shots launched (rising edges)",
+   "ok": true,
+   "detail": "8 rising edges in 400 frames"
+  },
+  {
+   "name": "fire: reload lock appears ($303F)",
+   "ok": true,
+   "detail": "20 samples"
+  },
+  {
+   "name": "fire: cooldown appears ($3043)",
+   "ok": true,
+   "detail": "24 samples"
+  },
+  {
+   "name": "targets spawn ($3045-$3047)",
+   "ok": true
+  },
+  {
+   "name": "hits score BCD bytes ($04C0-$04C5 nonzero)",
+   "ok": true,
+   "detail": "000016000000"
+  },
+  {
+   "name": "timer divider advances ($3088)",
+   "ok": true,
+   "detail": "$2a -> $34"
+  },
+  {
+   "name": "expiry: $3087 reaches $00",
+   "ok": true
+  },
+  {
+   "name": "expiry without qualification -> attract ($04C6=1)",
+   "ok": true,
+   "detail": "mode=1"
+  },
+  {
+   "name": "timeout re-armed $8F00",
+   "ok": true,
+   "detail": "tout=8f0"
+  },
+  {
+   "name": "best score copied (X=1 pass)",
+   "ok": true,
+   "detail": "best=0,16,0 p0=0,16,0"
+  }
+ ]
+}
