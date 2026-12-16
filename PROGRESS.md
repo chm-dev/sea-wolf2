@@ -387,3 +387,29 @@ ROM rebuilt 65,552 B; RAM free 897 B. Not play-tested.
 - Conversion: f = 63920/(2*(AUDF+1)); pulse P = 7(A+1)/2 - 1 (title v1 293-666 Hz, v2 220-551, v3 184-438; shot sweep 4.5k-32k period 24->3); triangle T = 7(A+1)/4 - 1 (ch4 $60 -> 169 = 328.9 Hz); volumes 1:1; control $B0|vol / $30|vol; boom edge-32 write reproduced.
 - Tests: tests/nes_sound.mjs 14/14 SOUND PASS (lead re-verified on fresh Mesen; per-frame APU ring sampler Lua), regressions smoke 5/5, display 13/13, gameplay 21/21, flow 18/18, host parity 0 mismatches. Build OK, ROM 65,552 B, free RAM 736 B.
 - G4: title voice 4 dropped; triangle timbre for v3/ch4; ch4 fade lost; ch3 noise rate approximated; shot near-inaudible by faithfulness. Audible-result claims are [H] until the user listens (docs/STAGE6_SOUND.md §6 checklist). ROM built, NOT play-tested/listened.
+
+### 2026-12-16 - Stage 7: regression, budgets, handover (final NES stage)
+
+- Clean rebuild (build.ps1 BUILD OK: ROM 65,552 B, PRG 65,536, _CODE C000-EC46, free RAM
+  736 B, NMI vector C1F0->E939) + full suite on MesenCE-MCP (9100): nes_smoke 5/5,
+  nes_display 13/13, nes_gameplay 21/21, nes_flow 18/18, nes_sound 14/14, host parity
+  340 frames / 0 mismatches. No regressions; no code changes needed in Stage 7.
+- Budgets verified: mapper 30 / CHR-RAM / vertical / no battery (Mesen header readback);
+  fixed-bank guard passes (~4.9 KiB margin); bank-1 scene tables (~24 KB .rel each) read
+  under SWITCH_ROM(1), proven by the display nametable compares; CHR peak ~4.2 KiB of 8
+  (scenes 200 tiles each, glyphs 200-247, 15 sprite tiles).
+- Controller 2 (D14): wired in src (joypad_init(2) -> game_stick[1]) and exercised by host
+  parity, but MesenCE-MCP input override exposes port 0 only - live end-to-end check moved
+  to the user playtest (docs/PLAYTEST.md section E). Reported honestly, not claimed.
+- Worst-case profile (45 s held fire + sweep, dense): steady 60.1 fps; total consumption
+  ~29,770 cycles/frame incl ~4,935 vsync idle -> ~24,835 active (~17% headroom); peaks:
+  game_frame 9,863, ob_collision_scan 3,907, NMI ISR 3,167. Work grew from ~12.0k (Stage 4)
+  mainly via the Stage 5 per-frame HUD scan; noted in BUGS&FEATS as a future optimisation
+  target, not a defect. Data: build/stage7/profiler_dense.txt.
+- Wrote docs/STAGE7_REPORT.md (suite evidence, budgets, subsystem comparison vs the Atari
+  reference, 16 documented deviations, open items) and docs/PLAYTEST.md (consolidated
+  checklist: boot/attract, title, play, HUD, reload, type-5/6/7 sounds, round end, bonus
+  continuation recipe, two-player, sound pass, PPU-composite visual check).
+- HANDOFF.md rewritten (final state); BUGS&FEATS.md updated (stage-4 HUD entry resolved by
+  stage 5 -> [~]; G2 entry notes the harness limit; stage-7 notes added). ROM left built;
+  Mesen stopped; probe scripts kept under build/scratch/st7 (git-ignored). NOT play-tested.

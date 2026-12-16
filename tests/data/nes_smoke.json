@@ -15,7 +15,7 @@
   {
    "name": "frame loop advances (game_frames)",
    "ok": true,
-   "detail": "@0x300: 30 -> 60 over 30 frames"
+   "detail": "@0x301: 30 -> 60 over 30 frames"
   },
   {
    "name": "vblank counter advances (sys_time $22)",

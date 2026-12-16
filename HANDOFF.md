@@ -3,53 +3,51 @@
 Short, current, rewritten every session. Rules are in `AGENTS.md`; history is `PROGRESS.md`
 (append-only; grep it).
 
-**Last updated:** 2026-12-16 (st6-sound) · **Branch:** working tree only (Stages 2-6 tasks leave
-changes uncommitted for the lead) · **Phase: Stage 6 (sound) complete.** **ROM rebuilt, NOT
-play-tested or listened to** — sound checklist in `docs/STAGE6_SOUND.md` §6, gameplay checklists
-in `docs/STAGE4_GAMEPLAY.md` §7 / `docs/STAGE5_FLOW.md` §5. Next: Stage 7 (polish, regression,
-handover). Gate G2 (input map) still open.
+**Last updated:** 2026-12-16 (st7-handover) · **Branch:** working tree only (Stages 2-7
+tasks leave changes uncommitted for the lead) · **Phase: Stage 7 (polish, regression,
+handover) complete. NES port is feature-complete and machine-verified; awaiting the user's
+playtest.**
 
 ## Current state
 
-- **Stages 1-5 (done):** see `docs/ATARI_RE_SPEC.md`, `docs/STAGE2_BUILD.md`,
-  `docs/STAGE3_DISPLAY.md`, `docs/STAGE4_GAMEPLAY.md`, `docs/STAGE5_FLOW.md` (+ `STAGE5_FIX_NOTES.md`).
-- **Stage 6 (2026-12-16, working tree):** POKEY→2A03 driver `src/nes/nes_sound.c/.h`, hooked in
-  `nes_boot.c` (boot init + one step per frame after `game_frame()`). Allocation: pulse1 = title v1
-  / shot SFX, pulse2 = title v2 / boom SFX, triangle = title v3 / ch4 tone, noise = ch3 hiss
-  (silent in attract); title voice 4 dropped (G4 over-capacity — options + rationale in
-  `docs/STAGE6_SOUND.md` §1). Conversion `f = 63920/(2*(AUDF+1))`, pulse `P = 7(A+1)/2 - 1`,
-  triangle `T = 7(A+1)/4 - 1` (workspace-documented; the 1.79 MHz reading was considered and
-  rejected — §2). Pre-decrement SFX indexing, odd-`$14` parity, boom index-32 edge write, INIT
-  mute on START/timeout-reinit all reproduced and state-verified; console-hold mute has no NES
-  input equivalent (documented, not faked).
-- **Tests on the final ROM:** `nes_sound.mjs` **12/12** (per-frame APU ring sampler vs the
-  ported state bytes — title tune tables/envelopes, INIT mute, shot+boom envelope schedules
-  incl. the edge-32 write, ch3 noise pattern, ch4 triangle), `nes_gameplay` 21/21, `nes_flow`
-  18/18, `nes_display` 13/13, `nes_smoke` 5/5, host parity 340 frames / 0 mismatch. Details +
-  real output: `docs/STAGE6_SOUND.md` §5; data `tests/data/nes_sound.json`.
-- **Budgets:** ROM 65,552 B (PRG 65,536 — sound code fits the fixed bank, size unchanged);
-  free internal RAM **736 B** (sound state costs 19 B); scenes 200 tiles each + glyph tiles
-  200-247 (`src/nes/gfx_text.{c,h}`, regenerate with
-  `python tools/gen_nes_display.py --emit-text`).
-- **Screenshot caveat:** `mesen_take_screenshot` returns corrupted frames on this host
-  (capture pipeline broken, PPU readbacks fine). Visual evidence = PPU-state composite:
-  `tools/ppu_composite.mjs` -> `shots/stage5/composite_{title,play_hud}.png`.
+- **Stages 1-7 done.** Final ROM `roms/seawolf2.nes` (65,552 B; PRG 65,536; mapper 30,
+  CHR-RAM, vertical, no battery) — **built, NOT play-tested**. Full suite green on the final
+  build (2026-12-16): smoke 5/5, display 13/13, gameplay 21/21, flow 18/18, sound 14/14,
+  host parity 340 frames / 0 mismatches. Budgets: free internal RAM 736 B, `_CODE`
+  C000-EC46 (fixed-bank guard passes), scenes 200 tiles each + glyphs 200-247 + 15 sprite
+  tiles. Dense-window profile: 60.1 fps held, ~24.8k work cycles/frame of 29,780 (~17%
+  headroom). Stage 7 found **no regressions and required no code changes**.
+- **Reports:** side-by-side + budgets + deviations: `docs/STAGE7_REPORT.md`; consolidated
+  user checklist: `docs/PLAYTEST.md`; stage docs `docs/STAGE2..6_*.md` (each has its own
+  checklist sections, now superseded by `PLAYTEST.md`).
+- **Known-deviation highlights** (full list `docs/STAGE7_REPORT.md` §6): title voice 4
+  dropped, triangle timbre ×2, ch4 fade lost, ch3 noise rate approximated, shot near-
+  inaudible (faithful); 0.8x fit + quantised fine scroll; text reflowed 1:1; splash/record
+  path un-latched (latch geometry unresolved — open RE item); attract static (no demo
+  targets); ~0.5 s blank on scene switch; press-edge inputs, no console-hold mute;
+  RNG odds-preserving, not POKEY-phase; palette merges + 3 unresolved source values *[H]*.
+- **Controller 2 (D14):** wired in source and covered by host parity, but MesenCE-MCP can
+  only drive port 0 — the live two-controller check is the user's (`PLAYTEST.md` §E).
+  Gate G2 still open pending that confirmation.
 
 ## Next steps
 
-1. **User playtest + listen** to `roms/seawolf2.nes`: sound checklist `docs/STAGE6_SOUND.md`
-   §6 (title tune, INIT mute, shot zip, boom fade, ch3 buzz, ch4 tone), gameplay checklists
-   above. Feed results to `BUGS&FEATS.md`.
-2. **Stage 7 - polish, regression, handover** (`PORTING_PLAN.md` §4): final pass over tests,
-   docs, budget report; archive phase files per `AGENTS.md`.
+1. **User playtest** `roms/seawolf2.nes` with `docs/PLAYTEST.md` (boot→attract, START,
+   move/fire/reload + HUD, type-5/6/7 sounds, round end + best score, bonus continuation,
+   two-player via controller 2, sound pass). Feed results into `BUGS&FEATS.md`; confirmed
+   items flip `[~]` → `[x]`.
+2. After confirmation: NES phase complete → start `GB_PORT_PLAN.md` (PORTING_PLAN §4
+   Stage 7 exit rule). Optionally close the palette probe (3 unresolved values) and the
+   record/splash latch RE item (Altirra GTIA capture) — both tracked in `BUGS&FEATS.md`.
 
 ## Open items
 
-- Record-path latch geometry unresolved; residual documented in `BUGS&FEATS.md` (no rule
-  guessed — goldens contradictory).
-- Stage 3/4 display limits: `docs/STAGE3_DISPLAY.md` §6, `docs/STAGE4_GAMEPLAY.md` §6.
+- Record/splash latch geometry unresolved (`BUGS&FEATS.md`; no rule guessed — goldens
+  contradictory). Next: Altirra per-frame GTIA collision capture or pixel-level model.
+- Gate G2 (input map, incl. controller-2 live confirmation) — user playtest.
+- All `[~]` entries (stage 4/5/6 fixes) await the user's playtest/listen.
+- Palette: 3 unresolved source colours (`$04/$24/$2A`), conditional fit *[H]* — one
+  Altirra probe closes it (`docs/atari_palette_fit.md` §1).
 - Scene switch blanks the picture ~0.5 s while the flood runs (accepted trade-off).
-- Host screenshot capture broken (see above); composite tool is the workaround.
-- Sound known limits (dropped title voice, triangle timbre, ch4 fade, ch3 noise rate,
-  near-inaudible shot): `docs/STAGE6_SOUND.md` §7. Audible-result claims are *[H]* until the
-  user listens.
+- Mesen screenshot capture broken on this host; visual evidence = PPU composites
+  (`tools/ppu_composite.mjs`, `shots/stage5/`).

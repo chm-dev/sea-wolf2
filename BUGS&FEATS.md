@@ -13,11 +13,17 @@ Status: `[ ]` open · `[~]` fixed, waiting for the user's playtest · `[x]` conf
   faithfully. Record arrays/blit/SFX stay in place for Stage 5 once the geometry is recovered
   (candidate: per-column playfield pixel map of rows 13-18 + target X overlap, from Altirra).
   Hits/score work without it. [stage4]
-- [ ] Stage 4 display: regenerated play scene (from `play_idle 0`) renders the HUD text rows on
+- [~] Stage 4 display: regenerated play scene (from `play_idle 0`) renders the HUD text rows on
   a dark background (that golden frame's HUD rows sample dark); sky-band palette coarseness and
-  sprite-proxy targets as in `docs/STAGE3_DISPLAY.md` §6. Stage 5 HUD reflow should fix both.
+  sprite-proxy targets as in `docs/STAGE3_DISPLAY.md` §6. ~~Stage 5 HUD reflow should fix both.~~
+  **HUD rows fixed 2026-12-16** by the Stage 5 NMI upload path (`nes_flow.mjs` HUD checks pass
+  against live state); palette coarseness/sprite-proxy targets remain as documented limits.
+  Pending user playtest confirmation. [stage4/stage5]
 - [ ] Gate G2: input map D14 implemented as provisional (pad0 A/START/SELECT/B, pad1 A/arrows);
-  user confirmation pending. [stage4]
+  user confirmation pending. Controller-2 path is source- and host-parity-verified but could
+  **not** be driven live: MesenCE-MCP `mesen_input_override` exposes port 0 only
+  (`docs/STAGE7_REPORT.md` §3). User two-player playtest (`docs/PLAYTEST.md` §E) is the
+  end-to-end confirmation. [stage4/stage7]
 
 ### 2026-12-16 - Stage 4 built, not play-tested (user handoff)
 
@@ -57,3 +63,15 @@ provisional (G2 open). Status: [~] playtest pending.
   LISTEN pass per the checklist in `docs/STAGE6_SOUND.md` §6 (title tune incl. the dropped
   4th voice, START->mute, shot zip, boom fade, ch3 buzz, ch4 tone). Known approximations
   (G4 compromises) listed in §7. [stage6]
+
+# STAGE 7 NOTES (2026-12-16, regression/polish pass - no new bugs found)
+
+- [ ] Note: dense-window CPU work grew from ~12.0k (Stage 4 profile) to **~24.8k
+  cycles/frame** (Stage 7 profile: Stage 5 HUD per-frame 76-cell scan ~6-7k + Stage 6 sound
+  step + NMI path); 60.1 fps held with ~17% headroom (budget 29,780). Not a defect - recorded
+  so a future feature doesn't spend the remaining headroom blind. First optimisation target
+  if needed: `hud_update` (rescan-all-cells -> change-driven). Evidence:
+  `docs/STAGE7_REPORT.md` §4, `build/stage7/profiler_dense.txt`.
+- Full suite re-run on the final ROM, all green: smoke 5/5, display 13/13, gameplay 21/21,
+  flow 18/18, sound 14/14, host parity 340 frames / 0 mismatches. No fixes were required in
+  Stage 7. Playtest checklist: `docs/PLAYTEST.md`.

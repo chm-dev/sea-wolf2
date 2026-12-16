@@ -10,7 +10,7 @@
   {
    "name": "frame loop running",
    "ok": true,
-   "detail": "game_frames=1"
+   "detail": "game_frames=7"
   },
   {
    "name": "pulse control encoding (50% duty + constant volume on both pulses)",
@@ -35,7 +35,7 @@
   {
    "name": "START -> INIT mute: pulse1/2 + noise volume 0 from the mode-change frame",
    "ok": true,
-   "detail": "22 play-mode frames from gf 1062; first: v1=0 v2=0 nz=0"
+   "detail": "22 play-mode frames from gf 1068; first: v1=0 v2=0 nz=0"
   },
   {
    "name": "shot SFX: pulse1 follows $1EC2/$1EA2 at the pre-decrement index on odd frames",
@@ -45,12 +45,12 @@
   {
    "name": "shot SFX: ends silent (volume-0 tail)",
    "ok": true,
-   "detail": "96 tail frames, all v1=0: true"
+   "detail": "97 tail frames, all v1=0: true"
   },
   {
    "name": "boom SFX: pulse2 follows $1EE2/$1F02 incl. the index-32 edge write",
    "ok": true,
-   "detail": "48 writes, 0 bad, first pre=31 (edge32 observed: true; firstBoom gf=1611 p2=122 v2=0)"
+   "detail": "48 writes, 0 bad, first pre=32 (edge32 observed: true; firstBoom gf=1616 p2=230 v2=0)"
   },
   {
    "name": "boom SFX: ends silent (volume-0 tail)",
@@ -60,7 +60,7 @@
   {
    "name": "ch3 noise: volume follows $1F22[$14 & $0F] while type 5/6 present",
    "ok": true,
-   "detail": "45 ch3 frames, 0 bad"
+   "detail": "44 ch3 frames, 0 bad"
   },
   {
    "name": "ch3 noise: silent again once no type 5/6 target is present",
@@ -75,7 +75,7 @@
   {
    "name": "ch4: presence flag clears when the target goes",
    "ok": true,
-   "detail": "23 post-clear frames"
+   "detail": "24 post-clear frames"
   }
  ]
 }
