@@ -1,0 +1,100 @@
+def build_palettes_engine(nes_idx, bgs, mask_rows, pre_mask=None):
+    """Slot the runtime-text (engine) palettes first, then cover the picture.
+
+    The title text rows 12-17 and the HUD rows 24/25 are drawn by the text
+    engine with colour-1 glyph tiles: the 16x16 attribute cell holding text
+    needs a palette [fill, ink, e1, e2] with colour 0 = text background and
+    colour 1 = text ink.  Engine pairs are slotted into palette indexes
+    0..n-1 BEFORE the picture set-cover; the cover only fills the remaining
+    slots (build_palettes(..., reserved=...)).
+
+    fill  HUD: row fill ($96 sea colour, the whole cell is painted that);
+          title: the 16x16 cell's dominant picture colour.
+    ink   title: the dominant non-fill colour of the text row read from
+          pre_mask (the frame before the mask painted the text): dark $90
+          on rows 12-15, light $98 on 16/17.  HUD: inverse video, the ink
+          is the sea fill.
+    e1/e2 the two most common non-fill colours of the cell's un-owned
+          8-row half (the other Atari row of the 16x16 cell).
+    """
+    title_cells = frozenset((nt // 2, col // 2)
+                            for (nt, col) in TITLE_CELLS) if mask_rows \\
+        else frozenset()
+    engine_cells = frozenset((nt // 2, col // 2)
+                             for (nt, col) in HUD_CELLS) if mask_rows \\
+        else frozenset()
+    all_engine = engine_cells | title_cells
+
+    ink_src = pre_mask if pre_mask is not None else nes_idx
+    row_ink = {}
+    for r in TITLE_ROWS_ENGINE:
+        fill = bgs[r]
+        allc = Counter()
+        for y in range(8):
+            allc.update(ink_src[r * 8 + y])
+        allc.pop(fill, None)
+        row_ink[r] = allc.most_common(1)[0][0] if allc else None
+
+    pair_of_cell = {}
+    for (nt, col) in HUD_CELLS:
+        pair_of_cell[(nt // 2, col // 2)] = (bgs[nt - 1], bgs[nt - 1])
+    for (nt, col) in TITLE_CELLS:
+        r = nt - 1
+        ink = row_ink.get(r)
+        if ink is None:
+            ink = bgs[r]
+        pair_of_cell[(nt // 2, col // 2)] = (bgs[r], ink)
+    owner = {}
+    for (nt, col) in HUD_CELLS + TITLE_CELLS:
+        owner.setdefault((nt // 2, col // 2), []).append((nt, col))
+
+    pair_counts = Counter(pair_of_cell.values())
+    order = [fi for fi, _n in pair_counts.most_common()][:4]
+    reserved = []
+    eng_fb = []
+    for (fill, ink) in order:
+        cells_ = [c for c, fi in pair_of_cell.items() if fi == (fill, ink)]
+        ex = Counter()
+        for c_rc in cells_:
+            owned_rows = {nt for (nt, c) in owner[c_rc]}
+            colsx = sorted({c for (nt, c) in owner[c_rc]})
+            for o in ((c_rc[0] * 2), (c_rc[0] * 2 + 1)):
+                if o in owned_rows:
+                    continue
+                py = (o - 1) * 8
+                for col in colsx:
+                    for yy in range(8):
+                        row = nes_idx[py + yy]
+                        for xx in range(col * 8, col * 8 + 8):
+                            v = row[xx]
+                            if v != fill:
+                                ex[v] += 1
+        top2 = [c for c, _n in ex.most_common(2)]
+        reserved.append((fill, ink, top2))
+
+    backdrop, pal_bytes, assign, merges, cnt = build_palettes(
+        nes_idx, all_engine, reserved=reserved)
+    if not mask_rows:
+        return backdrop, pal_bytes, assign, merges, cnt, []
+
+    slots = {}
+    for p_i, (fill, ink, _t) in enumerate(reserved):
+        slots.setdefault((fill, ink), p_i)
+    for cell_rc, fi in pair_of_cell.items():
+        if fi in slots:
+            assign[cell_rc] = slots[fi]
+        else:
+            q = next((z for z in range(4)
+                      if fi[0] in pal_bytes[z] and fi[1] in pal_bytes[z]),
+                     None)
+            if q is None:
+                raise SystemExit(f"engine fill {fi[0]} ink {fi[1]}: no slot")
+            assign[cell_rc] = q
+            eng_fb.append((fi[0], fi[1], q))
+
+    # picture cells whose assigned palette cannot express their colours are
+    # recoloured to the nearest available palette entry so the emitted
+    # tiles/nametable are consistent (conflicts = cells touched).
+    return backdrop, pal_bytes, assign, merges, cnt, eng_fb
+
+

@@ -1,0 +1,134 @@
+{
+ "$00": {
+  "rgb": "#000000",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ },
+ "$04": {
+  "rgb": "#3E3C3F",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ },
+ "$0C": {
+  "rgb": "#CDC6D2",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ },
+ "$0E": {
+  "rgb": "#F3EBF8",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ },
+ "$24": {
+  "rgb": "#653D00",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ },
+ "$2A": {
+  "rgb": "#D2A33A",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ },
+ "$2E": {
+  "rgb": "#FFEA8F",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ },
+ "$36": {
+  "rgb": "#AD5216",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ },
+ "$38": {
+  "rgb": "#C86D39",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ },
+ "$3A": {
+  "rgb": "#F09365",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ },
+ "$3C": {
+  "rgb": "#FFB68C",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ },
+ "$90": {
+  "rgb": "#000E4D",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ },
+ "$94": {
+  "rgb": "#00489D",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ },
+ "$96": {
+  "rgb": "#006EC5",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ },
+ "$98": {
+  "rgb": "#2A88E0",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ },
+ "$9A": {
+  "rgb": "#60AEFF",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ },
+ "$9C": {
+  "rgb": "#89D0FF",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ },
+ "$9E": {
+  "rgb": "#B3F4FF",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ },
+ "$A0": {
+  "rgb": "#000421",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ },
+ "$A2": {
+  "rgb": "#002C4D",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ },
+ "$A4": {
+  "rgb": "#005274",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ },
+ "$C4": {
+  "rgb": "#005F00",
+  "modal_pixels": 69120,
+  "modal_fraction": 1.0,
+  "regs_stuck": true
+ }
+}

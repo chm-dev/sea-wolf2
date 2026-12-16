@@ -1,0 +1,48 @@
+# Title-page 32-column layout (user directive 2026-12-16: "center
+# horizontally what was already there. Nice graphical title. And move that
+# LEVEL thingy out of the way."): the title page stays BAKED (art + 1:1
+# glyphs untouched); only text LINE POSITIONS change to fit 32 columns.
+#
+# 32-column layout, all inside cols 0..31 (glyphs untouched, moved as blocks):
+#   vis 12: LEVEL: 0-5  | SEAWOLF II 11-20 (centred) | HIGH 21-24
+#   vis 13: ADMIRAL 0-7 | SCORE: 21-27 (completes "HIGH SCORE")
+#   vis 14: 000000 21-26
+#   vis 15: (C)(P) 1983 EPYX 8-24      (centred)
+#   vis 17: (C)(P) 1983 BALLY/MIDWAY 1-26 (centred)
+# Each move: (src visible row, src Atari col, dst visible row, dst NES col, n
+# 8-px columns).  The decode rows are 320 px (40 cols); the NES row is 256 px
+# (32 cols).  Rows with moves are cleared to their dominant row colour first.
+TITLE_MOVES = [
+    (13, 2, 12, 0, 6),       # LEVEL:            -> vis 12 col 0
+    (14, 2, 13, 0, 8),       # ADMIRAL / ENSIGN  -> vis 13 col 0
+    (12, 12, 12, 11, 10),    # SEAWOLF II        -> vis 12 col 11 (centred)
+    (12, 35, 12, 21, 4),     # HIGH              -> vis 12 col 21
+    (13, 32, 13, 21, 7),     # SCORE:            -> vis 13 col 21
+    (14, 32, 14, 21, 6),     # high-score digits -> vis 14 col 21
+    (15, 12, 15, 8, 17),     # (C)(P) 1983 EPYX  -> vis 15 col 8 (centred)
+    (17, 8, 17, 1, 26),      # BALLY/MIDWAY line -> vis 17 col 1 (centred)
+]
+
+
+def layout_title_rows(nes):
+    """Apply TITLE_MOVES to the resampled 256x216 title frame (GTIA values
+    before quantisation).  Rows touched by a move are cleared to their
+    dominant colour first, then the glyph blocks are copied pixel-for-pixel."""
+    from collections import Counter
+    out = [row[:] for row in nes]
+    for r in sorted({m[2] for m in TITLE_MOVES}):
+        bg = Counter(nes[r * 8 + y][x] for y in range(8) for x in range(256)) \
+            .most_common(1)[0][0]
+        for y in range(8):
+            out[r * 8 + y] = [bg] * 256
+    for (srow, scol, drow, dcol, n) in TITLE_MOVES:
+        for c in range(n):
+            for y in range(8):
+                for x in range(8):
+                    sx = (scol + c) * 8 + x
+                    dx = (dcol + c) * 8 + x
+                    if 0 <= sx < 320 and 0 <= dx < 256:
+                        out[drow * 8 + y][dx] = nes[srow * 8 + y][sx]
+    return out
+
+

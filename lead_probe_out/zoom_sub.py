@@ -1,0 +1,10 @@
+from PIL import Image
+im = Image.open(r"C:\dev\AI\!ATARI_PORTS\sea-wolf2\lead_probe_out\baseline_check.png").convert("RGB")
+crop = im.crop((20, 168, 160, 216))
+crop = crop.resize((crop.width*4, crop.height*4), Image.NEAREST)
+crop.save(r"C:\dev\AI\!ATARI_PORTS\sea-wolf2\lead_probe_out\zoom_sub.png")
+im2 = Image.open(r"C:\dev\AI\!ATARI_PORTS\sea-wolf2\shots\recon\atari_title_attract.png").convert("RGB")
+crop2 = im2.crop((8+20, 168, 8+160, 216))
+crop2 = crop2.resize((crop2.width*4, crop2.height*4), Image.NEAREST)
+crop2.save(r"C:\dev\AI\!ATARI_PORTS\sea-wolf2\lead_probe_out\zoom_sub_atari.png")
+print("ok")

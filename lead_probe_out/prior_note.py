@@ -1,0 +1,4 @@
+# PRIOR = $11 = 0001 0001: bit0 = PF priority: 1 = playfield has priority over players? (bit0=0 players over playfield, 1 playfield over players... actually PRIOR bit0: 0=players over playfield, 1=playfield over players? In GTIA: PRIOR bit 0 = 0: player/missile over playfield; 1: playfield over player/missile (PF on top)); bit 4 = multi-colour player... $11 = bit0=1 (PF over PM) + bit4=1 (5th player mode? no bit4 is the 5th player for missiles).
+# PRIOR bit0=1 => playfield on top of players. Then players visible only where the playfield is background (BK)!
+# The sub region x64..96 rows 166-172: BK=sea; if a player covers it and PRIOR bit0=1, the player shows over the background (since playfield pixel = BK = no playfield). Player colour = COLPM = $2A gold?? capture is black. hm.
+print("PRIOR bit0=1 -> players show where the playfield is background; colour still COLPM=$2A gold, not black")
