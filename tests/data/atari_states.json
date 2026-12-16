@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generated_utc": "2026-12-15T18:36:42+00:00",
+    "generated_utc": "2026-12-16T12:38:37+00:00",
     "xex": "Seawolf II.xex",
     "xex_sha256": "70ab562278a5f3216961924775b1b7fa2b5e90eada204e3e645a05f8a3914603",
     "video": "ntsc",
@@ -58,12 +58,12 @@
         {
           "name": "attract_timeout_counting_down",
           "ok": true,
-          "detail": "$04CC=$DF $04CD=$8D (init $8F00, VBI decrement; ~289 frames elapsed since INIT_ATTRACT)"
+          "detail": "$04CC=$E0 $04CD=$8D (init $8F00, VBI decrement; ~288 frames elapsed since INIT_ATTRACT)"
         },
         {
           "name": "title_screen_is_high_score_page",
           "ok": true,
-          "detail": "confirmed visually by s1-states-a from shots/recon/atari_title_attract.png (sha256 7efb83f2efbafa64...): 'LEVEL: ADMIRAL' (left), 'HIGH SCORE: 000000' (right), SEAWOLF II / (C)(P) 1983 EPYX / (C)(P) 1983 BALLY/MIDWAY, SCORE / TIME 99 / SCORE HUD row. Matches PORTING_PLAN.md section 2.3 description."
+          "detail": "confirmed visually by s1-states-a from shots/recon/atari_title_attract.png (sha256 bda3b8b66b97838a...): 'LEVEL: ADMIRAL' (left), 'HIGH SCORE: 000000' (right), SEAWOLF II / (C)(P) 1983 EPYX / (C)(P) 1983 BALLY/MIDWAY, SCORE / TIME 99 / SCORE HUD row. Matches PORTING_PLAN.md section 2.3 description."
         }
       ],
       "state": {
@@ -76,7 +76,7 @@
           0
         ],
         "timeout_04CC_04CD": [
-          223,
+          224,
           141
         ],
         "best_score_04C8_CA": [
@@ -88,7 +88,7 @@
       "screenshots": [
         {
           "path": "shots/recon/atari_title_attract.png",
-          "sha256": "7efb83f2efbafa64088052e6bfc8e90730d0e90a3b2222b9efdd0f1003b48f6f"
+          "sha256": "bda3b8b66b97838a90c3691f7e7c9682e976038ec58e8d29a1ea03e04d1c32a9"
         }
       ]
     },
@@ -217,7 +217,7 @@
           0
         ],
         "screenshot_comparison": {
-          "title_attract_sha256": "7efb83f2efbafa64088052e6bfc8e90730d0e90a3b2222b9efdd0f1003b48f6f",
+          "title_attract_sha256": "bda3b8b66b97838a90c3691f7e7c9682e976038ec58e8d29a1ea03e04d1c32a9",
           "option_ensign_sha256": "7ac8b7cff4e43a991b168efaaadf2a16fe1bb55ab7f2a0d041faba3fa9a42e28",
           "identical": false
         }
