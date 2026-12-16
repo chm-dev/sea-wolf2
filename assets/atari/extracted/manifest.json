@@ -1,0 +1,701 @@
+{
+ "generated_by": "tools/extract_atari_assets.py (deterministic; no timestamps)",
+ "source_image": {
+  "file": "assets/atari/extracted/mem_0400_3BFF.bin",
+  "sha256": "c844b16376705f2bf60398a4b31d9b247e17453cec18b969dea41fd560364e5d",
+  "size": 14336
+ },
+ "files": [
+  {
+   "path": "atari_symbols.json",
+   "source": {
+    "kind": "derived",
+    "from": [
+     "step-1 survey"
+    ]
+   },
+   "note": "symbol map (pre-existing, step 1)",
+   "size": 31549,
+   "sha256": "e33e00407c19dc79515c3f130b7dd742c0c2d723ff1583a48305f35a64307c42"
+  },
+  {
+   "path": "charset_info.json",
+   "source": {
+    "kind": "derived",
+    "from": [
+     "charset_mode2.bin",
+     "charset_mode4.bin"
+    ]
+   },
+   "note": "glyph atlas / info (tools/extract_charsets.py)",
+   "size": 8261,
+   "sha256": "c7d0660c05db288ea6eca9f5a43238c97b7ae9a4c1fa63e8ec6c2913dba0a250"
+  },
+  {
+   "path": "charset_mode2.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$2000",
+    "len": 1024,
+    "refs_disasm": [
+     "CHBASE $D409 writes $14F3/$1510/$1525/$14CC"
+    ]
+   },
+   "note": "raw charset (tools/extract_charsets.py)",
+   "size": 1024,
+   "sha256": "a126c984a1183458bf453af30d1bf7ca05af241b11d66e848eafd98ac392a16b"
+  },
+  {
+   "path": "charset_mode2.png",
+   "source": {
+    "kind": "derived",
+    "from": [
+     "charset_mode2.bin",
+     "charset_mode4.bin"
+    ]
+   },
+   "note": "glyph atlas / info (tools/extract_charsets.py)",
+   "size": 5833,
+   "sha256": "a952f3d74bb0e7e12b1111c904ff228b4c52c912756b81f3a7b43c118ac43663"
+  },
+  {
+   "path": "charset_mode4.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$3800",
+    "len": 1024,
+    "refs_disasm": [
+     "CHBASE $D409 writes $14F3/$1510/$1525/$14CC"
+    ]
+   },
+   "note": "raw charset (tools/extract_charsets.py)",
+   "size": 1024,
+   "sha256": "67eec4f36bff27482ebacaddc70287e40b6f75f633a8f1e56601a90db9602177"
+  },
+  {
+   "path": "charset_mode4.png",
+   "source": {
+    "kind": "derived",
+    "from": [
+     "charset_mode2.bin",
+     "charset_mode4.bin"
+    ]
+   },
+   "note": "glyph atlas / info (tools/extract_charsets.py)",
+   "size": 5768,
+   "sha256": "cf9a7a5c71d1bd51e3921d5e4668d13f337e1f6629a0249ec43dcebbfea87960"
+  },
+  {
+   "path": "font_ascii_map.json",
+   "source": {
+    "kind": "derived",
+    "from": [
+     "charset_mode2.bin ($2000-$23FF)"
+    ],
+    "note": "font sheet / ascii mapping"
+   },
+   "size": 5673,
+   "sha256": "c011aafa59abd9241c6075e65cefd1b55c442df4f5598c1f11ddd09bc5ea551f"
+  },
+  {
+   "path": "font_glyph_sheet.png",
+   "source": {
+    "kind": "derived",
+    "from": [
+     "charset_mode2.bin ($2000-$23FF)"
+    ],
+    "note": "font sheet / ascii mapping"
+   },
+   "size": 25018,
+   "sha256": "f1cee5ad3ec7fc472124b06d81e4a6a2dc4d287a472e52994965aa43c689ccb3"
+  },
+  {
+   "path": "mem_0400_3BFF.bin",
+   "source": {
+    "kind": "source_image",
+    "note": "the extraction source itself"
+   },
+   "note": "game image $0400-$3BFF",
+   "size": 14336,
+   "sha256": "c844b16376705f2bf60398a4b31d9b247e17453cec18b969dea41fd560364e5d"
+  },
+  {
+   "path": "pmg/pmg_glyph_sources.png",
+   "source": {
+    "kind": "derived",
+    "from": [
+     "tables/pmg_glyph_sources_0945.bin"
+    ],
+    "note": "8x rendering of the four 8-byte player shapes"
+   },
+   "size": 1726,
+   "sha256": "756a3e4301288e1e80242aa1143562a3f202644f3d5e1779f9f632eba84d19ae"
+  },
+  {
+   "path": "pmg/pmg_live_observations.json",
+   "source": {
+    "kind": "derived",
+    "from": [
+     "tests/data/atari_trace_*.json (pmgmem region)"
+    ],
+    "note": "per-cell write timelines of $3300-$37FF"
+   },
+   "size": 95695,
+   "sha256": "6e66ffc050600a7051a687abac9ff32a8d02280443f4713cd7b4a90128152c43"
+  },
+  {
+   "path": "screens/boot_rows.json",
+   "source": {
+    "kind": "derived",
+    "from": [
+     "tables/dl_boot_window_051f.bin",
+     "screens/screenram_2500_2fff.bin"
+    ],
+    "note": "DL walk of the image display list + decoded mode-2 rows"
+   },
+   "size": 7896,
+   "sha256": "dee11a741aed177402daa9e19431c70fa6849afa51e3382400165c17cf405700"
+  },
+  {
+   "path": "screens/live_text_rows.json",
+   "source": {
+    "kind": "derived",
+    "from": [
+     "tests/data/atari_trace_*.json (scr, disp)"
+    ],
+    "note": "mode-2 rows decoded at frame 0 of three goldens (title / play / bonus)"
+   },
+   "size": 16101,
+   "sha256": "41f1514a3adbf7f53f2ab53a2c81c005f38856be985882649da3c645d4322c6f"
+  },
+  {
+   "path": "screens/screenram_2500_2fff.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$2500",
+    "len": 2816,
+    "refs_disasm": [
+     "LMS targets; see screens/boot_rows.json"
+    ]
+   },
+   "note": "screen RAM $2500-$2FFF as stored in the load image",
+   "size": 2816,
+   "sha256": "d3f0b9d80fedc32271150ce35ba81bbfcf7464a6bdb3d7f39384e98d4dd27bbe"
+  },
+  {
+   "path": "tables/boat_x_init_0941.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$0941",
+    "len": 4,
+    "refs_disasm": [
+     "$069B"
+    ]
+   },
+   "note": "boat X init bytes 40 48 C0 C8 -> $303B-$303E",
+   "size": 4,
+   "sha256": "dd10c3cbf5fbcd9685ced178432da6af51536b9c278761ef75f879c9a5da28b4"
+  },
+  {
+   "path": "tables/bucket_tbl_1f5a.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$1F5A",
+    "len": 6,
+    "refs_disasm": [
+     "$0CE0"
+    ]
+   },
+   "note": "collision row-bucket thresholds 40 50 60 70 80 90",
+   "size": 6,
+   "sha256": "6b5dc206f61d8ee4773025b7cb336e262728cd5110d8a2bb4796c9cc1dc77aa1"
+  },
+  {
+   "path": "tables/color_init_1f61.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$1F61",
+    "len": 9,
+    "refs_disasm": [
+     "$065C"
+    ]
+   },
+   "note": "9-byte GTIA shadow init -> $02C0-$02C8 (0C 0C 0E 0E 2E 0C C4 00 36)",
+   "size": 9,
+   "sha256": "670abaf42de6da5abae751a5521689b1928c653cecf3dcc1bb6a3ad7bc47ce53"
+  },
+  {
+   "path": "tables/copy2_src_2d26.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$2D26",
+    "len": 80,
+    "refs_disasm": [
+     "$070D"
+    ]
+   },
+   "note": "second 80-byte copy source at INIT ($070D loop); mostly zero",
+   "size": 80,
+   "sha256": "8d25dcb45fccc11e906ed7b08eea906a9417c12d4da08f9533b323e92fd6f1f5"
+  },
+  {
+   "path": "tables/dl_boot_window_051f.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$051F",
+    "len": 80,
+    "refs_disasm": [
+     "SDLSTL $0230 = $051F (set $074C-$0753)"
+    ]
+   },
+   "note": "live display-list window bytes as stored in the load image (title-state list)",
+   "size": 80,
+   "sha256": "8194dea1ae1c6dc4ffa4dc26e9154fa9a1cfc1290f02ac5d2fe93fa8e51699d5"
+  },
+  {
+   "path": "tables/dl_template_2512.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$2512",
+    "len": 80,
+    "refs_disasm": [
+     "$0CA0",
+     "$1374",
+     "$0707 copy loop"
+    ]
+   },
+   "note": "display-list template copied to $051F at INIT and restored by RESET_ROW_136D",
+   "size": 80,
+   "sha256": "cb61fdff7d55158e1f943670d079defba3ceed275ac138f358927ce10fbb50f9"
+  },
+  {
+   "path": "tables/dli_chain_15b8.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$15B8",
+    "len": 28,
+    "refs_disasm": [
+     "$14B9",
+     "$14BF"
+    ]
+   },
+   "note": "DLI dispatch tables: hi byte $15B8, lo byte $15C6 (14 entries each)",
+   "size": 28,
+   "sha256": "0480160613921f344c8a2aeee0666360b715c26897efd47be34c523ebe2796cc"
+  },
+  {
+   "path": "tables/dli_col_sources_1f6a.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$1F6A",
+    "len": 12,
+    "refs_disasm": [
+     "$13F1",
+     "$140D",
+     "$1429",
+     "$143E",
+     "$1456",
+     "$1480",
+     "$1489",
+     "$1513"
+    ]
+   },
+   "note": "DLI colour sources: $1F6A-$1F6D COLPM0-3, $1F6E COLPF0, $1F6F COLPF2, $1F70 COLPF2/COLPF1 sites, $1F73-$1F75 COLBK bands",
+   "size": 12,
+   "sha256": "a87b18d97b0333b39eb42249a9bdde55ff983749d5849f2f1a71399eaafeaf0d"
+  },
+  {
+   "path": "tables/dli_pal_mix_15ac.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$15AC",
+    "len": 12,
+    "refs_disasm": [
+     "$097B",
+     "$0985",
+     "$1492",
+     "$14D2",
+     "$1519",
+     "$152B",
+     "$1531",
+     "$1551",
+     "$1585"
+    ]
+   },
+   "note": "$15AC-$15B1 source + $15B2-$15B7 VBI-mixed copies (EOR $4F / AND $4E at $097E-$098C); DLI bands read the mixed half",
+   "size": 12,
+   "sha256": "84821566638f62bd9bb165114f08faf62464ee2165ada1e2bd52e2f6964f87fe"
+  },
+  {
+   "path": "tables/exclaim_hud_1214.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$1214",
+    "len": 31,
+    "refs_disasm": [
+     "$11A8"
+    ]
+   },
+   "note": "exclamation/ammo label source for the results block ($11A8 copies with -$20 to $05B2+; Y selects $1214+Y, up to $1239)",
+   "size": 31,
+   "sha256": "52f421fc246b02c7eab76dc4de29c1a5721ba90688889cee3cbf9c65db4daf62"
+  },
+  {
+   "path": "tables/hud_labels_1f86.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$1F86",
+    "len": 9,
+    "refs_disasm": [
+     "$06C8",
+     "$06DE"
+    ]
+   },
+   "note": "\"TIMESCORE\"; INIT copies 4+5 bytes with SBC #$A0 to $0593/$0597 (HUD label glyphs)",
+   "size": 9,
+   "sha256": "7c05aec67dba8d9c9be06c3e5fa02e267a1dfdc4550c9c012cb34bedabb97458"
+  },
+  {
+   "path": "tables/mission_msg6_11df.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$11DF",
+    "len": 6,
+    "refs_disasm": [
+     "$1249"
+    ]
+   },
+   "note": "6-char mission message source copied to $0580+ by MSG_COPY_1244",
+   "size": 6,
+   "sha256": "8c37960c57d0e7cd8173bd9dce1cf53d4a32d6ac4e6742d1f7ad7d145a9f4e0b"
+  },
+  {
+   "path": "tables/music_pitch_tables_08c1.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$08C1",
+    "len": 128,
+    "refs_disasm": [
+     "$088E",
+     "$0894",
+     "$089A",
+     "$08A0"
+    ]
+   },
+   "note": "title-music pitch tables: 4 x 32 bytes = ch1 $08C1, ch2 $08E1, ch3 $0901, ch4 $0921 (docs/atari_models.md 4e \u00a75)",
+   "size": 128,
+   "sha256": "39d2300a0ec9c502927ffa851a6c0038a55eeb0f2a0d968516f410f92646017b"
+  },
+  {
+   "path": "tables/next_bonus_str_11f1.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$11F1",
+    "len": 19,
+    "refs_disasm": [
+     "$10E8"
+    ]
+   },
+   "note": "\"NEXT BONUS TIME AT \" (screen codes = byte - $20 at $10E8-$10F2)",
+   "size": 19,
+   "sha256": "7960d066e3976fec1703dc90ab42a060e282bb6daa0d08a91d9b475d3da9e38d"
+  },
+  {
+   "path": "tables/pageflip_src_2500.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$2500",
+    "len": 18,
+    "refs_disasm": [
+     "$09CD"
+    ]
+   },
+   "note": "attract page-flip source: 18 bytes copied to $053A-$054B each VBI",
+   "size": 18,
+   "sha256": "07ede9ac853727fb4c299f7b75530eacd4820f6c4b633beddbb32d486463f42a"
+  },
+  {
+   "path": "tables/pm_lane_masks_1f76.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$1F76",
+    "len": 16,
+    "refs_disasm": [
+     "$0A9A",
+     "$0AC8"
+    ]
+   },
+   "note": "per-slot bit-lane masks: $1F76 = 03 0C 30 C0 (x2) for the OR-in layer, $1F7E = FC F3 CF 3F for the clear layer",
+   "size": 16,
+   "sha256": "5660d8eede0fdf04a4b148d1b45ce405950aba2ee36fe337b5264e97213d1698"
+  },
+  {
+   "path": "tables/pmg_glyph_sources_0945.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$0945",
+    "len": 32,
+    "refs_disasm": [
+     "$067E",
+     "$0684",
+     "$068A",
+     "$0690"
+    ]
+   },
+   "note": "4 player glyph shapes, 8 bytes each: $0945->$341C, $094D->$351C, $0955->$3620, $095D->$3720 (copied by INIT $067E-$0697)",
+   "size": 32,
+   "sha256": "309e14ee1ac37fef431120f852e1b4076b5b41dbb3b57415ac58bc6abdfc7b43"
+  },
+  {
+   "path": "tables/ptr_tables_1e80.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$1E80",
+    "len": 32,
+    "refs_disasm": [
+     "$13A6",
+     "$13AE",
+     "$13B5",
+     "$13BA",
+     "$13D8",
+     "$13DD"
+    ]
+   },
+   "note": "pointer pair tables used by COPY16_139E (target spawn / explosion glyph refresh). [open] values as stored are not coherent RAM pointers; identity unresolved - see docs/atari_assets.md open items",
+   "size": 32,
+   "sha256": "e31d0d2e7c5b90bb5449d991d1e98ff18d4998af0efea9fffa7f684f95bca6eb"
+  },
+  {
+   "path": "tables/rank_str_1204.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$1204",
+    "len": 20,
+    "refs_disasm": [
+     "$1015"
+    ]
+   },
+   "note": "\"ADMIRAL ENSIGN  !!!!\"; rank row $2EB8 = byte - $20 (half chosen by $04CE)",
+   "size": 20,
+   "sha256": "59b071aeab4abdfb167fbdf965ea246945e7763f20c278ae57bee6c64b9d5846"
+  },
+  {
+   "path": "tables/reload_str_1233.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$1233",
+    "len": 17,
+    "refs_disasm": [
+     "$11A8 (via Y up to $25)"
+    ]
+   },
+   "note": "\" RELOAD\" + padding; reached only through the $11A8 loop offset",
+   "size": 17,
+   "sha256": "53b83fd5ae7ab408213f5bb83ec1f112895945a8437718d5821fc39e37157460"
+  },
+  {
+   "path": "tables/row_offsets_15d4.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$15D4",
+    "len": 16,
+    "refs_disasm": [
+     "$0BA4",
+     "$0BCE",
+     "$0BD3",
+     "$0C9B",
+     "$0CFC",
+     "$128B",
+     "$136D"
+    ]
+   },
+   "note": "per-row DL offsets 0A 10 16 1C 22 28 32 32 38 ... (row-pair LMS patching)",
+   "size": 16,
+   "sha256": "2b9d84cb5886dfe0c4fd9ccf29c0dc2bfbcece85359fae35332ef4c337e6fe75"
+  },
+  {
+   "path": "tables/score_values_11d5.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$11D5",
+    "len": 8,
+    "refs_disasm": [
+     "$0D49"
+    ]
+   },
+   "note": "score-per-target-value table 00 01 01 03 03 05 05 10 (BCD add on hit)",
+   "size": 8,
+   "sha256": "8333536224d6e0fae54d6a670a341ebc463395c166768b319e065989ad6eadef"
+  },
+  {
+   "path": "tables/screenram_2500.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$2500",
+    "len": 2816,
+    "refs_disasm": [
+     "LMS targets throughout; rows decoded in screens/boot_rows.json"
+    ]
+   },
+   "note": "whole screen RAM region $2500-$2FFF as stored in the load image",
+   "size": 2816,
+   "sha256": "d3f0b9d80fedc32271150ce35ba81bbfcf7464a6bdb3d7f39384e98d4dd27bbe"
+  },
+  {
+   "path": "tables/sfx_boom_ctrl_1ee2.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$1EE2",
+    "len": 32,
+    "refs_disasm": [
+     "$0F13"
+    ]
+   },
+   "note": "explosion SFX AUDC2 envelope (volume 00->0F written low->high)",
+   "size": 32,
+   "sha256": "419e47ffb7df035bf4bf4449694da8628ebac6bb3172de6491205a4c75b0fa5b"
+  },
+  {
+   "path": "tables/sfx_boom_freq_1f02.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$1F02",
+    "len": 32,
+    "refs_disasm": [
+     "$0F0D"
+    ]
+   },
+   "note": "explosion SFX AUDF2 envelope 40..5F",
+   "size": 32,
+   "sha256": "ca2a4fe727faaecf16ecd130a86e0885c5540c05375340445071c0657555fd42"
+  },
+  {
+   "path": "tables/sfx_ch3_pattern_1f22.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$1F22",
+    "len": 16,
+    "refs_disasm": [
+     "$0F3C"
+    ]
+   },
+   "note": "type-5/6 periodic noise AUDC3 pattern, $14 & $0F indexed",
+   "size": 16,
+   "sha256": "6d29a3505e4776beabe7c56008ec7fe6fab060c91d2c8f7044ca5314b4c34428"
+  },
+  {
+   "path": "tables/sfx_ch4_pattern_1f32.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$1F32",
+    "len": 16,
+    "refs_disasm": [
+     "$0F62"
+    ]
+   },
+   "note": "type-7 tone AUDC4 pattern, ($14>>2) & $0F indexed",
+   "size": 16,
+   "sha256": "a8ca8f180af57af141d5e165b66a5129b3d20a27ef5958fa4607315bf0b9532d"
+  },
+  {
+   "path": "tables/sfx_shot_ctrl_1ec2.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$1EC2",
+    "len": 32,
+    "refs_disasm": [
+     "$0EF8"
+    ]
+   },
+   "note": "shot SFX AUDC1 envelope (volume 08->00 written low->high order)",
+   "size": 32,
+   "sha256": "cd8f79c12954ddc9d851243a65b1d614b780baa6e346d6243bccf61755a7f758"
+  },
+  {
+   "path": "tables/sfx_shot_freq_1ea2.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$1EA2",
+    "len": 32,
+    "refs_disasm": [
+     "$0EFE"
+    ]
+   },
+   "note": "shot SFX AUDF1 envelope (freq), indexed by $3084 after DEC",
+   "size": 32,
+   "sha256": "b849bb0f35d3e49ab199191eaf425848203239bf5fd27351446026049a9ddbdd"
+  },
+  {
+   "path": "tables/shot_shape_tbl_1f42.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$1F42",
+    "len": 16,
+    "refs_disasm": [
+     "$0A65-$0A6B (table select)",
+     "$0A73",
+     "$0AC6"
+    ]
+   },
+   "note": "shot/explosion shape tables selected by shot life: $1F42 (life >= $90 or < $68) and $1F4A ($68..$8F); 8 bytes each, 2 bits/pixel after AND #$C0",
+   "size": 16,
+   "sha256": "94e97c92d5d7f5dad309c379d922530f0c803c6f348ee92fe166a6bee6656d32"
+  },
+  {
+   "path": "tables/shot_shape_tbl_1f52.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$1F52",
+    "len": 8,
+    "refs_disasm": [
+     "[open] no reference found"
+    ]
+   },
+   "note": "third 8-byte pattern after the two shot tables; no reader found in the reachable image (kept for completeness)",
+   "size": 8,
+   "sha256": "824d5539cfad095ba33d7553aff77d991feeb6b62104588afae10fba545c8a01"
+  },
+  {
+   "path": "tables/slot_lookup_1f8f.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$1F8F",
+    "len": 8,
+    "refs_disasm": [
+     "$0E8A"
+    ]
+   },
+   "note": "identity 00..07: shot slot = $1F8F[(player<<2)+ammo]",
+   "size": 8,
+   "sha256": "8a851ff82ee7048ad09ec3847f1ddf44944104d2cbd17ef4e3db22c6785a0d45"
+  },
+  {
+   "path": "tables/type_delay_15dd.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$15DD",
+    "len": 8,
+    "refs_disasm": [
+     "$0C69"
+    ]
+   },
+   "note": "TYPE_DELAY table (target move cadence)",
+   "size": 8,
+   "sha256": "6a104f926281d94ffabe656babde7b5aaf1b81d8c377a355671cbe94740e71ac"
+  },
+  {
+   "path": "tables/type_dir_15e7.bin",
+   "source": {
+    "kind": "image_range",
+    "addr": "$15E7",
+    "len": 8,
+    "refs_disasm": [
+     "$0C7A"
+    ]
+   },
+   "note": "TYPE_DIR table (initial target direction)",
+   "size": 8,
+   "sha256": "b4d29d956eb48f265f5448eb72ca54bed69105afa36c1d6dcf78657f8ca1cd58"
+  }
+ ]
+}

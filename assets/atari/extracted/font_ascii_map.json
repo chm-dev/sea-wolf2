@@ -1,0 +1,271 @@
+{
+ "note": "mode-2 charset $2000 glyph -> ASCII mapping. basis: 'verified' = proven by an on-screen string rendered through a known ASCII-minus-0x20 screen-code path; 'visual' = decoded by reading the extracted bitmap (no on-screen instance observed); everything else is graphics/special (see FONT_SPECIAL notes in tools/extract_atari_assets.py). Screen code = ASCII - 0x20 for the verified set (rank row $1015, message row $10E8, results labels $11A8, BCD nibble|$10 at $1358).",
+ "glyphs": {
+  "$00": {
+   "ascii": " ",
+   "basis": "verified",
+   "note": "space; on-screen text rows contain spaces"
+  },
+  "$01": {
+   "ascii": "!",
+   "basis": "verified",
+   "note": "exclamation; \"!!!!\" ammo marks via $11A8 path"
+  },
+  "$08": {
+   "ascii": "(",
+   "basis": "verified",
+   "note": "paren; \"(C) (P)\" title line via ASCII-0x20 path"
+  },
+  "$09": {
+   "ascii": ")",
+   "basis": "verified",
+   "note": "paren; \"(C) (P)\" title line"
+  },
+  "$0F": {
+   "ascii": "/",
+   "basis": "verified",
+   "note": "slash; \"BALLY/MIDWAY\" title line"
+  },
+  "$10": {
+   "ascii": "0",
+   "basis": "verified",
+   "note": "digit; BCD display adds $10 to nibble ($1358)"
+  },
+  "$11": {
+   "ascii": "1",
+   "basis": "verified",
+   "note": "digit; BCD display"
+  },
+  "$12": {
+   "ascii": "2",
+   "basis": "verified",
+   "note": "digit; BCD display"
+  },
+  "$13": {
+   "ascii": "3",
+   "basis": "verified",
+   "note": "digit; BCD display"
+  },
+  "$14": {
+   "ascii": "4",
+   "basis": "verified",
+   "note": "digit; BCD display"
+  },
+  "$15": {
+   "ascii": "5",
+   "basis": "verified",
+   "note": "digit; BCD display"
+  },
+  "$16": {
+   "ascii": "6",
+   "basis": "verified",
+   "note": "digit; BCD display"
+  },
+  "$17": {
+   "ascii": "7",
+   "basis": "verified",
+   "note": "digit; BCD display"
+  },
+  "$18": {
+   "ascii": "8",
+   "basis": "verified",
+   "note": "digit; BCD display"
+  },
+  "$19": {
+   "ascii": "9",
+   "basis": "verified",
+   "note": "digit; BCD display"
+  },
+  "$1A": {
+   "ascii": ":",
+   "basis": "verified",
+   "note": "colon; \"LEVEL:\"/\"TIME\" rows; string $11xx path"
+  },
+  "$21": {
+   "ascii": "A",
+   "basis": "verified",
+   "note": "rank row ADMIRAL/ENSIGN via $1015 (ASCII-0x20)"
+  },
+  "$22": {
+   "ascii": "B",
+   "basis": "verified",
+   "note": "rank/message path"
+  },
+  "$23": {
+   "ascii": "C",
+   "basis": "verified",
+   "note": "rank/message path"
+  },
+  "$24": {
+   "ascii": "D",
+   "basis": "verified",
+   "note": "rank row ADMIRAL"
+  },
+  "$25": {
+   "ascii": "E",
+   "basis": "verified",
+   "note": "rank row ENSIGN"
+  },
+  "$26": {
+   "ascii": "F",
+   "basis": "verified",
+   "note": "rank/message path"
+  },
+  "$27": {
+   "ascii": "G",
+   "basis": "verified",
+   "note": "rank row ENSIGN"
+  },
+  "$28": {
+   "ascii": "H",
+   "basis": "verified",
+   "note": "rank/message path"
+  },
+  "$29": {
+   "ascii": "I",
+   "basis": "verified",
+   "note": "rank row ADMIRAL"
+  },
+  "$2A": {
+   "ascii": "J",
+   "basis": "visual",
+   "note": "alphabetical run $21-$3A = A-Z"
+  },
+  "$2B": {
+   "ascii": "K",
+   "basis": "visual",
+   "note": "alphabetical run"
+  },
+  "$2C": {
+   "ascii": "L",
+   "basis": "verified",
+   "note": "rank row ADMIRAL"
+  },
+  "$2D": {
+   "ascii": "M",
+   "basis": "verified",
+   "note": "rank row ADMIRAL"
+  },
+  "$2E": {
+   "ascii": "N",
+   "basis": "verified",
+   "note": "message NEXT BONUS"
+  },
+  "$2F": {
+   "ascii": "O",
+   "basis": "verified",
+   "note": "message BONUS/TIME"
+  },
+  "$30": {
+   "ascii": "P",
+   "basis": "verified",
+   "note": "rank/message path"
+  },
+  "$31": {
+   "ascii": "Q",
+   "basis": "visual",
+   "note": "alphabetical run"
+  },
+  "$32": {
+   "ascii": "R",
+   "basis": "verified",
+   "note": "rank row ADMIRAL"
+  },
+  "$33": {
+   "ascii": "S",
+   "basis": "verified",
+   "note": "HUD SCORE"
+  },
+  "$34": {
+   "ascii": "T",
+   "basis": "verified",
+   "note": "HUD TIME"
+  },
+  "$35": {
+   "ascii": "U",
+   "basis": "visual",
+   "note": "alphabetical run"
+  },
+  "$36": {
+   "ascii": "V",
+   "basis": "visual",
+   "note": "alphabetical run"
+  },
+  "$37": {
+   "ascii": "W",
+   "basis": "visual",
+   "note": "alphabetical run"
+  },
+  "$38": {
+   "ascii": "X",
+   "basis": "visual",
+   "note": "alphabetical run"
+  },
+  "$39": {
+   "ascii": "Y",
+   "basis": "visual",
+   "note": "alphabetical run"
+  },
+  "$3A": {
+   "ascii": "Z",
+   "basis": "visual",
+   "note": "alphabetical run"
+  },
+  "$70": {
+   "ascii": "p",
+   "basis": "visual",
+   "note": "lowercase run $70-$7A = p-z (no on-screen instance)"
+  },
+  "$71": {
+   "ascii": "q",
+   "basis": "visual",
+   "note": "lowercase run"
+  },
+  "$72": {
+   "ascii": "r",
+   "basis": "visual",
+   "note": "lowercase run"
+  },
+  "$73": {
+   "ascii": "s",
+   "basis": "visual",
+   "note": "lowercase run"
+  },
+  "$74": {
+   "ascii": "t",
+   "basis": "visual",
+   "note": "lowercase run"
+  },
+  "$75": {
+   "ascii": "u",
+   "basis": "visual",
+   "note": "lowercase run"
+  },
+  "$76": {
+   "ascii": "v",
+   "basis": "visual",
+   "note": "lowercase run"
+  },
+  "$77": {
+   "ascii": "w",
+   "basis": "visual",
+   "note": "lowercase run"
+  },
+  "$78": {
+   "ascii": "x",
+   "basis": "visual",
+   "note": "lowercase run"
+  },
+  "$79": {
+   "ascii": "y",
+   "basis": "visual",
+   "note": "lowercase run"
+  },
+  "$7A": {
+   "ascii": "z",
+   "basis": "visual",
+   "note": "lowercase run"
+  }
+ },
+ "sha256_charset_mode2": "a126c984a1183458bf453af30d1bf7ca05af241b11d66e848eafd98ac392a16b"
+}
