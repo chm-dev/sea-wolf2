@@ -269,11 +269,13 @@ def tile_bytes(colours_local):
 
 # ---------------------------------------------------------------- Stage 5 text
 # Rows the runtime text engine owns: the bottom HUD on Atari visible rows
-# 24/25 (SCORE/TIME labels + value row).  The rank word and bonus message are
-# NOT drawn on the gameplay screen (docs/atari_states.md: the rank line exists
-# on the title page only), so they are not engine rows.  The bake masks those
-# cells/rows to their background so the engine can stream glyphs in over them.
-ENGINE_ROWS = (24, 25)
+# 24/25 (SCORE/TIME labels + value row) plus the bonus-message row on visible
+# row 19 (NT 20, "NEXT BONUS TIME AT <threshold>", bonus state only).  The
+# rank word is NOT drawn on the gameplay screen (docs/atari_states.md: the
+# rank line exists on the title page only), so it is not an engine row.  The
+# bake masks those cells/rows to their background so the engine can stream
+# glyphs in over them.
+ENGINE_ROWS = (19, 24, 25)
 SCROLL_ROW = 21              # player-0 row for the optional pre-shifted strip
 # glyph tiles the engine needs (screen codes, incl. inverse variants); order
 # is fixed and mirrored by src/nes/gfx_text.h (GT_TILE_<code> = index)
@@ -281,6 +283,7 @@ TEXT_CODES = ([0x00, 0x01, 0x02, 0x03]
               + [0x10 + i for i in range(10)]
               + [0x21, 0x22, 0x23, 0x24, 0x25, 0x27, 0x29, 0x2C,
                  0x2D, 0x2E, 0x2F, 0x32, 0x33, 0x34, 0x35, 0x38]
+              + [0x80]                       # inverse blank (filled block)
               + [0x90 + i for i in range(10)]
               + [0xA3, 0xA5, 0xA9, 0xAD, 0xAF, 0xB2, 0xB3, 0xB4])
 GT_BASE = 200                 # first CHR tile index the engine glyphs use
@@ -324,15 +327,29 @@ def quantize_cells(nes_idx, max_cols=4, rounds=12):
 
 
 # Nametable cells the runtime HUD streams (mirror of nes_hud.c hud_row /
-# hud_col: NT rows 25/26 = Atari visible rows 24/25, the bottom HUD).  The
-# rank word and bonus message are not drawn on the gameplay screen, so they
-# are not streamed.  The scene generator masks exactly these cells to their
-# row fill, so the glyph palette [bg, fg] covers fill + glyphs with one slot
-# and no picture colour is left inside a glyph-owned cell.
+# hud_col, same order).  NT row = Atari visible row + 1.  The bake resamples
+# the mode-2 HUD rows 1:1 (NES col == Atari col), and the NES nametable is
+# only 32 columns wide, so Atari columns >= 32 fall off the nametable and are
+# not streamed (the P1 SCORE label / P1 score blocks and the last message
+# digit live there on the Atari; see the report).  Within cols 0..31:
+#   NT 20 (vis 19) cols  8..31  bonus message row (bonus state only)
+#   NT 25 (vis 24) cols  4..10 SCORE | 18..23 TIME | 31 P1-SCORE pad
+#   NT 26 (vis 25) cols  3..10 P0 score | 12..17 P0 pips+RELOAD |
+#                   19..22 timer | 25..30 P1 pips+RELOAD | 31 P1-score pad
+# The rank word is not drawn on the gameplay screen, so it is not streamed.
+# The scene generator masks exactly these cells to their row fill, so the
+# glyph palette [bg, fg] covers fill + glyphs with one slot and no picture
+# colour is left inside a glyph-owned cell.
 HUD_CELLS = (
-    [(25, 1), (25, 2), (25, 3), (25, 4), (25, 5), (25, 12), (25, 13),
-     (25, 14), (25, 15)]
-    + [(26, c) for c in range(32)]
+    [(20, c) for c in range(8, 32)]      # message row (cols 8..31; 32 off-NT)
+    + [(25, c) for c in range(4, 11)]   # SCORE label P0
+    + [(25, c) for c in range(18, 24)]  # TIME label
+    + [(25, 31)]                        # P1 SCORE pad (rest off-NT)
+    + [(26, c) for c in range(3, 11)]   # P0 score
+    + [(26, c) for c in range(12, 18)]  # P0 pips / RELOAD
+    + [(26, c) for c in range(19, 23)]  # timer
+    + [(26, c) for c in range(25, 31)]  # P1 pips / RELOAD
+    + [(26, 31)]                        # P1 score pad (rest off-NT)
 )
 
 
