@@ -4,6 +4,23 @@ Status: `[ ]` open · `[~]` fixed, waiting for the user's playtest · `[x]` conf
 
 # BUGS
 
+## USER PLAYTEST 2026-12-16 (after the display fixes, ROM built 2026-12-16 ~16:00, commit 591c31c)
+The user ran the ROM in Mesen. Title is now closer to the original. Their verdict, verbatim
+summarised (details in `NEXT_SESSION.md`):
+- [ ] **Text layout: title/HUD shifted right and off screen** (fonts 1:1 by gate G1, but the
+  1:1 text was NOT re-laid-out for the 32-column NES screen). Title and subtitles must be
+  **centered**; `LEVEL: ADMIRAL` should be moved somewhere else; HUD must be **squeezed and
+  reorganised** to fit the screen (currently right-hand SCORE/score and part of BALLY/MIDWAY
+  are cut off at the 32-column nametable edge; measured: Atari text spans cols 2-37 title,
+  3-37 HUD).
+- [ ] **Black (left) sub is the wrong sprite / inverted colours, weird outline.** The
+  submarine should be black. (The sub hull is the black `$00` object the decode cannot
+  explain — see the colour residuals in HANDOFF.)
+- [ ] **Gameplay is completely botched** — everything about it is wrong (the user's words).
+  Gameplay code (`src/game.c`, `src/objects.c`) has not been touched since the stop (3d2f9a9);
+  the previous "gameplay wrong" report stands unresolved. Needs the deep-dive in
+  `NEXT_SESSION.md` §3.
+
 - [~] **G0-1 (2026-12-16, remediation) Flat blue screen / screen offset follows PPU writes.**
   Real Mesen frame was a uniform blue field. Root cause: the hand-written NMI
   (`src/nes/nes_nmi.s`) wrote `$2006` for the HUD ring and upload chunks and never restored

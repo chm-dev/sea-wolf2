@@ -667,3 +667,19 @@ STAGE3_DISPLAY §8, HANDOFF.
   only 93.28%, no gain). Verified: COLPM0-3=$2A gold, HPOSP=$303B-$303E = 40 48 C0 C8, missiles
   all 0; the gold ship at y181-190 x192-255 is a PMG player (shape $3620); clouds/sun/hills are
   playfield INIT colours. Sub mechanism (black $00 hull) unresolved. Recorded in HANDOFF.
+
+### 2026-12-16 - USER PLAYTEST after the display fixes; next-session deep-dive brief written
+
+- User ran the ROM (commit 591c31c) in Mesen: title closer to the original. New findings (in
+  BUGS&FEATS.md -> "USER PLAYTEST 2026-12-16" and NEXT_SESSION.md):
+  1. 1:1 fonts were never re-laid-out for the 32-col NES screen: title/subtitles run off the
+     right edge (should be centred), LEVEL: ADMIRAL must move, HUD must be squeezed/reorga-
+     nised to fit (Atari text spans cols 2-37 title / 3-37 HUD; nametable 32 cols).
+  2. The black (left) sub is the wrong drawing: inverted colours, weird outline; should be
+     black.
+  3. Gameplay is completely botched; gameplay code unchanged since the stop (3d2f9a9).
+- Wrote `NEXT_SESSION.md`: deep-dive brief for the next lead (orchestrator): user verdict,
+  evidence (measured column spans, decode residuals, PMG facts), suggested order (text
+  re-layout -> black sub / colour residuals -> gameplay vs Atari models + real-input S4),
+  subagent rules (qwen4-fast xhigh, one at a time, lead verifies), gate scripts.
+- HANDOFF.md rewritten (short) pointing at NEXT_SESSION.md; BUGS&FEATS entries added (open).
