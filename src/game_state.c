@@ -18,6 +18,9 @@
 
 unsigned char sw_st[ST_LEN];
 unsigned char sw_os[OS_LEN];
+/* screen-side latches (Stage 5): set by the bonus-continuation branch
+ * ($10E1 -> $10E8 message write), cleared by INIT_SHARED on every init */
+unsigned char gs_msg = 0;
 
 const unsigned char sw_score_table[8] = { 0x00, 0x01, 0x01, 0x03, 0x03,
                                           0x05, 0x05, 0x10 };   /* $11D5 */
@@ -53,6 +56,7 @@ static void init_shared(void)
 {
     unsigned char i;
     for (i = 0; i < ST_LEN; i++) sw_st[i] = 0;      /* $3000-$30FF clear */
+    gs_msg = 0;                                     /* message row cleared */
     sw_st[ST_QUAL0] = 1;                            /* $30A8=$30A9=$01   */
     sw_st[ST_QUAL0 + 1] = 1;
     sw_st[ST_PRES_PHASE] = 0x9F;                   /* $307B init        */
@@ -154,7 +158,8 @@ void gs_round_end_check(void)
     if (sw_st[ST_QUAL0] || sw_st[ST_QUAL0 + 1]) {
         /* bonus continuation ($10E1): timeout high byte zeroed, threshold
          * += BCD $45, timer re-armed to $30, mode stays 0.  The "NEXT BONUS
-         * TIME AT" message row is screen-side (Stage 5). */
+         * TIME AT" message row ($10E8) is the screen-side gs_msg latch. */
+        gs_msg = 1;
         sw_os[OS_TOUT_LO + 1] = 0x00;
         carry = 0;
         lo = bcd_add(sw_st[ST_THR_LO], BONUS_STEP, &carry);

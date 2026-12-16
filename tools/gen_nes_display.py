@@ -138,6 +138,59 @@ def resample(img, text_rows):
 
 
 # ------------------------------------------------------------------ palettes
+def build_palettes_engine(nes_idx, bgs):
+    """Stage 5: the original greedy packer (0 merges on the masked frame),
+    then an engine post-pass.  Each engine cell row-pair gets a palette whose
+    first two entries are [bg, foreground] so the runtime glyph tiles
+    (colour 0 = bg, colour 1 = fg) render light-on-dark.  A shared slot is
+    only ever REORDERED (free for picture cells); a dedicated one is taken
+    from an unused (padding) slot.  Never steals from a used slot."""
+    backdrop, pal_bytes, assign, merges, cnt = build_palettes(nes_idx)
+
+    def lum(c):
+        r, g, b = NES_PAL[c]
+        return r + g + b
+
+    brightest = max(cnt, key=lum)
+    eng = {}
+    for r in ENGINE_ROWS:
+        cy = (8 + 8 * r) // 16
+        eng.setdefault(cy, []).append(r)
+    usage = Counter()
+    for (cy, _x), p in assign.items():
+        if cy not in eng:
+            usage[p] += 1
+    pad = [p for p in range(4) if usage[p] == 0]
+    taken = set()
+    for cy in sorted(eng):
+        rows = eng[cy]
+        bg = bgs[rows[0]]
+        cand = [p for p in range(4)
+                if p not in taken and bg in pal_bytes[p]
+                and len(set(pal_bytes[p]) - {bg}) >= 1]
+        if cand:
+            p = min(cand)
+        elif pad:
+            p = pad.pop(0)
+            pal_bytes[p] = [bg, brightest,
+                            pal_bytes[p][2] if len(pal_bytes[p]) > 2 else bg,
+                            bg]
+        else:
+            p = min(range(4), key=lambda q: usage[q])
+        pal = pal_bytes[p]
+        fg = max((c for c in set(pal) if c != bg), key=lum)
+        pal_bytes[p] = [bg, fg] + [c for c in pal if c != bg and c != fg]
+        pal_bytes[p] = (pal_bytes[p] + [bg] * 4)[:4]
+        taken.add(p)
+        for key in list(assign):
+            if key[0] == cy:
+                assign[key] = p
+    return backdrop, pal_bytes, assign, merges, cnt
+
+def fs_key(s):
+    return frozenset(s)
+
+
 def build_palettes(nes_idx):
     """Pack the frame's NES colours into <=4 BG palettes (4 entries each).
 
@@ -216,11 +269,129 @@ def tile_bytes(colours_local):
     return list(p0) + list(p1)
 
 
+# ---------------------------------------------------------------- Stage 5 text
+# Rows the runtime text engine owns (docs/STAGE5_FLOW.md): 15 (rank word +
+# high-score digits), 20 (bonus message), 25/26 (HUD).  The bake masks those
+# cells/rows to their background so the engine can stream glyphs in over them.
+ENGINE_ROWS = (15, 20, 25, 26)
+# row -> Atari column spans masked on that row (None = whole row)
+ENGINE_MASKS = {15: ((2, 10), (32, 38)), 20: None, 25: None, 26: None}
+# glyph tiles the engine needs (screen codes, incl. inverse variants); order
+# is fixed and mirrored by src/nes/gfx_text.h (GT_TILE_<code> = index)
+TEXT_CODES = ([0x00, 0x01, 0x02, 0x03]
+              + [0x10 + i for i in range(10)]
+              + [0x21, 0x22, 0x23, 0x24, 0x25, 0x27, 0x29, 0x2C,
+                 0x2D, 0x2E, 0x2F, 0x32, 0x33, 0x34, 0x35, 0x38]
+              + [0x90 + i for i in range(10)]
+              + [0xA3, 0xA5, 0xA9, 0xAD, 0xAF, 0xB2, 0xB3, 0xB4])
+GT_BASE = 200                 # first CHR tile index the engine glyphs use
+
+
+def quantize_cells(nes_idx, max_cols=4, rounds=12):
+    """Flatten any 16x16 cell with more colours than one palette can hold by
+    folding its rarest colour into the cell's dominant one (globally, so other
+    cells stay consistent).  Only triggers on the dithered horizon band; the
+    effect is a slightly coarser dither there (documented in STAGE5_FLOW.md)."""
+    for _ in range(rounds):
+        worst = None
+        for cy in range(15):
+            for cx in range(16):
+                cnt = Counter()
+                for yy in range(cy * 16, min(cy * 16 + 16, 224)):
+                    if yy < 8:
+                        continue
+                    for xx in range(cx * 16, cx * 16 + 16):
+                        cnt[nes_idx[yy - 8][xx]] += 1
+                if len(cnt) > max_cols:
+                    worst = (cy, cx, cnt)
+                    break
+            if worst:
+                break
+        if worst is None:
+            break
+        cy, cx, cnt = worst
+        ordered = sorted(cnt.items(), key=lambda kv: -kv[1])
+        keep = [c for c, _ in ordered[:max_cols]]
+        drop = [c for c, _ in ordered[max_cols:]]
+        target = ordered[0][0]
+        mapping = {c: target for c in drop}
+        for yy in range(216):
+            row = nes_idx[yy]
+            for xx in range(256):
+                if row[xx] in mapping:
+                    row[xx] = mapping[row[xx]]
+        del keep
+    return nes_idx
+
+
+def mask_engine_rows(nes_img, white):
+    """Flatten engine-owned cells/rows to their background colour; returns
+    per-row background colours (Atari row -> NES colour index).  Rows 25/26
+    share one background so the HUD palette stays a single [bg, WHITE] pair.
+    nes_img rows are NES pixel rows: Atari row r = pixel rows r*8..r*8+7."""
+    bgs = {}
+    fills = {}
+    for r in ENGINE_ROWS:
+        spans = ENGINE_MASKS[r]
+        pix = [nes_img[r * 8 + y] for y in range(8)]
+        if spans is None:
+            allc = Counter()
+            for row in pix:
+                allc.update(row)
+            fills[r] = allc.most_common(1)[0][0]
+        else:
+            outside = [row[x] for row in pix for x in range(256)
+                       if not any(a * 8 <= K.src_x_for_nes(x) < (b + 1) * 8
+                                  for a, b in spans)]
+            fills[r] = (Counter(outside).most_common(1)[0][0]
+                        if outside else white)
+    if 25 in fills and 26 in fills:
+        fills[25] = fills[26]
+    for r in ENGINE_ROWS:
+        spans = ENGINE_MASKS[r]
+        bgs[r] = fills[r]
+        if spans is None:
+            for y in range(8):
+                nes_img[r * 8 + y] = [fills[r]] * 256
+        else:
+            for x in range(256):
+                if any(a * 8 <= K.src_x_for_nes(x) < (b + 1) * 8
+                       for a, b in spans):
+                    for y in range(8):
+                        nes_img[r * 8 + y][x] = fills[r]
+    return bgs
+
+
+def emit_text_glyphs(cs2):
+    """gfx_text.{c,h}: one 16-byte CHR tile per screen code in TEXT_CODES."""
+    tiles, mapping = [], {}
+    for code in TEXT_CODES:
+        inv = code & 0x80
+        g = code & 0x7F
+        p0 = bytearray(8)
+        p1 = bytearray(8)
+        for ly in range(8):
+            gb = cs2[g * 8 + ly]
+            for lx in range(8):
+                on = 1 if (gb >> (7 - lx)) & 1 else 0
+                if inv:
+                    on = 1 - on
+                if on:                       # colour index 1 (white entry)
+                    p0[ly] |= 1 << (7 - lx)
+        tiles.append(bytes(p0) + bytes(p1))
+        mapping[code] = len(tiles) - 1
+    return tiles, mapping
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("scenario")
     ap.add_argument("frame", type=int)
     ap.add_argument("--name", required=True)
+    ap.add_argument("--tile-cap", type=int, default=GT_BASE,
+                    help="scene tile index cap (engine glyphs live above it)")
+    ap.add_argument("--emit-text", action="store_true",
+                    help="also write src/nes/gfx_text.{c,h} (engine glyphs)")
     args = ap.parse_args()
 
     trace = ROOT / "tests" / "data" / f"atari_trace_{args.scenario}.json"
@@ -233,8 +404,13 @@ def main() -> int:
     text_rows = {r for r in range(27) if row_table[r]["kind"] == "mode2"}
     nes = resample(img, text_rows)
     nes_idx = [[gtia_to_nes(v) for v in row] for row in nes]
+    # Stage 5: flatten over-wide cells first (mask fill colours then agree),
+    # then flatten the rows/cells the runtime text engine owns
+    nes_idx = quantize_cells(nes_idx)
+    bgs = mask_engine_rows(nes_idx, nes_nearest((255, 255, 255)))
 
-    backdrop, pal_bytes, cellpal, merges, cnt = build_palettes(nes_idx)
+    backdrop, pal_bytes, cellpal, merges, cnt = build_palettes_engine(
+        nes_idx, bgs)
 
     # global NES colour -> palette-entry index within its palette; we assign
     # each tile a palette from its 16x16 cell and map colours through it.
@@ -251,7 +427,7 @@ def main() -> int:
         hit = tile_cache.get(key)
         if hit:
             return hit[0]
-        if next_tile[0] >= 255:      # reserve 255 for the blank/border tile
+        if next_tile[0] >= args.tile_cap:      # engine glyphs live above cap
             return 0
         loc = [0] * 64
         lm = {c: i for i, c in enumerate(pal)}
@@ -411,6 +587,31 @@ def main() -> int:
         f.write("#define GD_%s_OAM_N %d\n" % (args.name.upper(), oam_n))
         f.write("extern const unsigned char gd_%s_oam[%d];\n" % (args.name, 4 * oam_n))
         f.write("#endif\n")
+    if args.emit_text:
+        tiles, mapping = emit_text_glyphs(CS2)
+        tc = ROOT / "src" / "nes" / "gfx_text.c"
+        th = ROOT / "src" / "nes" / "gfx_text.h"
+        flat = [b for t in tiles for b in t]
+        with open(tc, "w") as f:
+            f.write("/* GENERATED by tools/gen_nes_display.py --emit-text */\n")
+            f.write('#include "gfx_text.h"\n\n')
+            f.write("const unsigned char gd_text_chr[%d] = {" % len(flat))
+            f.write(",".join(str(b) for b in flat))
+            f.write("};\n\n")
+            m = [0xFF] * 256
+            for code, i in mapping.items():
+                m[code] = i
+            f.write("const unsigned char gd_text_map[256] = {")
+            f.write(",".join(str(b) for b in m))
+            f.write("};\n")
+        with open(th, "w") as f:
+            f.write("#ifndef GFX_TEXT_H\n#define GFX_TEXT_H\n")
+            f.write("#define GT_TILES %d\n" % len(tiles))
+            f.write("#define GT_BASE %d\n" % GT_BASE)
+            f.write("extern const unsigned char gd_text_chr[];\n")
+            f.write("extern const unsigned char gd_text_map[256];\n")
+            f.write("#endif\n")
+        print("wrote", tc, th)
     bd = ROOT / "build" / "stage3"
     bd.mkdir(parents=True, exist_ok=True)
     (bd / f"{args.name}_report.json").write_text(json.dumps(report, indent=1))

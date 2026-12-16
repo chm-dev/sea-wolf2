@@ -5,7 +5,7 @@
   {
    "name": "frame loop advances",
    "ok": true,
-   "detail": "64 -> 94"
+   "detail": "0 -> 23"
   },
   {
    "name": "boot = attract mode ($04C6=1)",

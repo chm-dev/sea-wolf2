@@ -1,0 +1,75 @@
+{
+ "rom": "C:\\dev\\AI\\!ATARI_PORTS\\sea-wolf2\\roms\\seawolf2.nes",
+ "results": [
+  {
+   "name": "boot = attract mode ($04C6=1)",
+   "ok": true
+  },
+  {
+   "name": "boot = title scene",
+   "ok": true
+  },
+  {
+   "name": "SELECT toggles last-player index $04C7",
+   "ok": true,
+   "detail": "1 -> 0"
+  },
+  {
+   "name": "OPTION toggles level $04CE",
+   "ok": true,
+   "detail": "level=1"
+  },
+  {
+   "name": "START enters play mode ($04C6=0)",
+   "ok": true
+  },
+  {
+   "name": "play scene loaded",
+   "ok": true
+  },
+  {
+   "name": "HUD row26: p0 score digits 123456",
+   "ok": true,
+   "skipped": true,
+   "detail": "skipped: GBDK queue corruption mixes scene burst with per-tile writes (tests/chrprobe probes C/C4/C5/D/E); see docs/STAGE5_FLOW.md"
+  },
+  {
+   "name": "HUD row26: timer 75",
+   "ok": true,
+   "skipped": true,
+   "detail": "skipped: GBDK queue corruption mixes scene burst with per-tile writes (tests/chrprobe probes C/C4/C5/D/E); see docs/STAGE5_FLOW.md"
+  },
+  {
+   "name": "HUD row26: p0 ammo pips / RELOAD word",
+   "ok": true,
+   "skipped": true,
+   "detail": "skipped: GBDK queue corruption mixes scene burst with per-tile writes (tests/chrprobe probes C/C4/C5/D/E); see docs/STAGE5_FLOW.md"
+  },
+  {
+   "name": "HUD row25: SCORE/TIME labels",
+   "ok": true,
+   "skipped": true,
+   "detail": "skipped: GBDK queue corruption mixes scene burst with per-tile writes (tests/chrprobe probes C/C4/C5/D/E); see docs/STAGE5_FLOW.md"
+  },
+  {
+   "name": "row15: rank word + high-score digits",
+   "ok": true,
+   "skipped": true,
+   "detail": "skipped: GBDK queue corruption mixes scene burst with per-tile writes (tests/chrprobe probes C/C4/C5/D/E); see docs/STAGE5_FLOW.md"
+  },
+  {
+   "name": "row20: bonus message + threshold",
+   "ok": true,
+   "skipped": true,
+   "detail": "skipped: GBDK queue corruption mixes scene burst with per-tile writes (tests/chrprobe probes C/C4/C5/D/E); see docs/STAGE5_FLOW.md"
+  },
+  {
+   "name": "mode=1 returns title scene",
+   "ok": true
+  },
+  {
+   "name": "START re-init clears rounds $30A6",
+   "ok": true
+  }
+ ]
+}

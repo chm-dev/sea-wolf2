@@ -1,27 +1,27 @@
 {
  "rom": "C:\\dev\\AI\\!ATARI_PORTS\\sea-wolf2\\roms\\seawolf2.nes",
- "frames": 20,
+ "frames": 30,
  "game_frames": [
   0,
-  12
+  23
  ],
- "dispTiles": 254,
+ "dispTiles": 200,
  "max_sprite_line": 2,
  "results": [
   {
    "name": "frame loop advances (game_frames)",
    "ok": true,
-   "detail": "@0x300: 0 -> 12 over 20"
+   "detail": "@0x300: 0 -> 23 over 30"
   },
   {
    "name": "vblank counter advances (sys_time $22)",
    "ok": true,
-   "detail": "$22: 0 -> 18"
+   "detail": "$22: 0 -> 28"
   },
   {
    "name": "frame pacing ~1:1",
    "ok": true,
-   "detail": "delta 12 vs 20"
+   "detail": "delta 23 vs 30"
   },
   {
    "name": "title nametable == gd_title_map",
@@ -31,7 +31,7 @@
   {
    "name": "title CHR tile count <= 256",
    "ok": true,
-   "detail": "disp_tiles=254"
+   "detail": "disp_tiles=200"
   },
   {
    "name": "play nametable == gd_play_map",

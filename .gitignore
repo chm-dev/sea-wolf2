@@ -15,3 +15,4 @@ shots/
 tools/__pycache__/
 __pycache__/
 *.pyc
+tests/chrprobe/*.nes

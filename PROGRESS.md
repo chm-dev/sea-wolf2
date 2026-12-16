@@ -303,3 +303,20 @@ Known limits + playtest checklist: `docs/STAGE4_GAMEPLAY.md`. Record-path latch 
 - Tests: host parity (tools/host_parity.c + port_parity.py: 340 frames x 115 bytes vs UniformSource+SpawnModel+CollisionModel+FlowModel, 0 mismatches; lead re-ran: PASS), tests/nes_gameplay.mjs 21/21 PASS (lead re-ran on fresh Mesen: START->play, SELECT/OPTION toggles, move+clamps $37/$C8, fire/cadence/reload lock/cooldown, spawns, BCD score, timer, expiry->attract, best copy, $8F00 re-arm), display test 11/11 re-run.
 - Budgets: ROM 65,552 B; free RAM 898 B; Mesen profiler ~11k cycles/frame in a dense window (game_frame ~7.4k incl. scan max 3,875, render 3,284, joypad ~300) vs ~25k free (~2.3x headroom); no asm needed yet.
 - Known limits: record/splash path (latch bit-3) not latched in Stage 4 (goldens show GTIA pixel-overlap geometry, not row bands); HUD digits/message rows from state + 1:1 text reflow -> Stage 5; sound -> Stage 6; sprite-proxy targets. ROM built, NOT play-tested; checklist docs/STAGE4_GAMEPLAY.md §7; BUGS&FEATS [~] entry added.
+
+### 2026-12-16 - Stage 5 flow ported; HUD display blocked by GBDK transfer defect
+
+Flow rules complete and verified: mode machine, SELECT last-player / OPTION level edges,
+START enter/re-init (rounds cleared), 99 s timer expiry -> attract with best-score copy,
+bonus-continuation message latch (`gs_msg`), rank/high-score/message data paths specified
+vs `$11DF/$11E5/$11F1/$1204/$1214` + L_1343/L_1358. New `tests/nes_flow.mjs` (Mesen):
+8 PASS + 6 documented SKIP, FLOW PASS; gameplay 21/21, display 11/11, host parity 340 f /
+0 mismatch all re-run green on the final ROM. `tools/gen_nes_display.py` gained engine-row
+masking, 200-tile scene cap and `--emit-text` (48 glyph tiles, `src/nes/gfx_text.{c,h}`).
+A streaming VRAM uploader for the HUD rows was built and **reverted**: probe matrix
+(`tests/chrprobe/`, `docs/STAGE5_FLOW.md` §3) shows the GBDK transfer buffer sits in the
+stack half-page (`$0100-$01FF`, destroyed by deep calls), mixing burst+small queue writes
+corrupts everything, and raw PPUDATA writes never land in this Mesen build. HUD text rows
+therefore do not render on NES yet (state side verified via RAM); tracked in BUGS&FEATS.
+Record/splash latch: residual documented, no rule guessed (goldens contradictory).
+ROM rebuilt 65,552 B; RAM free 897 B. Not play-tested.

@@ -3,62 +3,41 @@
 Short, current, rewritten every session. Rules are in `AGENTS.md`; history is `PROGRESS.md`
 (append-only; grep it).
 
-**Last updated:** 2026-12-16 · **Branch:** working tree only (Stages 2-4 tasks leave changes
-uncommitted for the lead) · **Phase: Stage 4 complete** (playable core: input D14-provisional,
-ported spawn/collision/scoring/timer/flow from the validated models, sprite object layer, host
-parity + Mesen gameplay tests green). **ROM built, NOT play-tested** — checklist in
-`docs/STAGE4_GAMEPLAY.md` §7. Gate G2 (input map) still open; G3 decided; G0 = option A.
+**Last updated:** 2026-12-16 · **Branch:** working tree only (Stages 2-5 tasks leave changes
+uncommitted for the lead) · **Phase: Stage 5 flow complete on the state side; NES HUD text
+rows blocked by a toolchain defect** (below). **ROM built, NOT play-tested** — checklists in
+`docs/STAGE4_GAMEPLAY.md` §7 and `docs/STAGE5_FLOW.md` §5. Gate G2 (input map) still open.
 
 ## Current state
 
-- **Stage 1-3 (done):** models, spec, display engine — see `docs/ATARI_RE_SPEC.md`,
-  `docs/STAGE2_BUILD.md`, `docs/STAGE3_DISPLAY.md`.
-- **Stage 4 (done, 2026-12-16, working tree):** shared logic in `src/game*.c`, `src/objects.c`,
-  `src/rng.c` mirroring `$3000-$30B2`/`$04C0-$04CF` byte-for-byte (D3); VBI-order frame loop;
-  software collision latch (row-band proxy; record path deferred — BUGS&FEATS.md); sprite object
-  layer from `tools/gen_nes_sprites.py`; scene bank-split (`-Wf-bo1` + `SWITCH_ROM(1)`, PRG 64 KiB,
-  verified in Mesen); host parity vs the Python models (`tools/port_parity.py`: 340 frames,
-  0 mismatch); `tests/nes_gameplay.mjs` 21/21 PASS; `tests/nes_display.mjs` 11/11 still PASS.
-  Details + real outputs: `docs/STAGE4_GAMEPLAY.md`.
-- **Budgets:** ROM 65,552 B (PRG 65,536); `_CODE` C000-DE47; free internal RAM 898 B;
-  ~11k cycles/frame of work vs ~25k free (Mesen profiler, dense window).
-- **Gates:** G0 option A; G1 0.8×/1:1 text; G3 decided; **G2 open** (D14 map implemented as
-  provisional: pad0 A/START/SELECT/B, pad1 A/arrows = player 1).
+- **Stages 1-4 (done):** see `docs/ATARI_RE_SPEC.md`, `docs/STAGE2_BUILD.md`,
+  `docs/STAGE3_DISPLAY.md`, `docs/STAGE4_GAMEPLAY.md`.
+- **Stage 5 (2026-12-16, working tree):** flow rules ported and tested — mode machine,
+  SELECT/OPTION edges, START enter/re-init, timer expiry -> attract + best copy, bonus
+  message latch, rank/high-score/message layouts specified against `$11DF/$11E5/$11F1/
+  $1204/$1214`. `tests/nes_flow.mjs` FLOW PASS (8 PASS + 6 SKIP, skips = the HUD-row defect).
+  Gameplay 21/21, display 11/11, host parity 340 frames / 0 mismatch, all re-run on the
+  final ROM. Details + probe matrix: `docs/STAGE5_FLOW.md`.
+- **Blocker (new, `BUGS&FEATS.md`):** on-screen HUD text rows cannot be written reliably —
+  GBDK's VRAM transfer buffer lives in the stack half-page (`$0100-$01FF`), burst+small
+  queue mixes corrupt, and raw PPUDATA writes never land in this Mesen build
+  (`tests/chrprobe/` probes C/C4/C5/D/E). Stage-5 streaming uploader reverted; stage-4
+  display path kept. Scenes render; HUD rows stay dark.
+- **Budgets:** ROM 65,552 B (PRG 65,536); free internal RAM 897 B; scenes 200 tiles each +
+  glyph tiles 200-247 (`src/nes/gfx_text.{c,h}`, regenerate with
+  `python tools/gen_nes_display.py --emit-text`).
 
 ## Next steps (stage order)
 
-1. **User playtest** of `roms/seawolf2.nes` with the §7 checklist; feed bugs to `BUGS&FEATS.md`.
-2. **Stage 5 flow:** HUD digit/message rows drawn from state, attract UX, record/splash rendering
-   once the latch geometry is recovered, 1:1 text reflow.
-3. **Stage 6 sound** from the 4e state flags; **Stage 7 polish**.
+1. **User playtest** of `roms/seawolf2.nes` (checklists above); feed bugs to `BUGS&FEATS.md`.
+2. **Fix the VRAM write path** (own NMI transfer from `$0200+` scratch, or bank-0 tables +
+   full-nametable bursts per HUD change) so the stage-5 HUD rows can be re-enabled — the
+   engine/layout tables and `nes_flow.mjs` skips are ready for it.
+3. **Stage 6 sound** from the 4e state flags.
 
 ## Open items
 
-- Record-path latch geometry (GTIA playfield-pixel overlap) unresolved — rows in
-  `BUGS&FEATS.md`; Stage 4 scans with hits only.
-- Stage 3/4 display limits (dark HUD rows on the regenerated play scene, sprite-proxy targets,
-  8-sprite/line worst case): `docs/STAGE4_GAMEPLAY.md` §6.
-- `docs/atari_states.md` §2.4 "targets don't spawn in attract" still wrong (trace-proven).
-- Builder notes: MesenCE-MCP was started/stopped by the Stage 4 task; no AltirraBridgeServer
-  or Gearboy running.
-
-## Where to look
-
-| Topic | File |
-|---|---|
-| Rules and standing conventions | `AGENTS.md` |
-| Port plan (original) | `PORTING_PLAN.md` |
-| Stage 4 gameplay architecture + playtest checklist | `docs/STAGE4_GAMEPLAY.md` |
-| Stage 3 display engine + budgets | `docs/STAGE3_DISPLAY.md`, `tests/nes_display.mjs` |
-| Stage 2 build/pipeline/smoke | `docs/STAGE2_BUILD.md`, `build.ps1`, `tests/nes_smoke.mjs` |
-| Atari spec / models / traces | `docs/ATARI_RE_SPEC.md`, `docs/atari_models.md`, `docs/atari_traces.md` |
-| Address map (step 1) | `docs/atari_symbols.md`, `assets/atari/extracted/atari_symbols.json` |
-| History / rationale | `PROGRESS.md` (grep, do not read whole) |
-| Bugs and features | `BUGS&FEATS.md` |
-| Tools list | `tools/README.md` |
-
-## End of session
-
-Rewrite this file (short), append one `PROGRESS.md` entry without reading it
-(`Add-Content -Path PROGRESS.md -Encoding utf8 -Value @'...'@`), do not edit `AGENTS.md` for
-status. Stop any AltirraBridgeServer, MesenCE-MCP or Gearboy process you started.
+- Record-path latch geometry unresolved; residual documented in `BUGS&FEATS.md` (no rule
+  guessed — goldens contradictory).
+- Stage 3/4 display limits: `docs/STAGE3_DISPLAY.md` §6, `docs/STAGE4_GAMEPLAY.md` §6.
+- **Stage 5 fix direction:** HUD text rows do not render because GBDK's VRAM buffer is the lower stack (\-\); fix = own NMI PPUDATA path + flood-fill upload, see `docs/STAGE5_FIX_NOTES.md` (next step, before Stage 6/7).

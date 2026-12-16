@@ -30,3 +30,18 @@ again -> fresh round. Known gaps at this stage: no on-screen score/time digits (
 rows from state are Stage 5), no sound (Stage 6), targets drawn as sprite proxies, no
 splash/record path (latch bit-3 GTIA geometry not yet reduced to a rule), D14 input map
 provisional (G2 open). Status: [~] playtest pending.
+
+- [ ] Stage 5: NES HUD text rows (score/time/ammo/rank/message) do not render. State side is
+  ported and RAM-verified; the write path is blocked: GBDK's VRAM transfer buffer is
+  `$0100-$01FF` = lower half of the hardware stack (`gbdk/lib/nes/global.s`), so deep call
+  stacks destroy queued bytes mid-drain (probe C4); mixing a scene burst with small per-tile
+  queue writes corrupts the whole transfer (probe C5); raw `PPUADDR`/`PPUDATA` writes from
+  main context never reach the panel in this MesenCE-MCP build (probes D/D1/E). Probes in
+  `tests/chrprobe/`, matrix in `docs/STAGE5_FLOW.md` §3. Candidate fixes listed there.
+  [stage5]
+- [~] Stage 5: record/splash latch — decision: **no software rule derived**; the goldens are
+  contradictory (8 latch frames without records vs record-creating frames whose shot-life does
+  not reduce to a row band), so guessing would violate "do not guess". Residual: needs an
+  Altirra capture of the GTIA collision registers per frame around record events to derive
+  the geometry (per-column playfield pixel map). Record arrays/blit/SFX remain in place,
+  un-latched. [stage5]

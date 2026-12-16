@@ -88,6 +88,7 @@ extern const unsigned char sw_bucket[6];        /* $1F5A row bands       */
 /* state arrays (defined in src/game_state.c) */
 extern unsigned char sw_st[ST_LEN];
 extern unsigned char sw_os[OS_LEN];
+extern unsigned char gs_msg;         /* bonus-message row latch (Stage 5)  */
 
 /* shared input snapshot (filled by the platform each frame) */
 typedef struct {
