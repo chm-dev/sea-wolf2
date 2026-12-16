@@ -270,3 +270,10 @@ nametable); the engine therefore uses dirty-tile streaming + pre-shifted strips
 only where they fit (`GD_<n>_SCROLL_VARIANTS`=0 for both shipped scenes).
 G4/known limits and the real test output are in `docs/STAGE3_DISPLAY.md`.
 Not play-tested; Mesen started and stopped by this task.
+
+### 2026-12-16 - Stage 3: display engine
+
+- tools/gen_nes_display.py (golden display state -> 320x216 GTIA image -> NES scene: 0.8x picture rows, 1:1 text rows, greedy 4-palette set-cover, deduped tile cache -> CHR/nametable/attributes/palettes/shadow-OAM), tools/analyse_display.py, compare_display.py, src/nes/nes_display.c/.h (scene upload, <=16-tile/frame dirty-tile streamer, shadow OAM; Start toggles title<->play), gfx_display_title/play generated, tests/nes_display.mjs (11 checks), tests/data/nes_display.json, docs/STAGE3_DISPLAY.md. Stage 2 gfx_title archived to archive/stage2_gfx/.
+- Budgets (lead-rebuilt): ROM 32,784 B, free RAM 1,105 B, CHR tiles 254/255 of 256, 7 NES colours, 0 merges/conflicts, OAM 6 entries, max 2 sprites/line, no raster kernel.
+- Test (lead re-ran on fresh Mesen): 11/11 DISPLAY PASS. Reference fidelity: decoded title vs Altirra capture 77.0% exact pixels.
+- G4/limits: per-position pre-shifted CHR infeasible (10,524 moving tiles) -> dirty-tile streaming, fine scroll quantised to the tile grid; 3 provisional GTIA values $04/$24/$2A; text cols 32-39 dropped until the Stage 5 reflow; hardware shot-slot OAM not confirmed (shadow table verified). No gameplay yet.
