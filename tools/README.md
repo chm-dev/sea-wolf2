@@ -26,6 +26,8 @@ Base tools copied from `C:\dev\AI\!ATARI_PORTS\KetstoneKapers-port\tools`. Only 
 | `atari_raster_events.py` | Emits the live DLI/raster event table `tests/data/atari_raster_events.json`. |
 | `atari_capture_stage0.py` | Deterministic title/dense-play/bonus Atari screenshots for Stage 0 previews. |
 | `make_08_preview.py` | Builds the 0.8x (256x216) previews and comparison sheets from captured frames. |
+| `extract_title_frame.py` | Stage 2: fits the capture<->ANTIC-screen vertical offset by matching decoded mode-2 text rows against `shots/stage0/atari_title.png`, then commits `assets/atari/extracted/screens/title_frame_atari.png` (320x216) + `title_frame.json` as the title-conversion source. |
+| `gen_nes_art.py` | Stage 2: converts that frame to NES background data per gate G1 (0.8x picture rows, detected text rows reported) - 2bpp CHR, 32x30 nametable, per-16x16-cell attribute bytes, 4 palettes - emitted as committed `src/nes/gfx_title.{c,h}`; writes `build/stage2/gen_nes_art_report.txt` and a preview PNG. Deterministic. |
 | `atari_live.py` | Shared AltirraBridge helpers (find newest token, connect, NTSC fresh boot + 320 frames, console press, 8/16-bit reads). Imported by Stage 1 scripts. |
 | `atari_xref.py` | Static xref/recursive-descent helper used for the Stage 1 address map. |
 | `atari_verify_anchor.py` | Fresh-boot live anchor check for the Stage 1 map: RAM image diff, mode flag, DL, vectors, timer, SELECT/OPTION/START, timeout restart; writes `tests/data/atari_anchor_verify.json` (13 checks). Needs a running AltirraBridgeServer and quits it at the end. |

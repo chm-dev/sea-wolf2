@@ -204,3 +204,37 @@ History and rationale log. `HANDOFF.md` is the current state. Do not rewrite or 
 - Closed in the spec: rank re-point writer (release-wait artifact), $3089, RELOAD label path, $14 writer, attract spawns, $14 non-gating, pre-decrement SFX index, $1F5A bucket table (indices 0-5 only; $A0 unused data), joystick encoding note ($0E06-$0E3E authoritative).
 - Gates: G2 presented for the user (recommend D14 as proposed: A=fire, B=OPTION, START/SELECT as themselves, D-pad left/right only, controller 2 = player 1); G3 decided (equivalent RNG generator); G4 open (3-value palette probe $04/$24/$2A, 8 sprites/line zero margin, pre-shifted strips = plan).
 - Stage 1 (PORTING_PLAN steps 1-7) complete: 6 docs (symbols/states/traces/models/assets/sound inventory) + ATARI_RE_SPEC.md, validators all exit 0, assets verify PASS. Next: Stage 2 scaffolding/build/smoke, first converted-title NES ROM.
+
+### 2026-12-16 - Stage 2: scaffolding, build harness, title conversion, boot ROM, smoke test
+
+Stage 2 of PORTING_PLAN.md s4 complete, left uncommitted in the working tree for the lead
+(task brief forbade commits). Deliverables and evidence in docs/STAGE2_BUILD.md.
+
+- build.ps1: lcc -mmos6502:nes -Wl-j -Wl-m over src/, header patched to vertical mirroring
+  (0xE8->0xE1, mapper 30 kept), loud checks on ROM size (>32 KiB PRG), DATA/BSS >= $0800 and
+  missing .noi symbols. ROM roms/seawolf2.nes = 32,784 B (PRG 32,768); _CODE $C000-$D875;
+  DATA $0300+$10, BSS $0310+$56 -> free internal RAM 1,178/2,048 B. Clean-rebuild reproduces
+  the same SHA-256 (8F7599F6...).
+- Source skeleton: src/platform.h (shared files never include <nes/nes.h>), src/config.h
+  (256x216 window = 32x27 tiles at y=8; 0.8x picture resample 5/4; 32 text columns), src/main.c
+  (vblank-paced loop), src/game.c (game_frames + stub hooks), src/nes/nes_boot.c (CHR/nametable/
+  attribute/palette upload), src/nes/nes_input.c (stub; gate G2 open).
+- Asset pipeline: tools/extract_title_frame.py fits the capture<->screen vertical offset by
+  matching decoded mode-2 text rows against shots/stage0/atari_title.png (offset -8; 7,254/10,240
+  text px matched) and commits assets/atari/extracted/screens/title_frame_atari.png (320x216;
+  66,560 px from the capture, 2,560 px DLI-backdrop fill). tools/gen_nes_art.py converts it to
+  206 BG tiles / 3,296 CHR bytes + 960-byte nametable + 240 attribute bytes + 4 palettes
+  (13 NES colours -> 10 after 3 reported merges) in committed src/nes/gfx_title.{c,h}.
+  Measured: the static image's screen RAM does NOT contain the visible title picture (DL LMS step
+  40 B between picture rows; mode-4 tile grid is noise; $2500-$2F00 search finds nothing;
+  palette_fit outliers cover the scenery), so the capture is the source - flagged for Stage 3.
+- Text rows detected at 13-16/18/25-26 (>=8 ink runs/line) but resampled 0.8x this stage: 1:1
+  run-packing scrambles rows carrying several labels side by side; 1:1 text layout deferred to
+  Stage 3/5 per docs/atari_text_fit.md (deviation from gate G1 recorded in docs/STAGE2_BUILD.md).
+- tests/nes_smoke.mjs (MesenCE-MCP): PASS - game_frames @ $0300 advances (0->21 over 30 frames),
+  sys_time $22 advances (NMI/vblank), VRAM nametable == gfx_title_map (960 B), Start press/release
+  cannot stall the loop, screenshot 256x240 (shots/stage2/nes_title_boot.png). Mesen does not
+  expose CHR bytes (NesChrRam/NesPpuMemory read 0 at $0000 while rendering) and its NesPaletteRam
+  read disagrees with the ROM on palette slot 0 of palettes 1-2; both recorded, neither asserted.
+- Mesen PID 3708 started for the test and stopped afterwards; temp logs removed.
+- Docs updated in the same change: docs/STAGE2_BUILD.md (new), HANDOFF.md, tools/README.md.

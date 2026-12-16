@@ -1,0 +1,42 @@
+{
+ "tool": "tools/extract_title_frame.py",
+ "capture": "shots/stage0/atari_title.png",
+ "capture_sha256": "bda3b8b66b97838a90c3691f7e7c9682e976038ec58e8d29a1ea03e04d1c32a9",
+ "capture_size": [
+  336,
+  224
+ ],
+ "frame_size": [
+  320,
+  216
+ ],
+ "geometry": {
+  "screen_x_to_capture_x": 8,
+  "screen_y_to_capture_y": -8,
+  "note": "capture row = screen line + offset (negative offset: the capture starts above ANTIC screen line 0); screen lines the capture does not cover are filled with the DLI band-schedule backdrop colour (those lines are ANTIC blank rows)"
+ },
+ "fit": {
+  "rows": {
+   "19": {
+    "lms": "$2696",
+    "matched_px": 2203
+   },
+   "20": {
+    "lms": "$26BE",
+    "matched_px": 2034
+   },
+   "25": {
+    "lms": "$0580",
+    "matched_px": 1565
+   },
+   "26": {
+    "lms": "$05A8",
+    "matched_px": 1452
+   }
+  },
+  "matched_px_total": 7254,
+  "scored_px_total": 10240
+ },
+ "pixels_from_capture": 66560,
+ "pixels_from_backdrop": 2560
+}

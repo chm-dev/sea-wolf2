@@ -84,3 +84,18 @@ Reference project with full history: `C:\dev\AI\!ATARI_PORTS\river-raid-port` (`
 - A non-CGB ROM in an emulator that has a CGB mode may still run in colour compatibility mode: force DMG (Gearboy `ForceDMG = true`, see tests/gb/run_gbc.ps1 `-Dmg`).
 - Same 4 MHz CPU as the GBC's single-speed mode: engine + render still hold 60 fps (checked with `_sys_time` in Gearboy), `cpu_fast()` is GBC-only.
 - GB APU (pulse, wave, noise) is identical on DMG; wave RAM must be loaded with NR30 = 0.
+
+## sdcpp quirk found on the Seawolf II Stage 2 build (2026-12-16)
+
+The bundled GBDK's `sdcpp.exe` (GCC 12.1.0) silently stops emitting the rest of a
+translation unit once `<nes/nes.h>` has been included: a second include after
+`platform.h` produced **no** output at all (e.g. the whole of the Seawolf `game.h`
+declarations vanished, so `main.c` got implicit declarations of `game_init`/`game_frame`
+and sdcc warnings 112/84; the call still worked only because the implicit int return was
+ignored).  A header with fewer than ~1300 lines of the same content still worked, so it
+is the full `<nes/nes.h>` (its nested `gbdk-lib.h`/`types.h` etc. or its length) that
+triggers it.  Workarounds used: `src/game.h` no longer includes `platform.h` or
+`<stdint.h>` (plain `unsigned int`, 16-bit on both targets); shared modules that need the
+SDK should include `platform.h` FIRST and keep their own declarations in the same file
+(or include platform-independent headers before `platform.h`).  Verify with
+`build.ps1` - the sdcc warnings 112/84 are the symptom.
