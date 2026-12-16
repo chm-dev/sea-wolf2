@@ -4,9 +4,10 @@ Short, current, rewritten every session. Rules are in `AGENTS.md`; history is `P
 (append-only; grep it).
 
 **Last updated:** 2026-12-15 · **Branch:** `qwen4-test` (commits pushed to `origin`; user asked
-for a commit+push per finished task) · **Phase:** Stage 1 in progress — steps 1-3 done and
-lead-verified; step 4 underway (4a RNG/spawn model done, 4b-4e open); steps 5-7 open. No game
-port code yet.
+for a commit+push per finished task) · **Phase:** **Stage 1 complete** (steps 1-7 done, models/assets/sound/spec all
+lead-verified; commits through `92033ab` + the step-7 spec commit). Next: Stage 2
+scaffolding/build/smoke + first converted-title NES ROM. Gate G2 (input mapping) awaits the
+user; G3 decided (equivalent RNG generator).
 
 ## Current state
 
