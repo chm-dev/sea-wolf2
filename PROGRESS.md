@@ -189,3 +189,11 @@ History and rationale log. `HANDOFF.md` is the current state. Do not rewrite or 
 - Extracted: assets/atari/extracted/ tables/ (37 regions with addr+len+disasm refs), screens/, pmg/ (glyph sheet + per-cell write timelines), charset_mode2/4 .bin+.png (1 KB each), font_glyph_sheet.png + font_ascii_map.json, display_variants.json, palette_fit.json, manifest.json.
 - Docs: docs/atari_assets.md, docs/atari_text_fit.md (40-col -> 32-col reflow table, HUD row 25 inverse SCORE/TIME/SCORE + !!!!, row 26 LMS $05A8 open), docs/atari_palette_fit.md.
 - Lead re-ran the verify (PASS, exit 0) and the two measurement scripts. Open: $1E80 pointer tables incoherent, $1F52 unreferenced, missile VPOS never captured, boot rows 19-20 visual check, PMG page control-byte writer, HUD row-26 digits beyond trace window, 3 GTIA values probe before G4.
+
+### 2026-12-16 - Stage 1 step 6: live sound inventory
+
+- `tools/atari_sound_trace.py` (poke-free: AltirraBridge pokey_trace bus-write log restarted after boot + per-frame pokey() snapshot cross-check), 6 goldens tests/data/atari_sound_{title_attract,play_idle,play_fire,p2_fire,type7_window,console_hold}.json (5,250 frames, 15/15 self-checks, two fresh-server runs byte-identical), docs/atari_sound_inventory.md.
+- Inventory: title tune 4 voices (tables $08C1/$08E1/$0901/$0921, AUDC $A6/$A4/$A4, AUDC4 $A7..$A0, 1 step/3 frames, 128 active + 128 silent, 333/333 steps == sound_model); shot SFX ch1 AUDC $1EC2 8->0 + AUDF $1EA2; boom ch2 AUDC $1EE2 15->0 + AUDF $1F02 (first write reads one byte past each table - quirk reproduced); ch3 type 5/6 AUDF3=$2C, AUDC3=$1F22[$14&$0F] in {22..25}; ch4 type-7 AUDF4=$60, AUDC4=$1F32[($14>>2)&$0F] in {A1..A6}; INIT mute + console-hold mute ($09E8 path) 40/40; AUDCTL 0 throughout.
+- Correction caught live: the SFX envelope tables are indexed by the PRE-decrement counter (DEC $3084/$3085 then TAX on A) - port must index table[counter] then decrement; 4e RAM validation unaffected.
+- 2A03 mapping notes: title = 4 tones vs 2 pulses + triangle + noise (G4 4-voice problem); ch1/ch2 AUDC 000 = undistorted divider (square), ch3 poly 001 noise, ch4/music 101 pulse; audible waveform per poly value [H] for Stage 6 by ear.
+- Lead re-ran console_hold on a fresh server (2/2, exit 0); other scenarios are the subagent's measured runs.
