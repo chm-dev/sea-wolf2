@@ -22,7 +22,12 @@ sys.path.insert(0, str(ROOT / "tools"))
 import atari_dlkit as K  # noqa: E402
 
 # Colour-register state at the top of the frame (before any DLI fires).
-INIT = {"BK": 0x36, "PF0": 0x0E, "PF1": 0x0E, "PF2": 0x0C}
+# Top-of-frame colour-register state: the OS VBI restores COLPF0-2 from the
+# COLOR shadows $02C4-$02C6 and COLBK from $02C8 (measured live in
+# lead_probe_out/ram_play.bin: 2E 0C C4 00 36 -> PF0=$2E sun yellow,
+# PF1=$0C cloud grey, PF2=$C4 hill green, BK=$36; the old 0E/0E/0C values
+# were guesses that mis-coloured the hill and cloud bands).
+INIT = {"BK": 0x36, "PF0": 0x2E, "PF1": 0x0C, "PF2": 0xC4}
 
 # Per-handler WSYNC landing schedule (register model).  Each entry is
 # (landing_scanline, register, value): the GTIA colour register takes effect
@@ -53,20 +58,27 @@ REG_SCHEDULE = [
     (192, "PF1", 0x00),  # DLI12 $1522  VCOUNT 200, 1 WSYNC -> COLPF1 $15B7
 ]
 
-# GTIA value -> RGB from tools/check_palette_fit.py. $04 is rendered as the
-# dark-blue title/HUD text colour measured in the Altirra captures; $24/$2A
-# remain provisional median fits (G4 item).
-CMAP = {0x36: (0xAD, 0x52, 0x16), 0x38: (0xC8, 0x6D, 0x39),
-        0x3A: (0xF0, 0x93, 0x65), 0x3C: (0xFF, 0xB6, 0x8C),
+# GTIA value -> RGB, measured LIVE with tools/lead_colour_probe.py: disable the
+# DLI (NMIEN $D40E=0 so the game cannot re-programme the registers), write one
+# value V to every GTIA colour register (COLPM0-3 $D012-$D015, COLPF0-3
+# $D016-$D019, COLBK $D01A), advance one frame, read the modal RGB of the
+# 320x216 active area.  GTIA ignores colour bit 0, so odd values alias the
+# preceding even value.  This supersedes the tools/check_palette_fit.py medians,
+# which mis-attributed $00/$0C/$0E (the HUD text is $90 and the hill green is
+# $C4, not $00/$0C/$0E) and carried bogus $9A-$A4 "cloud/sun/ship" entries:
+# those GTIA values are blue-ish, and the objects are actually drawn with the
+# playfield colours $00/$04/$0C/$0E/$24/$2A/$2E (see the colour-probe report).
+CMAP = {0x00: (0x00, 0x00, 0x00), 0x04: (0x3E, 0x3C, 0x3F),
+        0x0C: (0xCD, 0xC6, 0xD2), 0x0E: (0xF3, 0xEB, 0xF8),
+        0x24: (0x65, 0x3D, 0x00), 0x2A: (0xD2, 0xA3, 0x3A),
+        0x2E: (0xFF, 0xEA, 0x8F), 0x36: (0xAD, 0x52, 0x16),
+        0x38: (0xC8, 0x6D, 0x39), 0x3A: (0xF0, 0x93, 0x65),
+        0x3C: (0xFF, 0xB6, 0x8C), 0x90: (0x00, 0x0E, 0x4D),
         0x94: (0x00, 0x48, 0x9D), 0x96: (0x00, 0x6E, 0xC5),
-        0x98: (0x2A, 0x88, 0xE0), 0x00: (0x00, 0x0E, 0x4D),
-        0x0C: (0x00, 0x5F, 0x00), 0x0E: (0x00, 0x5F, 0x00),
-        0x04: (0x00, 0x0E, 0x4D), 0x24: (0x2A, 0x6E, 0x9D),
-        0x2A: (0x00, 0x5F, 0x9D),
-        # measured on the live Altirra capture (clouds / ship / sub / sun):
-        0x9A: (0xCD, 0xC6, 0xD2), 0x9C: (0xFF, 0xEA, 0x8F),
-        0x9E: (0x3E, 0x3C, 0x3F), 0xA0: (0x65, 0x3D, 0x00),
-        0xA2: (0xD2, 0xA3, 0x3A), 0xA4: (0xF3, 0xEB, 0xF8)}
+        0x98: (0x2A, 0x88, 0xE0), 0x9A: (0x60, 0xAE, 0xFF),
+        0x9C: (0x89, 0xD0, 0xFF), 0x9E: (0xB3, 0xF4, 0xFF),
+        0xA0: (0x00, 0x04, 0x21), 0xA2: (0x00, 0x2C, 0x4D),
+        0xA4: (0x00, 0x52, 0x74), 0xC4: (0x00, 0x5F, 0x00)}
 
 # Mode-2 ($2000) charset: 128 eight-byte glyphs, bit 7 leftmost.  The title
 # text rows are mode 2 and read it (verified against the live Altirra render).
