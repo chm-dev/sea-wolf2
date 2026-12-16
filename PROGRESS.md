@@ -320,3 +320,11 @@ corrupts everything, and raw PPUDATA writes never land in this Mesen build. HUD 
 therefore do not render on NES yet (state side verified via RAM); tracked in BUGS&FEATS.
 Record/splash latch: residual documented, no rule guessed (goldens contradictory).
 ROM rebuilt 65,552 B; RAM free 897 B. Not play-tested.
+
+### 2026-12-16 - Stage 5: complete game flow (logic + text layout module; HUD render blocked, fix noted)
+
+- Flow logic completed/verified: mode machine, SELECT/OPTION edges, START enter/re-init (clears $30A6 rounds), 99 s expiry -> attract with best copy, bonus-continuation message latch, the 32-col HUD text layout (rank word, high-score digits, score rows via L_1343 encoding, timer, ammo pips/RELOAD, threshold digits) in src/nes/gfx_text.c (.h) + game_state.c/game_logic.h changes.
+- Tests: tests/nes_flow.mjs 8 PASS + 6 documented SKIPs (HUD nametable mirrors blocked); nes_gameplay 21/21; nes_display 11/11; host parity 340 frames 0 mismatches. ROM 65,552 B, free RAM 897 B. Lead rebuilt OK.
+- BLOCKER found (verified probes, tests/chrprobe/): GBDK-NES VRAM transfer buffer is $0100-$01FF (gbdk/lib/nes/global.s __vram_transfer_buffer = 0x100), the lower half of the hardware stack -> deep call stacks corrupt queued bytes (C4), a scene burst + per-tile queue mixes corrupt (C5), raw PPUDATA from main context never lands in MesenCE-MCP (D/D1/E), >~1 KB single set_bkg_data bursts corrupt. The streaming uploader was reverted; HUD text rows render dark. Fix direction documented in docs/STAGE5_FIX_NOTES.md: own NMI PPUDATA path + flood-fill upload plan + dirty-tile next-vblank writer (no GBDK queue).
+- Record/splash latch path: no software rule derived from the goldens (latch bit 3 is GTIA pixel overlap; contradictory frames) -> residual documented in BUGS&FEATS + STAGE5_FIX_NOTES; needs an Altirra GTIA-collision capture or a pixel-level model.
+- ROM built, NOT play-tested; checklist docs/STAGE5_FLOW.md §5 + STAGE4_GAMEPLAY §7.
