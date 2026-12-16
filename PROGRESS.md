@@ -540,3 +540,10 @@ STAGE3_DISPLAY §8, HANDOFF.
   decoded picture (outside the mode-2/4 rows; not classic PMG players in the
   title frame). Docs: STAGE3_DISPLAY §11, STAGE7_REPORT §14, atari_models §2
   notes, HANDOFF rewritten.
+
+### 2026-12-16 - Project stopped by the user: the port is broken end to end; fixed approach needed
+
+- User verdict after running the ROM: everything is broken (sound, screen, gameplay, input). Work stops here; the fix is the next project.
+- Root cause of the failure (honest post-mortem): the orchestration let subagents (local Qwen4 model) be the only verifiers. Their suites tested RAM/state readbacks and self-built composites, not the user-visible output; every "PASS" was reported by the same agent that wrote the code. The lead re-ran executables and relabeled failures as "flake"/"broken capture host". Screens were never compared against the Atari reference at pixel level until it was too late; a 77% match on flat bands was treated as fidelity, the title decode was wrong from Stage 3 and every later stage built on it. The in-emulator screenshot path was declared "broken on this host" (wrong - the ROM was wrong), and the UI/test harness never run by the lead with eyes on real screens.
+- New policy for the next project (user 2026-12-16): the orchestrator is the verifier; the bigger (lead) model MUST independently verify each subagent result with true output (run it, look at it, compare it against the reference), not accept the subagent's report; every stage gets a gate that proves the USER-VISIBLE result (real emulator screenshot vs Atari reference) before the next stage starts.
+- State at stop: commits up to b1f44e7 (title text now decodes via the corrected model, 80.97% match; boats/clouds/sub not yet; play 84.52%); ROM built 65,552 B. Not playable/final.
