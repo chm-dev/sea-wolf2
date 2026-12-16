@@ -2,12 +2,12 @@
  "rom": "C:\\dev\\AI\\!ATARI_PORTS\\sea-wolf2\\roms\\seawolf2.nes",
  "frames": 30,
  "game_frames": [
-  30,
-  60
+  1,
+  31
  ],
  "sys_time": [
-  99,
-  104
+  70,
+  75
  ],
  "nametable_compared": 960,
  "nametable_mismatch": -1,
@@ -15,12 +15,12 @@
   {
    "name": "frame loop advances (game_frames)",
    "ok": true,
-   "detail": "@0x301: 30 -> 60 over 30 frames"
+   "detail": "@0x300: 1 -> 31 over 30 frames"
   },
   {
    "name": "vblank counter advances (sys_time $22)",
    "ok": true,
-   "detail": "$22: 99 -> 104"
+   "detail": "$22: 70 -> 75"
   },
   {
    "name": "nametable == gfx_title_map",
@@ -30,7 +30,7 @@
   {
    "name": "input override does not stall the loop",
    "ok": true,
-   "detail": "65 -> 75 over 10 frames"
+   "detail": "36 -> 45 over 10 frames"
   },
   {
    "name": "screenshot 256x240",

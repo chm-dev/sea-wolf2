@@ -155,3 +155,72 @@ Ground truth = `docs/ATARI_RE_SPEC.md` (claims tagged *verified*/*hypothesis*, g
   `BUGS&FEATS.md` (statuses + Stage 7 notes).
 - After the user's playtest: flip confirmed `[~]` → `[x]` in `BUGS&FEATS.md`; then the NES
   phase is complete and `GB_PORT_PLAN.md` may start (PORTING_PLAN §4 Stage 7 exit rule).
+## 9. Post-handoff hardware-render fix (2026-12-16)
+
+After the handover the user reported the ROM showing a striped, monochrome picture in Mesen
+and FCEUX. Reproduced live through MesenCE-MCP on this host (stable screenshot captures of
+the broken frame; the host's capture path is suspect in general, see §10, but the broken
+frame was reproduced and the state readbacks below are independent of it).
+
+**Root cause 1 - PPUCTRL pattern-table select inverted.** GBDK's crt0 leaves
+`shadow_PPUCTRL = $88` (NMI + `PPUCTRL_SPR_CHR`): background patterns fetch from CHR `$0000`
+(the 15-tile sprite art plus untouched CHR-RAM) and sprites from `$1000` (the scene art) -
+the exact reverse of the upload plan (`nes_upload.c`: scene CHR `$1000`, HUD glyphs `$1C80`,
+sprite CHR `$0000`). The old comment in `nes_upload.c` misread PPUMASK bit 4 as the BG
+pattern selector; per `gbdk/include/nes/hardware.h` the BG selector is PPUCTRL bit 4
+(`PPUCTRL_BG_CHR`) and the OBJ selector is PPUCTRL bit 3 (`PPUCTRL_SPR_CHR`). Nothing
+re-applied the shadow afterwards (Stage 5 replaced GBDK's NMI/lcd-ISR), so the wrong select
+persisted for the whole run. **Fix:** `nes_display.c:nes_disp_init` clears
+`PPUCTRL_SPR_CHR`, sets `PPUCTRL_BG_CHR` in `shadow_PPUCTRL` and writes `PPUCTRL` directly.
+Verified live: `ppu.control.backgroundPatternAddr=4096`, `spritePatternAddr=0`.
+
+**Root cause 2 - palette chunks in the wrong bank.** `gd_title_pal`/`gd_play_pal` are defined
+in `gfx_display_title.c`/`gfx_display_play.c`, which build.ps1 compiles into bank 1
+(`-Wf-bo1`; `.noi`: `_gd_title_pal 0x1A281`, `_gd_play_pal 0x19130`), but
+`UP_PAL_TITLE`/`UP_PAL_PLAY` declared `bank = 0`. The NMI therefore copied fixed-bank bytes
+at the `$8000`-window addresses into `$3F04-$3F13`; the captured palette RAM showed uniform
+`0x3F` there while the (fixed-bank) sprite palette landed correctly - i.e. the whole picture
+lost its colours even when the pattern tables were right. **Fix:** bank field 1 for both
+chunks. Verified live: palette RAM equals the source tables.
+
+Why the harness missed both: every gate compares PPU *RAM* (nametable/CHR/palette reads) or
+model composites rendered from those reads; neither model includes the PPU fetch registers,
+and this host's native screenshot path was already distrusted (Stage 5). The bugs were
+therefore invisible to all 71 suite checks. Lesson recorded: at least one gate must assert
+PPU **register state** (PPUCTRL/PPUMASK/scroll), not only memory contents.
+
+Rebuild + regression on the fixed ROM (SHA-256 `026DFC7D...`, 65,552 B): smoke 5/5,
+display 13/13, gameplay 21/21, flow 18/18, sound 14/14, host parity 340 frames / 0
+mismatches. State verified in Mesen: PPUCTRL `$90`-equivalent (BG `$1000`, OBJ `$0000`),
+palette as designed, sprites off-screen in attract, scroll 0, vertical mirroring untouched.
+User confirmation of the picture in their own Mesen/FCEUX window is still pending; real
+flashcart/console behaviour remains untested (see residual risks below).
+
+### 9.1 Residual risks after this fix
+
+- **Header encoding** (`04 00 E1 10`): GBDK `makenes` packs the mapper high nibble into byte
+  7 bits 4-7; Mesen and FCEUX read mapper 30 from it, but a strict iNES 1.0 reader (mapper
+  high nibble in byte 7 bits 0-3) would decode mapper 14. Kept as the GBDK/toolchain
+  convention; `docs/STAGE2_BUILD.md` §"Header encoding note". Untested on flashcarts.
+- **Bank-switch latch address**: the NMI writes the bank number to `$C000+bank` (GBDK
+  `_switch_prg0` convention). Works under Mesen's mapper-30; unverified on real
+  UNROM-512 hardware.
+- **This host's screenshot capture** remains untrustworthy for pixel evidence; use PPU-state
+  readbacks or another machine for visual checks.
+- CHR-RAM power-on content is never assumed (the boot plan initialises everything
+  the screen reads); crt0 zeroes `$0000-$07FF`, so no BSS-randomness risk.
+
+---
+
+Lead verification (2026-12-16, second pass) of the render fix: the two bugs are real and
+the palette now loads (`$3F00-$3F1F` read back correct after 220 frames), the title
+nametable equals `gd_title_map` 960/960, PPUCTRL = $90, and the suites pass on a fresh
+Mesen (smoke/display/gameplay/flow/sound). HOWEVER the picture is still wrong: the native
+Mesen screenshot is a grey field with a HUD sliver (934 B, reproducible), and a
+palette-correct render of the VRAM (tools/render_scene.py) shows the scene tiles render as
+noise - i.e. **the title scene's CHR data itself** (the generated `gd_title_chr`, and/or
+the tile data the scene generator produced) does not draw the title. The old
+`ppu_composite.mjs` was colour-blind (palette slots -> fixed NES colours); it has been
+replaced by `tools/render_scene.py`. This is the third bug class: the scene
+generator's tile/attribute/palette model is wrong, not just the upload. Flagged for the
+next fix stage.

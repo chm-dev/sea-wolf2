@@ -93,7 +93,8 @@ static void begin_scene_upload(uint8_t scene) {
  * (observed 2026-12-16: without this, HUD cells written mid-upload
  * stayed at scene values forever - the shadow said "written"). */
 static void finish_scene_upload(void) {
-    PPUMASK = 0x1E;                     /* bg+spr on, noLC (Stage 3/4 state) */
+    PPUMASK = 0x1E;                     /* bg+spr on; left columns shown
+                                         * (no horizontal scroll in port) */
     oam_dirty = 1;
     up_done = 0;
     if (up_pending != 2 && up_pending != disp_scene) {
@@ -106,6 +107,18 @@ static void finish_scene_upload(void) {
 }
 
 void nes_disp_init(void) {
+    /* Pattern-table select: the boot/scene plans keep background art at
+     * CHR $1000 (scene + HUD glyphs) and sprite art at $0000, so PPUCTRL
+     * must select BG=$1000 / OBJ=$0000.  GBDK's crt0 leaves shadow_PPUCTRL
+     * at $88 (NMI + PPUCTRL_SPR_CHR: BG=$0000, OBJ=$1000 - the reverse)
+     * and nothing re-applies it after boot (our NMI replaced GBDK's lcd
+     * ISR), so fix the shadow and write the register directly.  Without
+     * this the background fetched the sprite tiles and the screen rendered
+     * as monochrome garbage (user report 2026-12-16). */
+    shadow_PPUCTRL = (uint8_t)((shadow_PPUCTRL & ~(PPUCTRL_BG_CHR | PPUCTRL_SPR_CHR))
+                               | PPUCTRL_BG_CHR);
+    PPUCTRL = shadow_PPUCTRL;
+
     /* Title scene, glyph CHR and the sprite patterns/palette all ride the
      * NMI uploader's boot plan; GBDK's set_sprite_* would funnel through
      * its VRAM transfer queue, which this NMI never drains (gray-screen

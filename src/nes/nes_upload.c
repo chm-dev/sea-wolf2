@@ -36,19 +36,24 @@ uint16_t up_vblanks = 0;
         (uint16_t)(ppu_addr), (const unsigned char *)(src_ptr),               \
         (uint16_t)(chunk_len), (chunk_bank) }
 
-/* Pattern-table bases: PPUMASK bit 4 is set ($1E), so background patterns
- * start at CHR $1000 and sprite patterns at $0000.  Background tiles are
- * therefore laid out as: scene art at $1000 (tiles 0..199), HUD glyphs at
- * $1C80 (tiles 200..247, GT_BASE=200).  Palettes: $3F04..$3F1F background,
+/* Pattern-table bases: PPUCTRL bit 4 (PPUCTRL_BG_CHR) is set by
+ * nes_disp_init(), so background patterns start at CHR $1000 and sprite
+ * patterns at $0000 (PPUCTRL bit 3 clear).  Background tiles are therefore
+ * laid out as: scene art at $1000 (tiles 0..199), HUD glyphs at $1C80
+ * (tiles 200..247, GT_BASE=200).  Palettes: $3F04..$3F1F background,
  * $3F14.. sprite palette 0 - all pushed as plain plan chunks (GBDK's
  * set_bkg_palette/set_sprite_* funnel through its VRAM transfer queue,
- * which our own NMI never drains - observed 2026-12-16, gray screen). */
-#define UP_PAL_TITLE  UP_CHUNK(0x3F04, gd_title_pal, 16u, 0)
-#define UP_PAL_PLAY   UP_CHUNK(0x3F04, gd_play_pal, 16u, 0)
+ * which our own NMI never drains - observed 2026-12-16, gray screen).
+ * NOTE: the palette tables live in the banked gfx_display_* files, so their
+ * chunks carry bank 1 like the CHR/map chunks (2026-12-16 bug: bank 0 made
+ * the NMI read fixed-bank bytes at the $8000-window address -> the whole
+ * background palette came out wrong and the screen rendered monochrome). */
+#define UP_PAL_TITLE  UP_CHUNK(0x3F04, gd_title_pal, 16u, 1)
+#define UP_PAL_PLAY   UP_CHUNK(0x3F04, gd_play_pal, 16u, 1)
 
 /* Scene plans: pattern table, nametable, captured attribute table,
- * palette.  The two bank-1 chunks come first so the mapper switch happens
- * once. */
+ * palette.  The generated CHR/map/palette tables are bank-1 objects
+ * (gfx_display_*.c compiled with -Wf-bo1); the attribute table is fixed. */
 const up_chunk_t up_plan_title[] = {
     UP_CHUNK(0x1000, gd_title_chr, (uint16_t)(GD_TITLE_CHR_TILES * 16u), 1),
     UP_CHUNK(0x2000, gd_title_map, 960u, 1),

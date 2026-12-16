@@ -4,6 +4,30 @@ Status: `[ ]` open · `[~]` fixed, waiting for the user's playtest · `[x]` conf
 
 # BUGS
 
+- [~] NES picture rendered as monochrome stripes/garbage on exact emulators (user report
+  2026-12-16: Mesen + FCEUX both showed horizontal stripes; every harness gate so far read PPU
+  *RAM* or model composites, and this host's MCP screenshot path is untrustworthy, so nothing
+  caught it). Reproduced live via MesenCE-MCP (stable capture of the broken frame). Two root
+  causes, both fixed:
+  1. **PPUCTRL pattern-table select inverted.** `nes_disp_init` left GBDK crt0's
+     `shadow_PPUCTRL = $88` (NMI + `PPUCTRL_SPR_CHR`): background patterns fetched from CHR
+     `$0000` (sprite art + zeros) and sprites from `$1000` (scene art) - the reverse of the
+     upload plan (scene/glyph CHR at `$1000`, sprite CHR at `$0000`). `nes_upload.c`'s comment
+     misread PPUMASK bit 4 as the BG selector; the BG selector is PPUCTRL bit 4
+     (`PPUCTRL_BG_CHR`). Fix: `nes_display.c:nes_disp_init` sets
+     `shadow_PPUCTRL = NMI|PPUCTRL_BG_CHR` ($90) and writes `PPUCTRL` directly.
+  2. **Scene palette chunks declared the wrong bank.** `gd_title_pal`/`gd_play_pal` live in the
+     bank-1 `gfx_display_*.c` files, but `UP_PAL_TITLE`/`UP_PAL_PLAY` passed `bank = 0`, so the
+     NMI read fixed-bank bytes at the `$8000`-window addresses: `$3F04-$3F13` came out uniform
+     garbage and the whole picture lost its colours. Fix: bank field 1 in
+     `src/nes/nes_upload.c`.
+  Verified after rebuild: PPUCTRL reads back BG=$1000/OBJ=$0000, palette RAM equals the source
+  tables, sprites hidden in attract, scroll 0; full suite green (smoke 5/5, display 13/13,
+  gameplay 21/21, flow 18/18, sound 14/14, host parity 340 frames / 0 mismatches); ROM
+  SHA-256 `026DFC7D...`. User confirmation in their own Mesen/FCEUX window pending.
+  Note: the MCP screenshot path on this host remains unreliable for pixel evidence (uniform/
+  sliced frames); state readbacks are the trustworthy gate here. [post-handoff]
+
 # FEATURES
 
 - [ ] Stage 4: playfield-explosion RECORD path not latched in the port (`src/objects.c`

@@ -166,3 +166,17 @@ info/GBDK_BUILD_NOTES.md). Fixed by including `game.h` before `platform.h` in ma
 removing `platform.h`/`<stdint.h>` from game.h (`unsigned int`), and renaming its guard
 to `SEAWOLF_GAME_H` (`GAME_H` collided with config.h's screen-height macro). The ROM
 behaviour is unchanged (same hash); the warning-free build is now the baseline.
+
+## Header encoding note (added post-handoff, 2026-12-16)
+
+`gbdk/bin/makenes.exe -m 30 -a 1` writes byte 6 = `0xE8` and byte 7 = `0x10`: GBDK packs the
+mapper's low nibble into byte 6 bits 4-7 and its high nibble into byte 7 bits **4-7** (not
+bits 0-3). `tools/patch_nes_header.py` then rewrites byte 6 to `0xE1` (vertical mirroring, no
+battery/trainer/4-screen) and leaves byte 7 = `0x10`, so the shipped header is
+`04 00 E1 10`. Mesen (this project's reference emulator) parses that as **mapper 30**
+(`[iNes] Mapper: 30`, `mesen_get_rom_header` -> `"mapper":30`, verified on the built ROM);
+FCEUX also loads and runs it. A strict iNES 1.0 reader that expects the mapper high nibble in
+byte 7 bits 0-3 would decode the same bytes as mapper 14. The GBDK convention was kept
+deliberately (changing byte 7 to `0x01` would break Mesen's parse and therefore every
+regression gate); real-flashcart/real-hardware behaviour of this header remains unverified
+and is listed as a residual risk in `BUGS&FEATS.md` / `docs/STAGE7_REPORT.md` §9.

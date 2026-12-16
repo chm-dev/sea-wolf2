@@ -420,3 +420,26 @@ ROM rebuilt 65,552 B; RAM free 897 B. Not play-tested.
 - Worst-case CPU (45 s held fire + sweep): steady 60.1 fps, ~24.8k active cycles/frame of 29,780 (~17% headroom); peaks game_frame 9,863, collision scan 3,907, NMI ISR 3,167. Controller 2 wired in source + host parity, but MesenCE-MCP exposes port 0 only -> live two-player check is the user's playtest.
 - Docs: docs/PLAYTEST.md (consolidated user checklist), docs/STAGE7_REPORT.md (evidence, budgets, subsystem comparison, 16 deviations, open items), HANDOFF/PROGRESS/BUGS&FEATS updated. Commit 7242af3 pushed.
 - NES phase status: feature-complete, machine-verified, within budgets at 60 Hz; deviations documented (title voice 4 dropped, palette merges + 3 provisional values, fine scroll quantised, text reflow, splash-record latch path not triggered, static attract, press-edge inputs, RNG odds-preserving). Open: user playtest/listen (PLAYTEST.md), G2 confirmation, record-latch RE, palette probe. Not play-tested.
+
+### 2026-12-16 - Post-handoff: fix hardware-render bug (striped screen), rebuild ROM
+
+- User report: Mesen + FCEUX show a striped/monochrome picture. Reproduced live via
+  MesenCE-MCP with stable captures; every prior gate read PPU RAM or model composites, which
+  cannot see PPU fetch registers - that is why 71 checks passed over the bug.
+- Root cause 1: PPUCTRL left at GBDK crt0 `$88` (NMI+SPR_CHR): BG patterns fetched from CHR
+  `$0000`, sprites from `$1000` - reverse of the upload plan (`nes_upload.c` comment had
+  misread PPUMASK bit 4 as the BG selector; it is PPUCTRL bit 4). Fix: `nes_disp_init` sets
+  `shadow_PPUCTRL`/`PPUCTRL` to NMI|PPUCTRL_BG_CHR (`$90`).
+- Root cause 2: `UP_PAL_TITLE`/`UP_PAL_PLAY` declared bank 0 but `gd_*_pal` live in bank-1
+  `gfx_display_*.c` -> NMI copied fixed-bank bytes into `$3F04-$3F13` (uniform garbage,
+  colourless picture). Fix: bank field 1 in `src/nes/nes_upload.c`.
+- Rebuilt: ROM 65,552 B, SHA-256 026DFC7D..., `_CODE C000-EC56`, free RAM 736 B; NMI vector
+  C1F0 -> E949. Verified in Mesen: bg pattern `$1000` / obj `$0000`, palette RAM == source
+  tables, sprites off-screen in attract, scroll 0, mapper 30 readback (`mesen_get_rom_header`).
+- Regression green on the fixed ROM: smoke 5/5, display 13/13, gameplay 21/21, flow 18/18,
+  sound 14/14, host parity 340 frames / 0 mismatches. Hardware-safety re-check: crt0 zeroes
+  `$0000-$07FF` (no power-on RAM randomness), `$4017 = $40` (frame-IRQ inhibited), OAM DMA
+  page $02, PPU off during uploads, NMI enabled from boot.
+- Docs: BUGS&FEATS entry + STAGE7_REPORT §9 (+ residual risks: GBDK header byte-7 convention,
+  `$C000+bank` latch on real UNROM-512, this host's untrustworthy screenshot capture),
+  STAGE2_BUILD header-encoding note. User picture confirmation in their own emulator pending.
