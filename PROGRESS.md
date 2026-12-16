@@ -598,3 +598,26 @@ STAGE3_DISPLAY §8, HANDOFF.
   ("not allowed for this Session"), seppia route also failed. User chose to start a fresh
   session; decode-diag left no output.
 - No code changed since the G0 commit f905c3a besides HANDOFF/PROGRESS notes.
+
+### 2026-12-16 - Atari ground truth re-captured; display decode root causes found (session 2)
+
+- **Atari ground truth**: fresh AltirraBridge server (PID 21700, managed background job). Subagent
+  `atari-regold` (qwen4-fast) ran `atari_states.py --scenario all` but the sandbox denied Python
+  writes to workspace subdirectories; after the ACL diagnostic (`describe-windows-sandbox-acl`)
+  and the user switching the session to full access, the lead re-ran it: **14/14 scenarios,
+  69/69 checks, exit 0**, manifest rewritten (generated 2026-12-16T12:38Z), 18 screenshots hashed
+  and verified. Committed as "Atari ground truth re-captured".
+- All 5 host validators re-run by the lead (verified): spawn/collision/movement/flow/sound all
+  exit 0, 0 mismatches. Logic models consistent with the recorded traces.
+- **Display decode diagnosis (lead, verified against a live capture)**: `tools/lead_play_probe.py`
+  dumps live RAM + screenshot (title/play) to `lead_probe_out/`. Three measured defects:
+  1. visible row = display-list row + 1 (play match 86.07% -> 93.17%; title 77.01% -> 87.19%);
+  2. colour-register landing lines are per-handler WSYNC delays (e.g. 0x94 lands at DLI 48 - 3),
+     not a uniform -6;
+  3. event table uses COLPF0/1/2 keys while the decoder looks up PF0/1/2.
+  Rows 6-17 fit 100% uniform colours; rows 3-5/10/16/20-23 have a mid-row band switch, so the
+  model should be the per-line register model (with the above corrections), not the calibrated
+  M4PAL table.
+- Files: HANDOFF.md rewritten; `tools/lead_*.py` experiments kept (`lead_check_shift.py`,
+  `lead_live_test.py`, `lead_decode_live.py`, `lead_play_probe.py`); `lead_probe_out/` holds the
+  live RAM dumps + captures. AltirraBridge PID 21700 left running for the next session.

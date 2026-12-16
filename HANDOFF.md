@@ -3,84 +3,85 @@
 Short, current, rewritten every session. Rules are in `AGENTS.md`; history is `PROGRESS.md`
 (append-only; grep it).
 
-**Last updated:** 2026-12-16 (remediation, G0) · **Branch:** `qwen4-test`, commits pushed ·
+**Last updated:** 2026-12-16 (remediation session 2) · **Branch:** `qwen4-test` ·
 **Phase: REMEDIATION in progress (user-directed). Verification policy: `docs/VERIFICATION_POLICY.md` (read it).**
 
-## Where things stand (after this session's findings)
+## Where things stand
 
 The user stopped the port: screen position off, input moves the screen offset, title never
-disappears, gameplay wrong, sound off; the Atari ground truth was doubted too. This session
-re-opened the ROM in **Mesen with real screenshots** (the old "screenshot path is broken"
-claim was false — it showed the true frame: a flat blue field).
+disappears, gameplay wrong, sound off; the Atari ground truth was doubted too. G0-1 (NMI
+scroll restore -> title renders) and G0-2 (play scene from a settled frame) were fixed in the
+previous session. This session re-ran the Atari ground truth and re-diagnosed the display
+decode against the live Atari.
 
-### Defect G0-1 (FIXED this session): no PPU scroll restore -> flat blue screen
-- Real Mesen frame of the stopped ROM = uniform blue; PPU memory (nametable/CHR/palette)
-  held the full title scene (checked: live NT == `gd_title_map`, CHR at `$1000` ==
-  `gd_title_chr`, palette == `gd_title_pal`).
-- **Root cause:** the hand-written NMI (`src/nes/nes_nmi.s`) writes PPUADDR (`$2006`) for
-  every HUD tile and every upload-plan chunk and **never restores the scroll/address latch**
-  (`$2006`/`$2005`) before returning. The PPU copies `t` into `v` at the pre-render line, so
-  each frame renders from the last VRAM address (palette `$3F00` etc.) -> one backdrop
-  colour; every later PPU write shifted the screen (user's "input moves the offset").
-- **Proof:** after pausing, writing `$2005/$2005/$2006/$2006` = 0 via Lua, the title rendered
-  (`shots/remediation/scroll_reset.png`).
-- **Fix:** end of `L_no_oam`/`L_step` path in `nes_nmi.s` now writes `$2006,0 $2006,0 $2005,0
-  $2005,0` every vblank (scroll 0,0, nametable 0). Rebuilt: real frame shows the title
-  (`shots/remediation/fixed_title.png`), scroll reported `(0,0)`.
+### Atari ground truth — RE-CAPTURED (fresh server, 2026-12-16)
+- `python tools/atari_states.py --scenario all --token <token> --no-quit`: **14/14 scenarios,
+  69/69 checks passed, exit 0**; `tests/data/atari_states.json` rewritten (generated
+  2026-12-16T12:38Z, same XEX sha), 18 screenshots hashed + verified. Committed.
+- All 5 host validators re-run by the lead (verified): `spawn / collision / movement / flow /
+  sound_validate.py` all **exit 0, 0 mismatches** (463,260 / 2,007,460 / 2,123,718 / 1,542,240 /
+  88,284 bytes). The model logic is consistent with the recorded traces — the problem is the
+  **display model**, not the gameplay logic.
 
-### Defect G0-2 (FIXED this session): play scene generated from a transitional frame
-- Generated play scene (`gd_play_*`, from `play_idle f0`) **was the title picture** (SEAWOLF
-  II art): frame 0 of the `play_idle` trace still has the title display-list page (live DL
-  rows 13-20 = mode2); the DL flips at frame 1.
-- Fix: regenerated `tools/gen_nes_display.py play_idle 1 --name play --mask-engine-rows`
-  (`shots/remediation/v3_02_after_start.png` now has the play layout). Real play frame still
-  sparse: the decode **does not produce boats/submarine/sun/clouds** (known display-model
-  gap: 84-87% "match" while the art is absent — see `cmp_play_f1.png`).
+### Display decode — root causes found against the live capture (lead, verified)
+Live capture method: `tools/lead_play_probe.py <outdir>` (fresh server: boot -> START -> +5
+frames; dumps full RAM + screenshot). Live RAM dump = `lead_probe_out/ram_play.bin`,
+`lead_probe_out/screen_play.png` (and `*_title`). Three findings, each measured against the
+336x224 -> 320x216 active crop (x 8..327, y 0..215):
 
-### Still broken / open (the remediation plan)
-- **Atari display decode is incomplete** (the largest open item; user doubted it, and this
-  session confirmed it): play decode vs `shots/recon/atari_play_idle.png` misses the boats,
-  submarine, clouds, sun, and the hills are flat (see `shots/remediation/cmp_play_f0/f1.png`).
-  The title decode is closer but still partial.
-- **HUD text at play is garbled** in the real frame (left column) — HUD glyph base/chr
-  layout after the regeneration needs a look.
+1. **Visible row = DL row + 1.** Decoding visible row `r` from display-list row `r+1` raises
+   the play-frame match 86.07% -> **93.17%** (title 77.01% -> 87.19%). The boats/submarine/
+   hills appear in the correct places once the row is shifted (see `tools/lead_live_test.py`,
+   `tools/lead_check_shift.py` and `lead_probe_out/dec2_*`). The current
+   `analyse_display.decode_frame` uses the unshifted row.
+2. **Colour-register landing lines are not uniform.** Visible band boundaries (play crop):
+   0x36 at y0, 0x38 at 18, 0x3A at 26, 0x3C at 34, 0x94 at **45**, 0x96 at 82, 0x98 at 130.
+   `tests/data/atari_raster_events.json` DLI lines: 24, 32, 40, 48, 88, 136. Most land at
+   `DLI line - 6`, but the 0x94 write lands at 48-3 because handler `$1453` executes several
+   `WSYNC` (`STA $D40A`) before `STA COLBK` (`$148F`). So each register's visible landing =
+   DLI start + the WSYNC count in its handler (derive from `docs/atari_disasm_0400.txt`).
+3. **Register-key names**: the event table writes `COLPF0/1/2`, the decoder looks up `PF0/1/2`
+   — a naive test using the table's keys silently drops the playfield colours.
+
+Per-row index -> colour fit on the shifted decode: rows 6-17 are 100% uniform water colours;
+rows 3,4,5,10,16,20-23 have a *mid-row* band switch (the same 2-bit index maps to two colours
+because the DLI lands inside the row). So the correct model is the per-line register model
+with the WSYNC landing + row shift — not the calibrated `M4PAL` table (`analyse_display.py`).
+
+### Still broken / open
+- **Rewrite `tools/analyse_display.decode_frame`** to the register model with (1) row shift,
+  (2) per-handler WSYNC landing, (3) proper `PF/BK` keys; verify against a live capture
+  (`lead_probe_out`) pixel-for-pixel, then regenerate scenes (`gen_nes_display.py`) and
+  rebuild NES; real-frame S3 gate.
+- **HUD text at play is garbled** in the real frame (left column) — HUD glyph base/chr layout
+  after the play-scene regeneration needs a look.
 - **Sound**: untested against the user's ear; the "sound completely off" report stands.
 - **Gameplay / input**: not re-verified against the Atari traces.
-- The Atari state captures / models were **not** re-run on a fresh AltirraBridgeServer yet.
 
-## Session notes (2026-12-16, for the next session)
+## Session notes (2026-12-16, session 2)
 
-- **Subagents:** the session's recorded model allowlist was from the old profile (before
-  `qwen4-fast` was added at 12:48); both `qwen4-fast` routes were rejected ("not allowed for
-  this Session") and `list_subagent_models` showed "(no LLM providers)". The user chose to
-  start a **fresh session**; the new session picks up the `qwen4-fast/Qwen4-35B-A3B`
-  allowlist (`reasoning_effort: "xhigh"`, one at a time). No subagent work was completed this
-  session; `decode-diag` failed immediately and left nothing.
-- **Atari validators re-run by the lead (existing goldens):** `spawn/collision/movement/flow/
-  sound_validate.py` all exit 0 (0 mismatches over 2,007,460 / 2,123,718 / 1,542,240 bytes
-  etc.) — the **model logic is consistent with the recorded traces**; the problem is the
-  display model, not the gameplay logic.
-- **Fresh AltirraBridgeServer re-run:** `title_attract` re-captured OK on a fresh server
-  (4/4 checks, manifest rewritten for that scenario). The **full `atari_states.py --scenario
-  all`** re-run was started on that server (background job `pwsh-3a5c8d9f164e44f2`, python PID
-  22260) and was **still running at session end** — re-run it in the next session
-  (`python tools/atari_states.py --scenario all --token <new token> --no-quit`). Server PID
-  16880 / token `%TEMP%\altirra-bridge-16880.token`; check whether still alive, else start a
-  fresh one.
-- New lead tools committed: `tests/lead_*.mjs`, `tools/lead_offline_render.py`
-  (`shots/remediation/` holds the gate evidence images).
+- **Subagent `atari-regold`** (qwen4-fast/Qwen4-35B-A3B): re-ran the state capture — failed on
+  screenshot writes (see below); re-ran the 5 validators (all PASS, verified by lead).
+- **Sandbox write denial (fixed):** Python children could not write workspace subdirectories
+  under the old sandbox; the ACL diagnostic (`diagnose-windows-sandbox-acl`) added full control
+  to `tests` and `tests\data`; the user then switched the session to full access, after which
+  the capture wrote fine. All changes backed up under
+  `%LOCALAPPDATA%\sea-wolf2-acl-reports\` (rollback commands printed there). Now unneeded.
+- **AltirraBridge server**: PID 21700 is still running as background job
+  `pwsh-87116027c1364883` (token `C:\Users\chm2\AppData\Local\Temp\dsh-g8jCHX\altirra-bridge-21700.token`).
+  Stop it at session end. `--no-quit` was used so it survived.
+- Fresh AltirraBridge setup must be a **managed background job** (a plain Start-Process dies
+  when the launching shell exits).
 
 ## Next steps (in order)
 
-1. **Re-derive the display decode against real Atari captures** (`shots/recon/atari_*.png`)
-   until the decode reproduces title and play pixel-by-pixel (boats/sub/sun/clouds/colours).
-   Note the current `compare_display.py` can report 84-87% while the art is missing — judge
-   by the side-by-side image, not the number.
+1. **Rewrite the display decode** (row shift, WSYNC landing, PF/BK keys), verify pixel-exact
+   against the live capture for title + play. Judge by the side-by-side image, not a number.
 2. **HUD glyph layout** after the play-scene regeneration.
-3. **Atari ground truth re-run** (14 scenarios + 5 validators on a fresh AltirraBridgeServer).
-4. Rebuild the NES gates per `docs/VERIFICATION_POLICY.md`: S3 display gate (real frame vs
-   Atari), S4 gameplay (scripted real input vs Atari trace), S5 flow, S6 sound, S7 polish.
-5. User playtest.
+3. Rebuild the NES gates per `docs/VERIFICATION_POLICY.md`: S2 scaffold, S3 display gate
+   (real frame vs Atari), S4 gameplay (scripted real input vs Atari trace), S5 flow, S6 sound,
+   S7 polish — with negative controls.
+4. User playtest.
 
 ## Known traps (keep)
 
@@ -93,6 +94,8 @@ claim was false — it showed the true frame: a flat blue field).
 - Lua persistent-script globals are **not** shared between scripts.
 - The emulator's `--mcpserver` screenshot returns the true frame (the stage-7 live PNGs had
   the same hash as pre-fix flat blue — the tool was never broken).
+- **Atari capture**: 336x224 screenshot; the active 320x216 playfield is x 8..327, y 0..215
+  (`compare_display.active_crop`); colours: BK bands at 0/18/26/34/45/82/130.
 
 ## Where to look
 
@@ -102,9 +105,10 @@ claim was false — it showed the true frame: a flat blue field).
 | Port plan | `PORTING_PLAN.md` |
 | Atari RE spec | `docs/ATARI_RE_SPEC.md` |
 | Atari models / traces / states | `docs/atari_models.md`, `docs/atari_traces.md`, `docs/atari_states.md` |
-| Display decode tool (suspect) | `tools/analyse_display.py`, `tools/gen_nes_display.py`, `tools/atari_dlkit.py` |
-| Real-frame gate evidence (this session) | `shots/remediation/` |
-| Lead probes used this session | `tests/lead_*.mjs`, `tools/lead_offline_render.py` |
+| Display decode tool (to rewrite) | `tools/analyse_display.py`, `tools/gen_nes_display.py`, `tools/atari_dlkit.py` |
+| Lead live-capture probe | `tools/lead_play_probe.py`, `lead_probe_out/` |
+| Real-frame gate evidence | `shots/remediation/` |
+| Lead probes | `tests/lead_*.mjs`, `tools/lead_offline_render.py` |
 
 ## End of session
 
