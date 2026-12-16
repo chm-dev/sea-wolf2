@@ -197,3 +197,10 @@ History and rationale log. `HANDOFF.md` is the current state. Do not rewrite or 
 - Correction caught live: the SFX envelope tables are indexed by the PRE-decrement counter (DEC $3084/$3085 then TAX on A) - port must index table[counter] then decrement; 4e RAM validation unaffected.
 - 2A03 mapping notes: title = 4 tones vs 2 pulses + triangle + noise (G4 4-voice problem); ch1/ch2 AUDC 000 = undistorted divider (square), ch3 poly 001 noise, ch4/music 101 pulse; audible waveform per poly value [H] for Stage 6 by ear.
 - Lead re-ran console_hold on a fresh server (2/2, exit 0); other scenarios are the subagent's measured runs.
+
+### 2026-12-16 - Stage 1 step 7: ATARI_RE_SPEC.md; Stage 1 complete
+
+- docs/ATARI_RE_SPEC.md (415 lines; sections: overview/provenance, XEX/load/memory map, display, game flow, input + G2, objects/rules, sound, RNG + G3, open-questions ledger O1-O23 + 27 closed items, verification summary, gate status). 169 *verified* tags + 17 inline *hypothesis*; every claim with an evidence pointer.
+- Closed in the spec: rank re-point writer (release-wait artifact), $3089, RELOAD label path, $14 writer, attract spawns, $14 non-gating, pre-decrement SFX index, $1F5A bucket table (indices 0-5 only; $A0 unused data), joystick encoding note ($0E06-$0E3E authoritative).
+- Gates: G2 presented for the user (recommend D14 as proposed: A=fire, B=OPTION, START/SELECT as themselves, D-pad left/right only, controller 2 = player 1); G3 decided (equivalent RNG generator); G4 open (3-value palette probe $04/$24/$2A, 8 sprites/line zero margin, pre-shifted strips = plan).
+- Stage 1 (PORTING_PLAN steps 1-7) complete: 6 docs (symbols/states/traces/models/assets/sound inventory) + ATARI_RE_SPEC.md, validators all exit 0, assets verify PASS. Next: Stage 2 scaffolding/build/smoke, first converted-title NES ROM.
