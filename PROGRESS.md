@@ -380,3 +380,10 @@ ROM rebuilt 65,552 B; RAM free 897 B. Not play-tested.
   `docs/STAGE6_SOUND.md` (allocation, conversion, per-effect register schedules, real test
   output, listening checklist, known limits); HANDOFF rewritten; BUGS&FEATS Stage 6 entry `[~]`
   pending user listen. NOT play-tested/listened (user).
+
+### 2026-12-16 - Stage 6: 2A03 sound driver
+
+- src/nes/nes_sound.c/.h driven from nes_boot.c once per frame after game_frame(); APU init $4017=$40; allocation: attract pulse1/pulse2 = title voices 1/2 (A6/A4), triangle = voice 3 (A4), noise silent (title voice 4 dropped - G4); play pulse1 = shot SFX ($3084 envelope), pulse2 = boom SFX ($3085 15->0), triangle = type-7 ch4 tone, noise = type-5/6 ch3 ($1F22[$14&$0F]); INIT mute on the mode-change/re-init frame; console-hold mute has no NES equivalent (G2 open).
+- Conversion: f = 63920/(2*(AUDF+1)); pulse P = 7(A+1)/2 - 1 (title v1 293-666 Hz, v2 220-551, v3 184-438; shot sweep 4.5k-32k period 24->3); triangle T = 7(A+1)/4 - 1 (ch4 $60 -> 169 = 328.9 Hz); volumes 1:1; control $B0|vol / $30|vol; boom edge-32 write reproduced.
+- Tests: tests/nes_sound.mjs 14/14 SOUND PASS (lead re-verified on fresh Mesen; per-frame APU ring sampler Lua), regressions smoke 5/5, display 13/13, gameplay 21/21, flow 18/18, host parity 0 mismatches. Build OK, ROM 65,552 B, free RAM 736 B.
+- G4: title voice 4 dropped; triangle timbre for v3/ch4; ch4 fade lost; ch3 noise rate approximated; shot near-inaudible by faithfulness. Audible-result claims are [H] until the user listens (docs/STAGE6_SOUND.md §6 checklist). ROM built, NOT play-tested/listened.
