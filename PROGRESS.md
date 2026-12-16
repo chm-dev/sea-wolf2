@@ -603,7 +603,7 @@ STAGE3_DISPLAY §8, HANDOFF.
 
 - **Atari ground truth**: fresh AltirraBridge server (PID 21700, managed background job). Subagent
   `atari-regold` (qwen4-fast) ran `atari_states.py --scenario all` but the sandbox denied Python
-  writes to workspace subdirectories; after the ACL diagnostic (`describe-windows-sandbox-acl`)
+  writes to workspace subdirectories; after the ACL diagnostic (`diagnose-windows-sandbox-acl`)
   and the user switching the session to full access, the lead re-ran it: **14/14 scenarios,
   69/69 checks, exit 0**, manifest rewritten (generated 2026-12-16T12:38Z), 18 screenshots hashed
   and verified. Committed as "Atari ground truth re-captured".
