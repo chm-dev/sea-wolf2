@@ -584,3 +584,17 @@ STAGE3_DISPLAY §8, HANDOFF.
   `tests/lead_input_probe.mjs`, `tools/lead_offline_render.py`. Policy written:
   `docs/VERIFICATION_POLICY.md`.
 - Status: NOT a deliverable; next = finish the display decode against the real Atari captures.
+
+### 2026-12-16 - Remediation session end: validators re-run, Atari state re-capture, subagent blocker
+
+- Lead re-ran the five Atari model validators on the existing goldens (exit 0, 0 mismatches;
+  movement 2,123,718 bytes, flow 1,542,240 bytes, collision 2,007,460 bytes) - the logic
+  models agree with the recorded traces; the display model is the failing layer.
+- Fresh AltirraBridgeServer (PID 16880): title_attract state re-captured on a fresh server and
+  passed (4/4 checks). Full `atari_states.py --scenario all` re-run started in the background
+  (still running at session end; re-run next session).
+- Subagent spawn blocked: the session's recorded model allowlist predates the qwen4-fast
+  profile entry (profile patched 12:48, session created 12:15); both qwen4-fast routes rejected
+  ("not allowed for this Session"), seppia route also failed. User chose to start a fresh
+  session; decode-diag left no output.
+- No code changed since the G0 commit f905c3a besides HANDOFF/PROGRESS notes.

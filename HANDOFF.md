@@ -48,6 +48,28 @@ claim was false — it showed the true frame: a flat blue field).
 - **Gameplay / input**: not re-verified against the Atari traces.
 - The Atari state captures / models were **not** re-run on a fresh AltirraBridgeServer yet.
 
+## Session notes (2026-12-16, for the next session)
+
+- **Subagents:** the session's recorded model allowlist was from the old profile (before
+  `qwen4-fast` was added at 12:48); both `qwen4-fast` routes were rejected ("not allowed for
+  this Session") and `list_subagent_models` showed "(no LLM providers)". The user chose to
+  start a **fresh session**; the new session picks up the `qwen4-fast/Qwen4-35B-A3B`
+  allowlist (`reasoning_effort: "xhigh"`, one at a time). No subagent work was completed this
+  session; `decode-diag` failed immediately and left nothing.
+- **Atari validators re-run by the lead (existing goldens):** `spawn/collision/movement/flow/
+  sound_validate.py` all exit 0 (0 mismatches over 2,007,460 / 2,123,718 / 1,542,240 bytes
+  etc.) — the **model logic is consistent with the recorded traces**; the problem is the
+  display model, not the gameplay logic.
+- **Fresh AltirraBridgeServer re-run:** `title_attract` re-captured OK on a fresh server
+  (4/4 checks, manifest rewritten for that scenario). The **full `atari_states.py --scenario
+  all`** re-run was started on that server (background job `pwsh-3a5c8d9f164e44f2`, python PID
+  22260) and was **still running at session end** — re-run it in the next session
+  (`python tools/atari_states.py --scenario all --token <new token> --no-quit`). Server PID
+  16880 / token `%TEMP%\altirra-bridge-16880.token`; check whether still alive, else start a
+  fresh one.
+- New lead tools committed: `tests/lead_*.mjs`, `tools/lead_offline_render.py`
+  (`shots/remediation/` holds the gate evidence images).
+
 ## Next steps (in order)
 
 1. **Re-derive the display decode against real Atari captures** (`shots/recon/atari_*.png`)
