@@ -268,10 +268,12 @@ def tile_bytes(colours_local):
 
 
 # ---------------------------------------------------------------- Stage 5 text
-# Rows the runtime text engine owns (docs/STAGE5_FLOW.md): 15 (rank word +
-# high-score digits), 20 (bonus message), 25/26 (HUD).  The bake masks those
+# Rows the runtime text engine owns: the bottom HUD on Atari visible rows
+# 24/25 (SCORE/TIME labels + value row).  The rank word and bonus message are
+# NOT drawn on the gameplay screen (docs/atari_states.md: the rank line exists
+# on the title page only), so they are not engine rows.  The bake masks those
 # cells/rows to their background so the engine can stream glyphs in over them.
-ENGINE_ROWS = (15, 20, 25, 26)
+ENGINE_ROWS = (24, 25)
 SCROLL_ROW = 21              # player-0 row for the optional pre-shifted strip
 # glyph tiles the engine needs (screen codes, incl. inverse variants); order
 # is fixed and mirrored by src/nes/gfx_text.h (GT_TILE_<code> = index)
@@ -322,20 +324,15 @@ def quantize_cells(nes_idx, max_cols=4, rounds=12):
 
 
 # Nametable cells the runtime HUD streams (mirror of nes_hud.c hud_row /
-# hud_col: NT rows 16/21/26/27 = Atari text rows 15/20/25/26).  The scene
-# generator masks exactly these cells to their row fill, so the glyph
-# palette [bg, fg] covers fill + glyphs with one slot and no picture colour
-# is left inside a glyph-owned cell (the old span-aligned masks did).
+# hud_col: NT rows 25/26 = Atari visible rows 24/25, the bottom HUD).  The
+# rank word and bonus message are not drawn on the gameplay screen, so they
+# are not streamed.  The scene generator masks exactly these cells to their
+# row fill, so the glyph palette [bg, fg] covers fill + glyphs with one slot
+# and no picture colour is left inside a glyph-owned cell.
 HUD_CELLS = (
-    [(16, 1), (16, 2), (16, 3), (16, 4), (16, 5), (16, 6), (16, 7),
-     (16, 25), (16, 26), (16, 27), (16, 28), (16, 29), (16, 30)]
-    + [(21, 5), (21, 6), (21, 7), (21, 8), (21, 9), (21, 10), (21, 11),
-       (21, 12), (21, 13), (21, 14), (21, 15), (21, 16), (21, 17),
-       (21, 18), (21, 19), (21, 20), (21, 21), (21, 22), (21, 23),
-       (21, 24), (21, 25), (21, 26)]
-    + [(26, 1), (26, 2), (26, 3), (26, 4), (26, 5), (26, 12), (26, 13),
-       (26, 14), (26, 15)]
-    + [(27, c) for c in range(32)]
+    [(25, 1), (25, 2), (25, 3), (25, 4), (25, 5), (25, 12), (25, 13),
+     (25, 14), (25, 15)]
+    + [(26, c) for c in range(32)]
 )
 
 
@@ -349,8 +346,8 @@ def mask_engine_cells(nes_img):
         for y in range(8):
             allc.update(nes_img[r * 8 + y])
         fills[r] = allc.most_common(1)[0][0]
-    if 25 in fills and 26 in fills:
-        fills[25] = fills[26]
+    if 24 in fills and 25 in fills:
+        fills[24] = fills[25]
     for (nt_row, col) in HUD_CELLS:
         y0 = (nt_row - 1) * 8
         fill = fills[nt_row - 1]
@@ -406,7 +403,13 @@ def main() -> int:
     frame_state = next((f for f in sc["frames"] if f["f"] == args.frame), None)
 
     img = decode_atari(regions, row_table, frame_state)
-    text_rows = {r for r in range(27) if row_table[r]["kind"] == "mode2"}
+    # Visible row r is fetched from display-list row (r+1)%27 (see
+    # analyse_display.decode_frame); the ANTIC mode comes from the live DL
+    # bytes, so a patched second DL page (title rows 13-18 -> mode 2) is
+    # honoured.  The static model table is unshifted and misses that patch.
+    live_rows = K.build_row_table(regions["disp"])
+    text_rows = {r for r in range(27)
+                 if live_rows[(r + 1) % 27]["kind"] == "mode2"}
     nes = resample(img, text_rows)
     nes_idx = [[gtia_to_nes(v) for v in row] for row in nes]
     # Stage 5: flatten over-wide cells first (mask fill colours then agree),

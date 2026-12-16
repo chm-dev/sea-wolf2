@@ -1,11 +1,12 @@
 /* Seawolf II NES port - Stage 5 HUD text rows (NES-only).
  *
- * The HUD occupies nametable cells on rows 16/21/26/27 (Atari text rows
- * 15/20/25/26 - see docs/STAGE5_FLOW.md): rank + high score (row 16),
- * the "NEXT BONUS TIME AT ..." message + threshold (row 21), the SCORE/TIME
- * labels (row 26) and the value row: both players' six score digits, the
- * round timer, ammo pips and the RELOAD word (row 27).  Cells outside the
- * masked spans belong to the scene art and are never touched here.
+ * The HUD occupies nametable cells on rows 25/26 (Atari visible rows
+ * 24/25): the SCORE/TIME labels (row 25) and the value row - both players'
+ * six score digits, the round timer, ammo pips and the RELOAD word (row 26).
+ * The rank word and bonus message are NOT drawn on the gameplay screen (the
+ * rank line exists on the title page only - docs/atari_states.md), so they
+ * are not streamed here.  Cells outside the masked spans belong to the scene
+ * art and are never touched here.
  *
  * hud_update() runs every frame from game_render(): it computes the tile
  * each owned cell should show from the mirrored Atari state (sw_st/sw_os/
@@ -26,7 +27,7 @@
 #include "gfx_text.h"
 
 #define HUDQ_MAX   16             /* ring depth (power of two)             */
-#define HUD_CELLS  76             /* owned cells (see hud_row/hud_col)     */
+#define HUD_CELLS  41             /* owned cells (see hud_row/hud_col)     */
 
 /* Ring: producer (main) writes tail, consumer (NMI asm) reads head.
  * volatile is REQUIRED: the NMI advances hud_qhead (and can drain slots)
@@ -46,42 +47,25 @@ volatile uint8_t hud_overflow = 0;         /* sticky: a frame left cells unqueue
 static int16_t hud_shadow[HUD_CELLS];
 
 /* Owned cells, in scan order:
- *   i  0.. 6  row 16 cols  1.. 7  rank word
- *   i  7..12  row 16 cols 25..30 high score (6 digits)
- *   i 13..34  row 21 cols  5..26 message (18) + threshold (4)
- *   i 35..39  row 26 cols  1.. 5  "SCORE" (inverse)
- *   i 40..43  row 26 cols 12..15  "TIME"  (inverse)
- *   i 44..75  row 27 cols  0..31 value row */
+ *   i  0.. 4  row 25 cols  1.. 5  "SCORE" (inverse)
+ *   i  5.. 8  row 25 cols 12..15  "TIME"  (inverse)
+ *   i  9..40  row 26 cols  0..31 value row */
 static const uint8_t hud_row[HUD_CELLS] = {
-    16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16,
-    21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21,
-    21, 21, 21, 21, 21, 21, 21, 21, 21, 21,
+    25, 25, 25, 25, 25, 25, 25, 25, 25,
     26, 26, 26, 26, 26, 26, 26, 26, 26,
-    27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27,
-    27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27,
-    27, 27, 27, 27, 27, 27, 27, 27
+    26, 26, 26, 26, 26, 26, 26, 26, 26,
+    26, 26, 26, 26, 26, 26, 26, 26, 26,
+    26, 26, 26, 26, 26
 };
 static const uint8_t hud_col[HUD_CELLS] = {
-     1,  2,  3,  4,  5,  6,  7,
-    25, 26, 27, 28, 29, 30,
-     5,  6,  7,  8,  9, 10, 11, 12, 13, 14, 15, 16,
-    17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
      1,  2,  3,  4,  5,
     12, 13, 14, 15,
-     0,  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11, 12,
-    13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
-    26, 27, 28, 29, 30, 31
+     0,  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11,
+    12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    24, 25, 26, 27, 28, 29, 30, 31
 };
 
 /* Screen codes (ASCII - $20). */
-static const uint8_t rank_admiral[7] = { 0x21, 0x24, 0x2D, 0x29, 0x32, 0x21, 0x2C };
-static const uint8_t rank_ensign[7]  = { 0x25, 0x2E, 0x33, 0x29, 0x27, 0x2E, 0x00 };
-static const uint8_t bonus_msg[18] = {
-    0x2E, 0x25, 0x38, 0x34, 0x00,             /* N E X T _ */
-    0x22, 0x2F, 0x2E, 0x35, 0x33, 0x00,       /* B O N U S _ */
-    0x34, 0x29, 0x2D, 0x25, 0x00,             /* T I M E _ */
-    0x21, 0x34                                 /* A T */
-};
 static const uint8_t score_lbl[5] = { 0xB3, 0xA3, 0xAF, 0xB2, 0xA5 }; /* SCORE inv */
 static const uint8_t time_lbl[4]  = { 0xB4, 0xA9, 0xAD, 0xA5 };       /* TIME  inv */
 static const uint8_t reload_word[6] = { 0x32, 0x25, 0x2C, 0x2F, 0x21, 0x24 }; /* RELOAD */
@@ -104,28 +88,15 @@ static uint8_t bcd_nib(uint8_t v, uint8_t hi) {
 
 static uint8_t cell_tile(uint8_t i) {
     uint8_t code;
-    if (i < 7u) {                              /* rank word, row 16 */
-        code = (sw_os[OS_LEVEL] == 1u) ? rank_ensign[i] : rank_admiral[i];
-    } else if (i < 13u) {                     /* high score, row 16 */
-        uint8_t k = (uint8_t)(i - 7u);        /* 0 = leftmost digit */
-        uint8_t v = sw_os[OS_BEST + 2u - (uint8_t)(k >> 1)]; /* hi..lo */
-        code = (uint8_t)(0x10 + bcd_nib(v, (uint8_t)(!(k & 1u))));
-    } else if (i < 35u) {                     /* bonus message row 21 */
-        if (!gs_msg) return BLANK_TILE;
-        uint8_t j = (uint8_t)(i - 13u);
-        if (j < 18u) return (uint8_t)(hud_gt_base + gd_text_map[bonus_msg[j]]);
-        j -= 18u;                             /* threshold digits 0..3 */
-        uint8_t v = (j < 2u) ? sw_st[ST_THR_LO + 1u] : sw_st[ST_THR_LO];
-        code = (uint8_t)(0x10 + bcd_nib(v, (uint8_t)(!(j & 1u))));
-    } else if (i < 40u) {                     /* SCORE label */
-        code = score_lbl[i - 35u];
-    } else if (i < 44u) {                     /* TIME label */
-        code = time_lbl[i - 40u];
-    } else {                                  /* value row 27 */
+    if (i < 5u) {                             /* SCORE label, row 25 */
+        code = score_lbl[i];
+    } else if (i < 9u) {                      /* TIME label, row 25 */
+        code = time_lbl[i - 5u];
+    } else {                                  /* value row 26 */
         /* layout: c0-5 P0 score | c6-11 P1 score | c12-13 gap |
          * c14-15 timer | c16 gap | c17-20 P0 pips | c21-24 P1 pips |
          * c25 gap | c26-31 RELOAD word */
-        uint8_t j = (uint8_t)(i - 44u);
+        uint8_t j = (uint8_t)(i - 9u);
         if (j < 6u) {                         /* P0 score, inverse digits */
             uint8_t v = sw_os[OS_SCORE + 2u * (j >> 1)];       /* hi,mid,lo */
             code = (uint8_t)(0x90 + bcd_nib(v, (uint8_t)(!(j & 1u))));
