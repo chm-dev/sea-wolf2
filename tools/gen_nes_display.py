@@ -28,15 +28,8 @@ from analyse_display import decode_frame, load_scenario, reconstruct  # noqa: E4
 IMAGE = K.load_image()
 CS2 = IMAGE[0x2000 - 0x0400: 0x2400 - 0x0400]     # mode-2 charset ($2000)
 
-# GTIA value -> RGB. $04 is the dark-blue title/HUD text colour measured in
-# the Altirra captures; $24/$2A remain provisional median fits (G4 item).
-CMAP = {0x36: (0xAD, 0x52, 0x16), 0x38: (0xC8, 0x6D, 0x39),
-        0x3A: (0xF0, 0x93, 0x65), 0x3C: (0xFF, 0xB6, 0x8C),
-        0x94: (0x00, 0x48, 0x9D), 0x96: (0x00, 0x6E, 0xC5),
-        0x98: (0x2A, 0x88, 0xE0), 0x00: (0x00, 0x0E, 0x4D),
-        0x0C: (0x00, 0x5F, 0x00), 0x0E: (0x00, 0x5F, 0x00),
-        0x04: (0x00, 0x0E, 0x4D), 0x24: (0x2A, 0x6E, 0x9D),
-        0x2A: (0x00, 0x5F, 0x9D)}
+# GTIA value -> RGB, shared with the decoder (single source of truth).
+from analyse_display import CMAP  # noqa: E402
 
 # Canonical NES master palette (hardware order, index = $3F-digit low 6 bits;
 # same table tools/render_scene.py uses).  NOTE: an earlier hand-typed copy of
@@ -241,7 +234,13 @@ def build_palettes(nes_idx, engine_cells=frozenset()):
             while q < len(chosen) and not fs <= chosen[q]:
                 q += 1
             if q == len(chosen):
-                raise SystemExit(f"cell colour set {sorted(fs)} uncovered")
+                # No palette fully covers this set (more distinct 2-colour
+                # cells than the 4 hardware pallettes).  Best-fit: take the
+                # palette sharing the most colours; the grid encoder folds
+                # the remainder into slot 0 and counts it as a conflict.
+                q = max(range(len(chosen)),
+                        key=lambda qi: len(fs & set(chosen[qi])))
+                merges += 1
             canon[fs] = q
         assign[k] = canon[fs]
     pal_bytes = []

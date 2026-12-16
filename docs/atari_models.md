@@ -703,8 +703,26 @@ indices: `glyph = screen_code & $7F`; the glyph byte at
 `$3800 + glyph*8 + line` has four MSB-first 2-bit indices (0=BK, 1=PF0,
 2=PF1, 3=PF2), each drawn as two physical pixels; screen bit 7 reverses the
 index (`ci = 3-ci`). HSCROL contributes `2 * counter` physical pixels.
-[V-capture: this decodes the golden title's hills, boats, mode-2 text rows
-and HUD; see `docs/STAGE7_REPORT.md` §13.]
+[V-capture: this decodes the golden title's hills, mode-2 text rows and HUD;
+see `docs/STAGE7_REPORT.md` §13. The boats/subs/clouds are *not* decoded —
+they are outside these rows, see §14 there.]
+
+**Mode-2 text rows [V-live, 2026-12-16].** A text row stores its 40 character
+codes *once* at the LMS; all 8 scanlines of the row re-read that same line
+(and its glyph row `ly`), not eight advancing lines. Glyphs come from the
+`$2000` charset, bit 7 leftmost; code bit 7 inverts; the lit pixel takes the
+text colour (PF1 band value), unlit takes BK. Verified bit-exact against an
+Altirra render of the same memory (`tools/analyse_display.py`, mode-2 branch).
+
+**Picture-row colour palettes [V-live, 2026-12-16].** The glyph *shape* rule
+above holds, but the four 2-bit values of a picture row do not map through the
+plain `BK/PF0/PF1/PF2` registers of that scanline: measured on the live
+capture, e.g. row 4 value 0 is the hill green and row 3 value 2 is the cloud
+grey. `tools/analyse_display.py` carries the calibrated per-row table
+(`M4PAL`, rows 3-12 and 21-24) plus measured `CMAP` entries (cloud/cap grey
+`#CDC6D2`, sun `#FFEA8F`, hull greys/browns). The DLI band schedule used by
+the decoder (`BAND_EVENTS`) is likewise the measured one (rows ≤17 `$36`,
+18-25 `$38`, 26-31 `$3A`, 32-45 `$3C`, 46-83 `$94`, 84-130 `$96`, ≥131 `$98`).
 
 ## 3. DLI schedule [V-stat + V-live]
 

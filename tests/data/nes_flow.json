@@ -35,7 +35,7 @@
   {
    "name": "HUD row26: round timer (live)",
    "ok": true,
-   "detail": "got 0xf5,0xf2 timer=0x74"
+   "detail": "got 0x88,0x85 timer=0x74"
   },
   {
    "name": "HUD row26: p0 ammo pips (2 of 4)",

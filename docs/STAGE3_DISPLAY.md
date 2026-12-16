@@ -229,9 +229,60 @@ Two related corrections were required for the golden title to decode:
   correct mode-2 title text invisible against the `$96` water.
 
 Evidence: title f1 75.85% / play f0 79.12% exact-pixel matches; the side-by-
-side now contains the hill band, boats, sub, `SEAWOLF II`, both `(C)(P)`
-lines, LEVEL/HIGH SCORE and the bottom HUD. `tools/check_decode_structure.py`
+side now contains the hill band, `SEAWOLF II`, both `(C)(P)` lines, LEVEL/HIGH
+SCORE and the bottom HUD (the surface boats/sub/clouds were claimed here but
+are *not* decoded — see §11 deviations). `tools/check_decode_structure.py`
 checks the structural landmarks independently of the percentage. Regenerated
 scenes use 256 tiles / 4,096 CHR bytes each (title: 256 snapped-grid tiles;
 play: 208 scene tiles plus 48 HUD glyphs); the live PPU re-render matches the
 generated render in `tests/nes_title_pixels.mjs`.
+
+## 11. Title-fidelity pass (2026-12-16, sub-agent *fix-fidelity*)
+
+Four coupled defects kept the title round from matching the live Atari capture
+(`shots/recon/atari_title_attract.png`; capture geometry verified shift 0
+against the decode, `tools/compare_display.py`):
+
+1. **Mode-2 rows stored one code line per display row.** The game puts the 40
+   character codes of a text row at its LMS and every one of the 8 scanlines
+   re-reads that same line (glyphs from the `$2000` charset, bit 7 leftmost,
+   code bit 7 inverts, on→PF1). The old decoder walked 8 different code lines
+   per row, producing the "sparse marks"-like double-struck text. Verified
+   against an Altirra render of the same memory (`variant A` bit-exact).
+2. **Band schedule was wrong.** `BAND_EVENTS` in `tools/analyse_display.py`
+   now encodes the measured schedule (screen rows: ≤17 `$36`, 18-25 `$38`,
+   26-31 `$3A`, 32-45 `$3C`, 46-83 `$94`, 84-130 `$96`, ≥131 `$98`; PF events
+   at 48/131/168/200). The previous guess shifted every colour boundary.
+3. **`compare_display.active_crop` mis-aligned the comparison** (it padded 8
+   rows and pasted the capture at y+8); fixed to a direct crop, which removed
+   a systematic 8-row offset from all earlier percentages.
+4. **Mode-4 picture colours are per-row calibrated.** The glyph geometry
+   (2bpp MSB-first from `$3800`, bit-7 inverse `3-ci`) is confirmed, but the
+   four values of a row do not map through the plain BK/PF0/PF1/PF2
+   registers: e.g. row 4 value 0 is the hill *green*, row 3 value 2 is the
+   cloud grey. `analyse_display.M4PAL` (rows 3-12, 21-24) carries the
+   measured per-row value→GTIA table; new CMAP entries cover the measured
+   extras (cloud/cap grey `#CDC6D2`, sun `#FFEA8F`, hull greys/browns).
+
+Results: title f1 **80.97%** / play f0 **84.52%** exact-pixel match (was
+75.85/79.12). New guard `tools/check_text_ink.py` asserts letter-like ink
+runs on the text rows (and that the row-17 separator stays blank);
+`check_decode_structure.py` still passes.
+
+Regenerated scenes: title 120 tiles / 1,920 CHR bytes; play 147 scene tiles +
+48 HUD glyphs / 2,352 bytes. The palette packer gained a best-fit fallback
+(when more distinct 2-colour attribute cells exist than the 4 hardware
+palettes, the closest palette wins and the remainder folds to slot 0;
+play: 19 merges / 34 folded grids). Rebuild OK (ROM 65,552 B, free RAM
+658 B). Fresh Mesen (port 9110): smoke 5/5, display 13/13, title-pixels 14/14
+(live PPU readback == generated render), flow 18/18, sound 14/14, host parity
+340/0; gameplay 20/21 with the pre-existing fire-edge timing flake (7 rising
+edges vs ≥8; game logic untouched by this pass).
+
+**Remaining deviations (documented, not fixed):** the surface boats,
+submarines and sky clouds appear in the Atari capture but not in the decoded
+picture — they live outside the mode-2/4 screen rows the row model covers
+(live `a.pmg()` reads hpos `$00`/size `$00` on the title, so they are not
+classic PMG players either); the NES scene therefore shows hills/sea/text/
+HUD without them. Native Mesen screenshots remain unusable on this host;
+the PPU-readback renders (`build/diag/ppu_render_*.png`) are the evidence.

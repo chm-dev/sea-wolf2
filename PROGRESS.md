@@ -512,3 +512,31 @@ STAGE3_DISPLAY §8, HANDOFF.
 - New checks: tools/check_scene_decode.py (gen decode == validated decode, PASS), tools/check_decode_structure.py (sky/hill/text landmarks, PASS), tests/nes_title_pixels.mjs (live PPU memory render == generated render, 14/14 PASS). Native Mesen screenshots remain corrupt on this host (flat blue) -> PPU readback renders are the evidence (tools/render_scene.py palette-correct).
 - State at this commit: ROM 65,552 B, free RAM 658 B, BUILD OK. Suites (subagent, fresh Mesen): title-pixels 14/14, display 13/13, flow 18/18, sound 14/14, smoke 5/5, parity 340/0; gameplay 20/21 (fire-edge timing flake 7 vs >=8). Lead rebuilt and re-ran the two decode checks + render: the live title render now shows the sky/hills/sea bands + text bands (SEAWOLF II legible at 2x) but NOT yet the full Atari-fidelity title - the text rows read as sparse marks and some rows misalign (live-DL page-flip rows / row kinds vs the frame's live DL); open display-model alignment item.
 - Commits: e0dda26 (partial), 55c2568 (checkpoint: glyph decode + regenerated scenes + checks).
+
+### 2026-12-16 - Title-fidelity pass (sub-agent fix-fidelity)
+
+- Diagnosed the sparse title text: mode-2 rows store ONE 40-byte code line per
+  display row reused by all 8 scanlines; fixed the mode-2 branch of
+  `tools/analyse_display.py` (verified bit-exact against an Altirra render of
+  the same RAM, "variant A").
+- Fixed the DLI band schedule (`BAND_EVENTS`, measured on the live capture) and
+  the 8-row misalignment in `tools/compare_display.py` `active_crop` (capture
+  vs decode shift verified 0 by cross-correlation).
+- Mode-4 picture rows: glyph shape confirmed (2bpp MSB-first from `$3800`,
+  bit-7 inverse); added per-row calibrated palettes (`M4PAL`) and measured CMAP
+  entries (cloud/cap grey, sun, hull greys/browns) - plain register mapping
+  mis-coloured hills/clouds.
+- Match rates vs recon captures: title 75.85 -> 80.97%, play 79.12 -> 84.52%.
+  New `tools/check_text_ink.py` (letter-run assertion; row 17 blank) and
+  `check_decode_structure.py` both PASS.
+- Regenerated scenes (title 120 tiles/1,920 B; play 147 tiles + 48 glyphs/
+  2,352 B); palette packer gained a best-fit fallback for >4 distinct 2-colour
+  attribute cells; rebuilt ROM 65,552 B, free RAM 658 B.
+- Fresh Mesen port 9110: smoke 5/5, display 13/13, title-pixels 14/14 (live PPU
+  readback == generated render), flow 18/18, sound 14/14, host parity 340/0;
+  gameplay 20/21 - the pre-existing seven-edge fire-timing flake, logic
+  untouched.
+- Documented deviation: surface boats/submarines/sky clouds are not in the
+  decoded picture (outside the mode-2/4 rows; not classic PMG players in the
+  title frame). Docs: STAGE3_DISPLAY §11, STAGE7_REPORT §14, atari_models §2
+  notes, HANDOFF rewritten.

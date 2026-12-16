@@ -384,3 +384,32 @@ seven-rising-edge fire-timing signature documented in §11.2.
 
 Lead checkpoint (2026-12-16, after the decode fixes): rebuilt (`build.ps1` BUILD OK, ROM 65,552 B, free RAM 658 B); `tools/check_decode_structure.py` PASS for title and play; live PPU render (`build/diag/ppu_render_title.png`) equals the generated scene render; the rendered title now shows the sky/hills/sea bands and the text bands (SEAWOLF II legible at 2x zoom), though not yet the full Atari fidelity (see the open decode gap below). Suites re-run by the subagent on a fresh Mesen: title-pixels 14/14, display 13/13, flow 18/18, sound 14/14, smoke 5/5, host parity 340/0; gameplay 20/21 with the known host-timing flake on the fire-edge check (7 vs >=8) - see BUGS&FEATS. Mesen instances stopped.
 Open: the mode-4/mode-2 decode is now glyph-based (correct mode-4 model per the lead's experiment) but the round-2 picture is still not the full Atari title: the text rows read as sparse marks rather than clean letters and some rows still misalign (the live-DL page-flip rows / the display model's row kinds vs the frame's live DL); next step is to align the row kinds and LMS from the frame's live DL and re-derive the row colour registers. This is a display-model (RE) issue, not a ROM bug.
+
+## 14. The open item above, resolved (2026-12-16, sub-agent *fix-fidelity*)
+
+Diagnosis (all claims verified against the live Altirra capture and Altirra's
+own render of the same RAM, not guessed):
+
+* **Sparse text** = the mode-2 rows hold *one* 40-byte code line per display
+  row reused by all 8 scanlines; the decoder walked 8 distinct lines. Fixed in
+  `tools/analyse_display.py` (Altirra's render of the same bytes matches the
+  fixed decoder bit-for-bit on the text rows).
+* **Misaligned rows/bands** = `compare_display.active_crop` pasted the capture
+  8 rows low, and `BAND_EVENTS` boundaries were guessed; both corrected from
+  measurements on the live capture (shift verified 0 by cross-correlation).
+* **Picture rows** keep the confirmed glyph geometry but take a per-row
+  calibrated 4-value palette (`M4PAL`) plus new measured CMAP entries; the
+  plain register mapping mis-coloured hills/clouds.
+
+Outcome: title f1 80.97% / play f0 84.52% (from 75.85/79.12); new
+`tools/check_text_ink.py` (letter-run assertion) and `check_decode_structure.py`
+both PASS. Scenes regenerated (title 120 tiles/1,920 B; play 147+48 glyphs/
+2,352 B), ROM rebuilt (65,552 B, 658 B RAM free). Fresh Mesen port 9110:
+smoke 5/5, display 13/13, title-pixels 14/14 (live PPU == generated), flow
+18/18, sound 14/14, parity 340/0; gameplay 20/21 — the same pre-existing
+fire-edge flake (7 vs ≥8 rising edges), game logic untouched.
+
+Still open (documented in `docs/STAGE3_DISPLAY.md` §11): surface boats /
+submarines / clouds are not in the decoded picture (they are not in the
+mode-2/4 screen rows and not classic PMG players in the title frame); the NES
+title therefore shows hills, sea, all text and the HUD without them.

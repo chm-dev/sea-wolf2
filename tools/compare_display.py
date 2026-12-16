@@ -23,13 +23,14 @@ from PIL import Image  # noqa: E402
 
 def active_crop(im: Image.Image) -> Image.Image:
     assert im.size == (336, 224), im.size
+    # Verified 2026-12-16 against the live Altirra capture (cross-correlation
+    # shift 0): the 336x224 frame carries the 320x216 playfield at rows 0..215
+    # (x 8..327); the extra 8 rows are at the bottom, not the top.  The old
+    # crop shifted everything down 8 lines and capped the match rate.
     px = im.load()
-    top = px[8, 0]
     out = Image.new("RGB", (320, 216))
-    for y in range(8):
-        for x in range(320):
-            out.putpixel((x, y), top)
-    out.paste(im.crop((8, 0, 328, 208)), (0, 8))
+    out.paste(im.crop((8, 0, 328, 216)), (0, 0))
+    _ = px  # keep load() for parity
     return out
 
 

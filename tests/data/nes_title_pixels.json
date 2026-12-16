@@ -28,22 +28,22 @@
   {
    "name": "title: distinct colours >= 4",
    "ok": true,
-   "detail": "8 colours"
+   "detail": "6 colours"
   },
   {
    "name": "title: horizontal run coherence (not per-pixel noise)",
    "ok": true,
-   "detail": "97% same-as-left neighbour"
+   "detail": "96% same-as-left neighbour"
   },
   {
    "name": "title: sky / mid / water bands distinct and coherent",
    "ok": true,
-   "detail": "sky 100% mid 52% water 95%"
+   "detail": "sky 80% mid 54% water 88%"
   },
   {
    "name": "play scene upload completes",
    "ok": true,
-   "detail": "~33 frames"
+   "detail": "~21 frames"
   },
   {
    "name": "play: live nametable == generated map (non-HUD rows)",
