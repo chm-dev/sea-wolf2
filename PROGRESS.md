@@ -296,3 +296,10 @@ best copy + $8F00 re-arm); `tests/nes_display.mjs` 11/11 re-pass; build OK (ROM 
 free RAM 898 B, no warnings); Mesen profiler dense window ~11k cycles/frame work vs ~25k free.
 Known limits + playtest checklist: `docs/STAGE4_GAMEPLAY.md`. Record-path latch deferred
 (GTIA pixel-overlap geometry not reducible to row bands) -> BUGS&FEATS.md. ROM not play-tested.
+
+### 2026-12-16 - Stage 4: playable core (first playable ROM)
+
+- Shared logic in Atari-layout state (sw_st[0xB3] = $3000-$30B2, sw_os[0x10] = $04C0-$04CF): src/game_logic.h, game.c (frame orchestration = deferred-VBI equivalent), game_state.c (INIT chain, timer, round-end, results phase), objects.c (spawn/move/presentation 4a, fire/decay/sfx/scan 4b, player move/drift 4c), rng.c (G3 xorshift32, call-site order S1-S4). NES side: nes_input.c (D14 provisional), nes_display.c (scene switch by $04C6 + sprite layer: 2 boats, 4 surface boats, 8 shot slots, 3 targets/explosions), gfx_sprites generated. Scenes moved to bank 1 (PRG 64 KiB, 4 KiB-bank packing), fixed-bank guard added, bank switch verified in Mesen.
+- Tests: host parity (tools/host_parity.c + port_parity.py: 340 frames x 115 bytes vs UniformSource+SpawnModel+CollisionModel+FlowModel, 0 mismatches; lead re-ran: PASS), tests/nes_gameplay.mjs 21/21 PASS (lead re-ran on fresh Mesen: START->play, SELECT/OPTION toggles, move+clamps $37/$C8, fire/cadence/reload lock/cooldown, spawns, BCD score, timer, expiry->attract, best copy, $8F00 re-arm), display test 11/11 re-run.
+- Budgets: ROM 65,552 B; free RAM 898 B; Mesen profiler ~11k cycles/frame in a dense window (game_frame ~7.4k incl. scan max 3,875, render 3,284, joypad ~300) vs ~25k free (~2.3x headroom); no asm needed yet.
+- Known limits: record/splash path (latch bit-3) not latched in Stage 4 (goldens show GTIA pixel-overlap geometry, not row bands); HUD digits/message rows from state + 1:1 text reflow -> Stage 5; sound -> Stage 6; sprite-proxy targets. ROM built, NOT play-tested; checklist docs/STAGE4_GAMEPLAY.md §7; BUGS&FEATS [~] entry added.
