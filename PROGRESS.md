@@ -643,3 +643,20 @@ STAGE3_DISPLAY §8, HANDOFF.
 - Open: PM-colour objects (boats/sun/clouds — GTIA 0x9A..0xA4, PM graphics, not in the
   playfield register model), washed palette colours, bonus-message row not live-captured,
   sound, gameplay S4, gates S2-S7.
+
+### 2026-12-16 - Colour calibration from a live probe; subagent stopped mid-task (session 2, continued)
+
+- Subagent `colours-objects` (qwen4-fast) was stopped before finishing; its probe and CMAP edit
+  were verified by the lead and finished: `tools/lead_colour_probe.py` (NMI disabled, each
+  colour value written to every GTIA colour register, flat-screen modal RGB) resolved the
+  Atari palette: $00 #000000, $04 #3E3C3F, $0C #CDC6D2, $0E #F3EBF8, $24 #653D00, $2A #D2A33A,
+  $2E #FFEA8F, $90 #000E4D, $C4 #005F00, $9A-$A4 blue-ish; the old "$00/$0C/$0E green" and the
+  "$9A-$A4 cloud/sun" CMAP guesses were wrong. `CMAP` updated (commit 410e230); `INIT` set from
+  the OS colour shadows $02C4-$02C8 (2E 0C C4 00 36: PF0 sun, PF1 cloud, PF2 hill, BK 36).
+- Decode-vs-live match after the true colours: play 94.42%, title 89.15% (the earlier
+  94.82/92.12 was inflated by the wrong CMAP values). `check_decode_structure` HILLS constant
+  fixed to $C4; scenes regenerated with the measured colours; BUILD OK (free RAM 685).
+  Real frames `shots/remediation/gate_play_fix3.png` / `gate_title_fix3.png` — close to the
+  Atari colours (sub gold/grey, ships brown/gold), but residuals remain (rows 7-11 the small
+  target ships drawn at sea colour; rows 20-23 the PMG players missing; HUD text colour $90 vs
+  model $00; clouds rows 1-2). Recorded in HANDOFF for the next task.

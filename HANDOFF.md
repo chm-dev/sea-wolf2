@@ -41,18 +41,48 @@ with hills, sea bands, boats and a legible SCORE/TIME HUD.**
   `shots/lead_hud_play.png`, `shots/lead_hud_title.png`; side-by-sides
   `lead_probe_out/side_title_real.png`, `side_play_real.png`.
 
+### Colour calibration this session (commit 410e230, 0ce446e)
+- **`CMAP` corrected from a live probe** (`tools/lead_colour_probe.py`, NMI disabled, each value
+  in all colour regs): $00 #000000, $04 #3E3C3F, $0C #CDC6D2, $0E #F3EBF8, $24 #653D00,
+  $2A #D2A33A, $2E #FFEA8F, $90 #000E4D, $94 #00489D, $96 #006EC5, $98 #2A88E0,
+  $9A #60AEFF .. $A4 #005274, $C4 #005F00. The old `$00/$0C/$0E` green values and the
+  bogus `$9A-$A4` cloud/sun guesses are gone.
+- **`INIT` corrected from the OS colour shadows** (`$02C4-$02C8` live: 2E 0C C4 00 36):
+  PF0=$2E (sun yellow), PF1=$0C (cloud grey), PF2=$C4 (hill green), BK=$36.
+- Decode-vs-live match after the true colours: **play 94.42%, title 89.15%** (the old
+  94.82/92.12 was inflated by the wrong CMAP values coinciding). `check_decode_structure`
+  HILLS constant fixed to `$C4`. Scenes regenerated with the measured colours, BUILD OK
+  (free RAM 685), real frames `gate_play_fix3.png`, `gate_title_fix3.png`.
+  The probe RGBs and the OS-shadow values are verified; the second half of the colour
+  investigation (objects / remaining mismatches) did NOT finish — see below.
+
 ### Still broken / open (next steps in order)
-1. **PM-colour objects are missing**: boats/sun/clouds use GTIA colours 0x9A/0x9C/0x9E/0xA0/
-   0xA2/0xA4 that the playfield register model never produces — they are PM (player/missile)
-   graphics, not playfield. Needs the PM/OAM path. (Subagent `decode-fix` scope boundary.)
-2. **Colours washed** vs Atari (palette quantisation / G4 fit) — the NES palette look is
-   pale/cyan where the Atari is rich orange/blue.
-3. **HUD**: P1 32-col limit (above); bonus-message row implemented+masked but not
+1. **Colour/object residuals after the true CMAP** (measured mismatch list, play):
+   - rows 7-11: model shows $04/$24 (dark grey/brown) where the capture is sea — the small
+     target ships are drawn in the DL rows there; the colour assignment or the glyph index
+     mapping for those rows is wrong (the register values PF1=0x04/PF0=0x24 give
+     #3E3C3F/#653D00, which the capture shows only as the sub grey/brown).
+   - rows 20-23: the boats/sub are missing from the model (all BK, 0x98) — they are PMG
+     players (shapes $341C/$351C/$3620/$3720, HPOSP0-3 from $303B-$303E, COLPM=$2A), plus the
+     OAM path (gd_play_oam has 4 entries).
+   - rows 24-25: the text colour: model gives $00 (#000000) where the capture is #000E4D =
+     $90; the HUD text register value in REG_SCHEDULE (PF1 0x04 at DLI10, 0x00 at DLI12)
+     does not produce the measured text colour — re-check how the text colour is set.
+   - rows 1-2: clouds partly missing/mis-coloured (PF1 $0C grey vs capture).
+2. **HUD**: P1 32-col limit (above); bonus-message row implemented+masked but not
    live-captured (only streams while `gs_msg` is set — needs a bonus state capture).
-4. **Sound**: untested against the user's ear; the "sound completely off" report stands.
-5. **Gameplay / input**: not re-verified against the Atari traces (S4 gate).
-6. **Verification policy gates** S2-S7 not re-run with the new real frames; negative controls
+3. **Sound**: untested against the user's ear; the "sound completely off" report stands.
+4. **Gameplay / input**: not re-verified against the Atari traces (S4 gate).
+5. **Verification policy gates** S2-S7 not re-run with the new real frames; negative controls
    not done.
+
+### Session notes (colour step, 2026-12-16 ~16:00)
+- Subagent `colours-objects` was **stopped before finishing** (user stopped it; no closing
+  report). Its partial work (the probe + CMAP edit) was verified and finished by the lead:
+  the probe is `tools/lead_colour_probe.py`, results `lead_probe_out/colour_probe.json`,
+  the CMAP/INIT fixes committed as above.
+- **Lead focused colour frames**: `shots/remediation/gate_play_fix3.png` (sub now gold/grey,
+  ships brown/gold, HUD legible) — closer but not the Atari's black sub / white/gold ships.
 
 ## Session notes (2026-12-16, session 2 continued)
 
