@@ -1,7 +1,7 @@
 #ifndef GFX_DISPLAY_PLAY_H
 #define GFX_DISPLAY_PLAY_H
-#define GD_PLAY_CHR_TILES 136
-#define GD_PLAY_GT_BASE 87
+#define GD_PLAY_CHR_TILES 129
+#define GD_PLAY_GT_BASE 80
 extern const unsigned char gd_play_chr[];
 extern const unsigned char gd_play_map[];
 extern const unsigned char gd_play_attr[];

@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from analyse_display import decode_frame, load_scenario, reconstruct  # noqa: E402
 
 SKY = {0x38, 0x3A, 0x3C}
-HILLS = {0x0C, 0x0E}
+HILLS = {0xC4}  # measured live RGB #005F00; $0C/$0E are cloud grey / white (probe)
 _DEFAULTS = [("title_attract", 1), ("play_idle", 0)]
 
 
