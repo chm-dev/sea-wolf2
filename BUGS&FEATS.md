@@ -7,19 +7,52 @@ Status: `[ ]` open · `[~]` fixed, waiting for the user's playtest · `[x]` conf
 ## USER PLAYTEST 2026-12-16 (after the display fixes, ROM built 2026-12-16 ~16:00, commit 591c31c)
 The user ran the ROM in Mesen. Title is now closer to the original. Their verdict, verbatim
 summarised (details in `NEXT_SESSION.md`):
-- [ ] **Text layout: title/HUD shifted right and off screen** (fonts 1:1 by gate G1, but the
+- [~] **Text layout: title/HUD shifted right and off screen** — TITLE DONE 2026-12-16 (baked re-layout, real frame `shots/remediation/gate_title_v8.png`): SEAWOLF II centred 7-23, LEVEL: 0-5, ADMIRAL 0-6, HIGH/SCORE:/000000 25-30, EPYX 8-23, BALLY/MIDWAY 4-27. HUD RE-LAID-OUT for 32 cols (real frames gate_title_v8/gate_play_v8): row 24 [SCORE] 0-6, [TIME] 13-18 (centred), [SCORE] 25-31 (right edge); row 25 scores 0-7 / 24-31, pips 8-13 / 18-23, timer 15-16. Runtime HUD streams over the masked title scene too (hud_gt_base fixed at boot) and renders black/navy like the title. Black sub fixed 2026-12-16 (see below; real frames gate_title_v9/gate_play_v9). User confirmation pending.
   1:1 text was NOT re-laid-out for the 32-column NES screen). Title and subtitles must be
   **centered**; `LEVEL: ADMIRAL` should be moved somewhere else; HUD must be **squeezed and
   reorganised** to fit the screen (currently right-hand SCORE/score and part of BALLY/MIDWAY
   are cut off at the 32-column nametable edge; measured: Atari text spans cols 2-37 title,
   3-37 HUD).
-- [ ] **Black (left) sub is the wrong sprite / inverted colours, weird outline.** The
-  submarine should be black. (The sub hull is the black `$00` object the decode cannot
-  explain — see the colour residuals in HANDOFF.)
+- [~] **Black (left) sub is the wrong sprite / inverted colours, weird outline.** FIXED
+  2026-12-16, real frames `shots/remediation/gate_title_v9.png` and `gate_play_v9.png` (user
+  playtest pending): the left sub now renders as a solid black hull with brown/grey trim, like
+  the Atari. Cause: ANTIC mode 4 is a FIVE-colour character mode — screen-code bit 7 switches
+  the `11` pixel pattern from PF2 to PF3=COLPF3 (`$D019`, never written by the game; OS VBI
+  loads it from shadow `$02C7` = `$00`). The sub art ($B8-$C0, the left-hand boat row) is
+  drawn with those codes; the decoder treated bit 7 as a pixel complement and mapped the
+  art to PF2 (`$2A` gold), producing the inverted gold outline. Live proof: capture sub
+  colours are `$00/$04/$24/$98` (no `$2A`; pixel-identical to the normal boat art $38-$40
+  except every gold pixel is black); disabling P/M DMA (GRACTL=0) leaves the sub unchanged
+  (so it is playfield, not PMG); per-scanline GTIA walk shows COLPF3=`$00` always.
+  Fixes: `tools/analyse_display.py` (mode-4 fifth-colour rule; `INIT` gets PF3=`$00`),
+  `tools/gen_nes_display.py` (engine palette [fill, ink, e1, e2] no longer picks the ink
+  colour in top2 and reserved engine palettes are eligible for cells the picture cover
+  cannot complete, so the shared 16x16 cells keep the black hull + brown trim). Regenerated
+  title+play, build OK 65,552 B, all checks green (see PROGRESS 2026-12-16).
 - [ ] **Gameplay is completely botched** — everything about it is wrong (the user's words).
   Gameplay code (`src/game.c`, `src/objects.c`) has not been touched since the stop (3d2f9a9);
   the previous "gameplay wrong" report stands unresolved. Needs the deep-dive in
   `NEXT_SESSION.md` §3.
+
+## USER FOLLOW-UP 2026-12-16 20:05 (title screen: next task BEFORE gameplay; info in NEXT_SESSION §0)
+
+- [ ] **Title water gradient / palette.** User: "find palette which would replicate water
+  gradient from atari". Atari water is 3 bands: 0x94 (0,72,157) rows 45-82, 0x96 (0,110,197)
+  rows 83-130, 0x98 (42,136,224) rows 131-215. NES currently: 0x94 -> NES 28 (teal), 0x96 and
+  0x98 both -> NES 17 (sea) so the gradient collapses. Two verified causes: (1) the NES PPU
+  renders palette index 0 as the universal backdrop $3F00, but the generator puts per-cell
+  colours at entry 0 (palettes 1/2) -> the real frame loses the flat 0x36 sky band and the
+  green hills (shown as backdrop sea); render_scene.py repeats the mistake. (2) the
+  Atari->NES nearest-colour table is not Mesen's palette. Plan: fix the cover to keep entry 0
+  = backdrop (1 backdrop + 4x3 = 13 colours), choose 3 water blues measured in Mesen, update
+  render_scene.py + the real-frame check. Details/evidence in NEXT_SESSION §0A.
+- [ ] **Title is dynamic on the Atari; NES title is a static bake.** User: "ships and boats
+  are scrolling through the playfield and water waves are moving". Verified: only the three
+  top row-pairs (visible rows 6-7, 8-9, 10-11 = y 48-95, surface boats + wave/ripple art)
+  move; rows 6-9 scroll left ~1 px/frame, rows 10-11 right; counters $3008[0..2] cycle every
+  2 frames with LMS +-1 on wrap; everything else static. Port title has no scroll strips
+  (scroll_variants 0); the play scene's pre-shifted strip mechanism is the model. Details in
+  NEXT_SESSION §0B.
 
 - [~] **G0-1 (2026-12-16, remediation) Flat blue screen / screen offset follows PPU writes.**
   Real Mesen frame was a uniform blue field. Root cause: the hand-written NMI
@@ -31,13 +64,21 @@ summarised (details in `NEXT_SESSION.md`):
   `play_idle f0`; frame 0 still has the title display-list page. Regenerated from `play_idle
   f1`. Real play frame now has the play layout (`shots/remediation/v3_02_after_start.png`);
   still sparse (display decode gap below). [remediation]
-- [ ] **Display decode incomplete (confirmed 2026-12-16).** The decode of the play frame
+- [~] **Display decode incomplete (confirmed 2026-12-16).** The decode of the play frame
   misses boats/submarine/sun/clouds and flattens the hills; `compare_display.py` reports
   84-87% while the art is absent (`shots/remediation/cmp_play_f0.png`, `cmp_play_f1.png`).
   Title decode is partial too. Needs a from-scratch decode against the real Altirra captures
-  before any display gate can pass. [remediation]
-- [ ] **HUD text garbled at play** in the real frame after the play-scene regeneration (left
-  column glyphs). Check HUD glyph base/CHR layout (`nes_hud.c`, `gd_play_chr`). [remediation]
+  before any display gate can pass. **Update 2026-12-16:** the sub/boat rows are resolved
+  (mode-4 fifth colour PF3; see the black-sub entry); the remaining decode gap is the GTIA
+  player/missile overlay on the surface-boat rows (4 players at HPOSP `$303B-$303E`,
+  SIZEP=0, shapes `$341C/$351C/$3620/$3720`, COLPM `$0C/$0C/$0E/$0E` → `$2A` at DLI2; live
+  on/off diff = ~500 px in rows 13-92 of the title). Not needed for the sub fix. [remediation]
+- [~] **HUD text garbled at play** in the real frame after the play-scene regeneration (left
+  column glyphs). Check HUD glyph base/CHR layout (`nes_hud.c`, `gd_play_chr`). Fixed
+  2026-12-16: `hud_gt_base` is set for both scenes (title boot + `begin_scene_upload`), the
+  HUD rows are masked whole-row in both scenes and the 32-col layout streams over them; real
+  frames `gate_title_v9.png` / `gate_play_v9.png` show clean SCORE/TIME/score/pips. User
+  confirmation pending. [remediation]
 - [~] NES picture rendered as monochrome stripes/garbage on exact emulators (user report
   2026-12-16: Mesen + FCEUX both showed horizontal stripes; every harness gate so far read PPU
   *RAM* or model composites, and this host's MCP screenshot path is untrustworthy, so nothing

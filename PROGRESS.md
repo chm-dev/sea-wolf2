@@ -683,3 +683,78 @@ STAGE3_DISPLAY §8, HANDOFF.
   re-layout -> black sub / colour residuals -> gameplay vs Atari models + real-input S4),
   subagent rules (qwen4-fast xhigh, one at a time, lead verifies), gate scripts.
 - HANDOFF.md rewritten (short) pointing at NEXT_SESSION.md; BUGS&FEATS entries added (open).
+
+### 2026-12-16 - Title text re-layout (32 columns): SEAWOLF II centred, LEVEL/rank left, HIGH SCORE moved, copyright lines centred (session 2, continued)
+
+- User: keep the good title art; only centre the text horizontally and move the LEVEL: ADMIRAL block. Earlier attempts that streamed the title / restructured the HUD were rejected and reverted.
+- tools/gen_nes_display.py: TITLE_LAYOUT + layout_title_rows(nes, img) - copies 8x8 glyph blocks 1:1 from the decoded 320-px frame, only for --name title; every other row is untouched. Builder subagent (qwen4-fast xhigh).
+- Verified by the lead (real Mesen frame shots/remediation/gate_title_v2.png + zoom): SEAWOLF II centred 7-23 (2-row big glyphs), LEVEL: 0-5, ADMIRAL 0-6, HIGH/SCORE:/000000 25-30, EPYX 8-23, BALLY/MIDWAY 4-27; art rows unchanged; build BUILD OK, 65,552 B; check_decode_structure / check_text_ink / check_scene_decode / host parity pass.
+- Note: play-mode HUD (runtime streamed, nes_hud.c, 32-col layout) appears GREY in the real play frame (base colour = 0x0D) while the title's baked HUD is dark navy on blue; open HUD colour bug for the next session.
+
+### 2026-12-16 - HUD 32-col re-layout + title HUD streaming + black submarine fixed (mode-4 fifth colour PF3)
+
+- HUD (previous part of this remediation pass, real frames gate_title_v8/gate_play_v8): runtime
+  HUD re-laid-out to 32 cols and streamed on the title too: row 24 [SCORE] 0-6, [TIME] 13-18
+  centred, [SCORE] 25-31 right edge; row 25 scores 0-7/24-31, pips 8-13/18-23, timer 15-16;
+  73 cells (nes_hud.c HUD_CELLS mirrored in gen_nes_display.py). `hud_gt_base` was 0 at boot ->
+  set to GD_TITLE_GT_BASE in nes_disp_init and per scene in begin_scene_upload; both scenes
+  are generated with --mask-engine-rows and the whole HUD rows masked so no old baked HUD
+  shows. Engine palette [fill=17, ink=13, ...] gives the dark navy/black HUD on the sea.
+- Black sub fixed (real frames shots/remediation/gate_title_v9.png, gate_play_v9.png). The
+  left sub is NOT PMG (live Altirra GRACTL=0 leaves it unchanged) and NOT a tile problem: it is
+  playfield art in ANTIC mode 4 inverse codes ($B8-$C0, boat row). Mode 4 is a FIVE-colour
+  character mode: screen-code bit 7 makes the `11` pattern use PF3=COLPF3 ($D019, never written
+  by the game; OS VBI loads shadow $02C7 = $00) instead of PF2 ($2A gold). The decoder treated
+  bit 7 as a pixel complement and mapped the art to PF2 -> the gold "inverted" look. Live
+  evidence: capture sub colours 00/04/24/98 (no 2A); pixel-identical to the normal boat art
+  $38-$40 except every 2A pixel is 00; per-scanline GTIA walk (a.antic/a.pmg, visible y =
+  beam_y-16, mid-line samples) COLPF3=$00 on every scanline, COLPM=$2A from DLI2, HPOSP
+  $303B-$303E at frame top.
+- Fixes: tools/analyse_display.py mode-4 map (bit 7 -> BK/PF0/PF1/PF3, no complement; INIT
+  gets "PF3": 0x00); tools/atari_dlkit.py + gen_nes_display.py docstrings; gen_nes_display.py
+  palette engine: top2 excludes ink 13 (was [gold, black] -> duplicate black) and reserved
+  engine palettes are eligible for cells the picture cover cannot complete, so the shared
+  16x16 cells render the black hull + brown trim (title palettes now [17,13,39,8] in slot 3;
+  tile_conflicts back to 34/54, fallbacks 34/64).
+- Regenerated title (frame 1) + play (frame 1); build BUILD OK, ROM 65,552 B, free RAM 664,
+  SHA-256 05CF6F97...F735BF2. Checks: check_decode_structure PASS, check_text_ink PASS,
+  check_scene_decode PASS, port_parity 340 frames / 0 mismatches. Real Mesen frames v9 show
+  the black sub on title and play; user playtest confirmation pending.
+- Not fixed (noted): the GTIA player/missile overlay on the surface-boat rows is still not
+  decoded (4 players at HPOSP $303B-$303E, SIZEP=0, shapes $341C/$351C/$3620/$3720, COLPM
+  0C/0C/0E/0E -> 2A at DLI2; live on/off diff ~500 px in title rows 13-92). Also observed the
+  DLI5/DLI8 handler calls the $1594 WSYNC shim whose count depends on $14, so BK band landings
+  can differ ~1 line between frames; REG_SCHEDULE is the static trace model.
+- HANDOFF rewritten; NEXT_SESSION.md sections 1-2 marked done; BUGS&FEATS updated.
+
+### 2026-12-16 20:15 - Info gathering for the next task: title water palette + title animation (not fixed)
+
+- User (2026-12-16 20:05): title still not correct - find a palette that replicates the Atari
+  water gradient; the title is dynamic (ships/boats scrolling, waves moving); fix before
+  gameplay. "Don't fix now, gather info for HANDOFF/NEXT_SESSION"; next session should use
+  DeepSeek subagents (up to 3).
+- PALETTE findings (verified): NES PPU renders BG palette index 0 as the universal backdrop
+  $3F00, but gen_nes_display's cover puts per-cell colours at entry 0 (title palettes
+  1/2 = [24,23,17,17] and [11,23,38,16]) -> the real Mesen title shows backdrop sea for the
+  flat 0x36 sky band (post 2026-12-16) and the green hills; the static render and
+  render_scene.py model entry 0 wrongly (pram[p*4+ci]) so they look right. Live Mesen reads:
+  NT/attr/CHR/palette == generated tables; tile 0 all zeros, attr 0x55 -> palette 1, tilemap
+  (100,10) palette 1 -> PPU draws $3F00 (0x11) not palette 1 entry 0 (0x18). Also Atari 0x96
+  and 0x98 both map to NES 17 (NES_PAL nearest) -> the 3-step water gradient (0x94/0x96/0x98
+  = (0,72,157)/(0,110,197)/(42,136,224)) collapses to teal + sea. NES_PAL is not Mesen's
+  palette (Mesen: 0x18=(107,109,0), 0x17=(153,78,0), 0x1C=(0,124,141), 0x26=(254,129,112),
+  0x11=(21,95,217)) -> the nearest-colour mapping was optimised against the wrong RGB table.
+  After the entry-0 fix: 1 backdrop + 4x3 = 13 BG colours; title needs > 13 -> priority to the
+  3 water blues. Details/plan in NEXT_SESSION §0A.
+- ANIMATION findings (verified): title_attract trace 400 frames + live Altirra at ~380/1200/
+  2000/4000 frames: only the three top row-pairs (visible rows 6-7, 8-9, 10-11 = y 48..95,
+  surface boats + wave/ripple art) move. Counters $3008[0..2] cycle every 2 frames; rows 6-9:
+  counter dec, LMS +1 on wrap -> LEFT ~1 px/frame; rows 10-11: counter inc, LMS -1 -> RIGHT.
+  Everything else static (text, lower sea, player boats/sub rows); the `$3008[3..5]`/`[7..8]`
+  wave/player counters are 0 in attract. A 1-row full-width BK-boundary flicker at rows
+  82/83 and 130/131 comes from the DLI5/8 $1594 WSYNC shim reading $14. Port title is a static
+  bake with scroll_variants 0; play's pre-shifted strip mechanism is the model to copy.
+  Details/plan in NEXT_SESSION §0B.
+- Emulator hygiene: Mesen 9117 + AltirraBridge 23004 (started for this) stopped; Altirra GUI
+  18688 (not the lead's) left open. No source changes in this info pass; probes in
+  lead_probe_out/ (git-ignored).

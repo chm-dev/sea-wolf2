@@ -22,12 +22,16 @@ sys.path.insert(0, str(ROOT / "tools"))
 import atari_dlkit as K  # noqa: E402
 
 # Colour-register state at the top of the frame (before any DLI fires).
-# Top-of-frame colour-register state: the OS VBI restores COLPF0-2 from the
-# COLOR shadows $02C4-$02C6 and COLBK from $02C8 (measured live in
-# lead_probe_out/ram_play.bin: 2E 0C C4 00 36 -> PF0=$2E sun yellow,
-# PF1=$0C cloud grey, PF2=$C4 hill green, BK=$36; the old 0E/0E/0C values
-# were guesses that mis-coloured the hill and cloud bands).
-INIT = {"BK": 0x36, "PF0": 0x2E, "PF1": 0x0C, "PF2": 0xC4}
+# Top-of-frame colour-register state: the OS VBI restores COLPM0-3 and
+# COLPF0-3 from the COLOR shadows $02C0-$02C7 and COLBK from $02C8 (measured
+# live in lead_probe_out/ram_play.bin: 0C 0C 0E 0E 2E 0C C4 00 36 -> PM0-3
+# grey, PF0=$2E sun yellow, PF1=$0C cloud grey, PF2=$C4 hill green,
+# PF3=$00 black, BK=$36; the old 0E/0E/0C values were guesses that mis-coloured
+# the hill and cloud bands).  PF3/COLPF3 ($D019) is never written by the game
+# (ATARI_RE_SPEC §3.2); live walk 2026-12-16 shows COLPF3=$00 on every
+# scanline.  It is the fifth playfield colour of the inverse ANTIC-mode-4
+# cells that draw the black submarine.
+INIT = {"BK": 0x36, "PF0": 0x2E, "PF1": 0x0C, "PF2": 0xC4, "PF3": 0x00}
 
 # Per-handler WSYNC landing schedule (register model).  Each entry is
 # (landing_scanline, register, value): the GTIA colour register takes effect
@@ -88,7 +92,7 @@ CHARSET_MODE2 = K.load_image()[0x2000 - 0x0400:0x2400 - 0x0400]
 def _reg_table() -> list[dict]:
     """Per-scanline colour-register values (216 dicts) built from REG_SCHEDULE.
 
-    regs[y] is the {BK, PF0, PF1, PF2} state visible on scanline y: INIT plus
+    regs[y] is the {BK, PF0, PF1, PF2, PF3} state visible on scanline y: INIT plus
     every schedule entry whose landing_scanline <= y.  This is the per-line
     register model the HANDOFF asks for -- the DLI lands *inside* a character
     row, so one row can show two colours for the same 2-bit index.
@@ -150,8 +154,11 @@ def decode_frame(regions: dict, row_table, frame_state):
         -> _reg_table), not the old calibrated M4PAL/BAND_EVENTS tables, so a
         DLI landing inside a character row shows two colours for one 2-bit
         index;
-      * the mode-4 / mode-2 pixel rules are unchanged (glyph fetch, HSCROL,
-        screen-code bit 7 inverse).
+      * mode 4 (five-colour glyph mode): the glyph byte carries four 2-bit
+        indices; the colour map is BK/PF0/PF1/PF2, except that screen-code
+        bit 7 swaps the `11` pattern's PF2 for the fifth colour PF3/COLPF3
+        (the pixel bits are not complemented).  Mode 2 remains one bit per
+        pixel with bit 7 true inverse.
     """
     blk = regions.get("blk", b"")
     live_rows = K.build_row_table(regions["disp"])
@@ -228,8 +235,23 @@ def decode_frame(regions: dict, row_table, frame_state):
                     # per-scanline ly*40 walk = 88.41%.
                     ci, inv = K.mode4_pixel(line0, x, hscrol_px, ly)
                     if inv:
-                        ci = 3 - ci
-                    reg = ("BK", "PF0", "PF1", "PF2")[ci]
+                        # ANTIC modes 4/5 are FIVE-colour character modes:
+                        # screen-code bit 7 switches the `11` pixel pattern
+                        # from the fourth colour PF2 to the fifth playfield
+                        # colour PF3 = COLPF3 (the pixel bits themselves are
+                        # NOT complemented; live comparison 2026-12-16: the
+                        # inverse sub art $B8-$C0 is pixel-identical to the
+                        # normal boat art $38-$40 except every $2A gold pixel
+                        # is $00 black).  The sub is drawn with inverse codes;
+                        # COLBK=sea, PF0=$24, PF1=$04 and COLPF3=$00 (black,
+                        # never written by the game; the OS VBI loads it from
+                        # shadow $02C7), so its hull is BLACK on the Atari
+                        # (capture colours 00/04/24/98, no $2A).  Mapping the
+                        # `11` pattern to PF2 ($2A gold) is the "inverted gold
+                        # submarine" bug.
+                        reg = ("BK", "PF0", "PF1", "PF3")[ci]
+                    else:
+                        reg = ("BK", "PF0", "PF1", "PF2")[ci]
                 else:
                     # Mode 2 text row: the 40 bytes at the LMS are the
                     # character codes of the whole 8-line row -- every

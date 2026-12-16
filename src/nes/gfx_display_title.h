@@ -1,7 +1,7 @@
 #ifndef GFX_DISPLAY_TITLE_H
 #define GFX_DISPLAY_TITLE_H
-#define GD_TITLE_CHR_TILES 141
-#define GD_TITLE_GT_BASE 141
+#define GD_TITLE_CHR_TILES 182
+#define GD_TITLE_GT_BASE 133
 extern const unsigned char gd_title_chr[];
 extern const unsigned char gd_title_map[];
 extern const unsigned char gd_title_attr[];

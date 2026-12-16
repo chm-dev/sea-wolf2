@@ -77,7 +77,9 @@ def decode_atari(regions, row_table, frame_state):
     tools/compare_display.py. ANTIC mode 4 is a glyph mode: screen-code bit 7
     is the inverse flag and bits 6:0 select an eight-byte glyph in the $3800
     charset. Each glyph byte carries four MSB-first 2-bit colour indices,
-    drawn as 2 physical pixels each; the index map is BK/PF0/PF1/PF2. Mode 2
+    drawn as 2 physical pixels each; the index map is BK/PF0/PF1/PF2, except
+    that a code with bit 7 set maps pattern 3 to the fifth colour PF3=COLPF3
+    (the black submarine art; pixel bits are not complemented). Mode 2
     remains the existing one-bit-per-pixel decode. Row modes come from the
     frame's live display-list bytes (the title's second DL page repatches
     rows 13-18 to mode 2), while HSCROL uses counter*2 physical pixels.
@@ -101,42 +103,104 @@ def resample(img, text_rows):
     return out
 
 
+# Title text re-layout for the 32-column NES screen (user directive 2026-12-16:
+# "center horizontally what was already there" + "move that LEVEL thingy out of
+# the way").  The Atari title is 40 columns wide; the resample keeps cols 0-31,
+# so the big two-row "SEAWOLF II" (Atari cols 12-28), the left "LEVEL:"/"ADMIRAL"
+# block and the right "HIGH/SCORE:/000000" block (Atari cols 32-37, off the
+# nametable) all land off-centre or off-screen.  This re-lays-out ONLY the text
+# rows, copying 8x8 glyph blocks 1:1 from the decoded 320-px `img` (text rows are
+# 1:1 there) into new destination columns; every other row stays byte-identical.
+#
+# Destination columns (NES tile cols 0-31), chosen so nothing overlaps and the
+# picture is centred:
+#   vis 12: big title top (17 cols) centred 7-23 ; HIGH (4) 25-28
+#   vis 13: big title bottom 7-23 ; LEVEL: (6) 0-5 ; SCORE: (6) 25-30
+#   vis 14: rank word (7) 0-6 ; high-score digits (6) 25-30
+#   vis 15: "(C)(P) 1983 EPYX" (16) centred 8-23
+#   vis 17: "(C)(P) 1983 BALLY/MIDWAY" (24) centred 4-27
+# Source Atari columns (from the decoded frame / title_rows_probe.py):
+#   title 12-28, LEVEL: 2-7, rank 2-8, HIGH 32-35, SCORE: 32-37, digits 32-37,
+#   EPYX 12-27, BALLY 8-31.
+TITLE_LAYOUT = (
+    # (dest row, src row, src col, dest col, n cols)
+    (12, 12, 12, 7, 17),    # big title top half (SEAWOLF + gap + II)
+    (12, 12, 32, 25, 4),    # HIGH
+    (13, 13, 12, 7, 17),    # big title bottom half
+    (13, 13, 2, 0, 6),      # LEVEL:
+    (13, 13, 32, 25, 6),    # SCORE:
+    (14, 14, 2, 0, 7),      # rank word (ADMIRAL)
+    (14, 14, 32, 25, 6),    # high-score digits 000000
+    (15, 15, 12, 8, 16),    # (C)(P) 1983 EPYX
+    (17, 17, 8, 4, 24),     # (C)(P) 1983 BALLY/MIDWAY
+)
+
+
+def layout_title_rows(nes, img):
+    """Re-lay-out the title text rows in the 256-px resample `nes` (GTIA values),
+    copying glyph blocks from the 320-px `img`.  Each touched row is first reset
+    to its dominant (background) colour, then the glyph blocks are pasted.  Rows
+    not in TITLE_LAYOUT are left untouched."""
+    by_row = {}
+    for (drow, srow, scol, dcol, n) in TITLE_LAYOUT:
+        by_row.setdefault(drow, []).append((srow, scol, dcol, n))
+    for drow, blocks in by_row.items():
+        y0 = drow * 8
+        # dominant colour of the row = its background
+        cnt = Counter()
+        for y in range(8):
+            cnt.update(nes[y0 + y])
+        bg = cnt.most_common(1)[0][0]
+        for y in range(8):
+            nes[y0 + y] = [bg] * 256
+        for (srow, scol, dcol, n) in blocks:
+            sy0 = srow * 8
+            for y in range(8):
+                src = img[sy0 + y]
+                dst = nes[y0 + y]
+                for x in range(n * 8):
+                    dst[dcol * 8 + x] = src[scol * 8 + x]
+    return nes
+
+
 # ------------------------------------------------------------------ palettes
 def build_palettes_engine(nes_idx, bgs, mask_rows):
     """Pack the frame's colours into <=4 BG palettes plus the HUD engine
     slots.  Picture cells get the greedy set-cover palette; HUD-owned 16x16
     cells (the ones the runtime streams glyphs into) get a dedicated slot
-    [fill, fg, e1, e2]: colour 0/1 = fill/foreground for the streamed [bg,
-    fg] glyph tiles, e1/e2 keep the picture columns of the cell's *other*
-    8-row half readable (a cell spans two Atari rows; the HUD owns one).
-    Slots already used by picture cells are never taken.  The engine pass
-    runs only for masked (play) scenes; the title scene streams nothing and
-    keeps picture art on every row."""
+    [fill, ink, e1, e2]: colour 0/1 = fill/ink for the streamed [bg, fg] glyph
+    tiles, e1/e2 keep the picture columns of the cell's *other* 8-row half
+    readable (a cell spans two Atari rows; the HUD owns one).
+
+    FIX: the engine slot is reserved BEFORE the picture cover runs, so the HUD
+    never falls back to a picture palette (which rendered the play HUD teal).
+    The engine pass runs only for masked (play) scenes; the title scene streams
+    nothing and keeps picture art on every row."""
     engine_cells = frozenset((nt // 2, col // 2)
                              for (nt, col) in HUD_CELLS) if mask_rows \
         else frozenset()
-    backdrop, pal_bytes, assign, merges, cnt = build_palettes(
-        nes_idx, engine_cells)
     if not mask_rows:
+        backdrop, pal_bytes, assign, merges, cnt = build_palettes(
+            nes_idx, engine_cells)
         return backdrop, pal_bytes, assign, merges, cnt, []
 
-    def lum(c):
-        r, g, b = NES_PAL[c]
-        return r + g + b
-
-    # group engine cells by their row fill, then give each fill one slot
+    # group engine cells by their row fill
     owner = {}
     for (nt, col) in HUD_CELLS:
         owner.setdefault(nt, set()).add(col)
     by_fill = {}
     for nt in owner:
         by_fill.setdefault(bgs[nt - 1], []).append(nt)
-    usage = Counter(p for k, p in assign.items() if k not in engine_cells)
-    pad = [q for q in range(4) if usage[q] == 0]
-    eng_fb = []
+
+    # Reserve one engine palette per fill, up front (highest slot first), so
+    # the picture cover packs into the remaining slots.  ink = NES 0x0D (13):
+    # the runtime streams inverse-video HUD glyphs, so colour 1 is the dark
+    # block and colour 0 (fill) shows through the glyph holes -- the title /
+    # Atari HUD look.
+    reserved = set()
+    preset = {}
+    fill_slot = {}
     for fill, nts in sorted(by_fill.items()):
-        fg = next((c for c in sorted(cnt, key=lum, reverse=True) if c != fill),
-                  fill)
         extra = Counter()
         for nt in nts:
             cell = nt // 2
@@ -152,22 +216,31 @@ def build_palettes_engine(nes_idx, bgs, mask_rows):
                             v = row[xx]
                             if v != fill:
                                 extra[v] += 1
-        top2 = [c for c, _n in extra.most_common(2)]
-        if pad:
-            q = pad.pop(0)
-            pal_bytes[q] = ([fill, fg] + top2 + [fill, fill])[:4]
-        else:
-            q = next((z for z in range(4) if fill in pal_bytes[z]), None)
-            if q is None:
-                raise SystemExit(f"engine fill {fill}: no palette slot")
-            eng_fb.append((fill, q))
-        for (nt, col) in HUD_CELLS:
-            if bgs[nt - 1] == fill:
-                assign[(nt // 2, col // 2)] = q
-    return backdrop, pal_bytes, assign, merges, cnt, eng_fb
+        # The engine palette is [fill, ink=13, e1, e2]: the ink slot is the
+        # black HUD block, so e1/e2 must be the two most common non-fill
+        # colours OTHER than the ink.  Taking extra.most_common(2) verbatim
+        # picked [gold, black] (black is already the ink) and dropped the
+        # brown 8 the sub/boat detail pixels need, so the shared 16x16 cells
+        # folded them (observed 2026-12-16: sub hull half sea-coloured).
+        top2 = [c for c, _n in extra.most_common() if c != 13][:2]
+        q = 3 - len(reserved)
+        if q < 1:
+            break  # keep at least one slot for the picture cover
+        reserved.add(q)
+        preset[q] = ([fill, 13] + top2 + [fill, fill])[:4]
+        fill_slot[fill] = q
+
+    backdrop, pal_bytes, assign, merges, cnt = build_palettes(
+        nes_idx, engine_cells, reserved=frozenset(reserved), preset=preset)
+    for (nt, col) in HUD_CELLS:
+        fill = bgs[nt - 1]
+        if fill in fill_slot:
+            assign[(nt // 2, col // 2)] = fill_slot[fill]
+    return backdrop, pal_bytes, assign, merges, cnt, []
 
 
-def build_palettes(nes_idx, engine_cells=frozenset()):
+def build_palettes(nes_idx, engine_cells=frozenset(), reserved=frozenset(),
+                   preset=None):
     """Pack the frame's colours into <=4 BG palettes (4 entries each).
 
     A 16x16 attribute cell may use at most one palette, so every cell's colour
@@ -175,6 +248,11 @@ def build_palettes(nes_idx, engine_cells=frozenset()):
     some palette.  Greedy set-cover over the distinct cell colour-sets;
     leftovers are merged and reported (G4).  Cells in engine_cells are skipped
     by the cover (the HUD post-pass gives them dedicated slots).
+
+    ``reserved`` names palette slots the picture cover must not use (the HUD
+    engine reserves them up front); ``preset`` supplies the palette bytes for
+    those reserved slots.  The cover then packs the picture into the remaining
+    slots.
     """
     cnt = Counter()
     for y in range(216):
@@ -196,9 +274,10 @@ def build_palettes(nes_idx, engine_cells=frozenset()):
     cand = {}
     for s in cells.values():
         cand.setdefault(frozenset(s), s)
+    slots = [z for z in range(4) if z not in reserved]
     chosen = []           # list of sets (len<=4)
     covered = set()
-    while len(chosen) < 4:
+    while len(chosen) < len(slots):
         uncov = [k for k, s in cells.items()
                  if k not in covered and k not in engine_cells]
         if not uncov:
@@ -234,6 +313,16 @@ def build_palettes(nes_idx, engine_cells=frozenset()):
             while q < len(chosen) and not fs <= chosen[q]:
                 q += 1
             if q == len(chosen):
+                # A cell the picture cover cannot complete may still fit one
+                # of the reserved HUD engine palettes (they are real BG
+                # palettes: e.g. the sub's lower half {sea, black, brown} fits
+                # [sea, black, gold, brown]); use it before degrading.
+                eng = [rz for rz in sorted(reserved)
+                       if preset and rz in preset and fs <= set(preset[rz])]
+                if eng:
+                    canon[fs] = eng[0]
+                    assign[k] = canon[fs]
+                    continue
                 # No palette fully covers this set (more distinct 2-colour
                 # cells than the 4 hardware pallettes).  Best-fit: take the
                 # palette sharing the most colours; the grid encoder folds
@@ -241,16 +330,19 @@ def build_palettes(nes_idx, engine_cells=frozenset()):
                 q = max(range(len(chosen)),
                         key=lambda qi: len(fs & set(chosen[qi])))
                 merges += 1
-            canon[fs] = q
+            canon[fs] = slots[q]
         assign[k] = canon[fs]
-    pal_bytes = []
-    for cs in chosen:
+    pal_bytes = [None] * 4
+    for i, cs in enumerate(chosen):
         lst = sorted(cs, key=lambda c: -cnt[c])
         while len(lst) < 4:
             lst.append(backdrop)
-        pal_bytes.append(lst[:4])
-    while len(pal_bytes) < 4:
-        pal_bytes.append([backdrop, backdrop, backdrop, backdrop])
+        pal_bytes[slots[i]] = lst[:4]
+    for z in reserved:
+        pal_bytes[z] = list((preset or {}).get(z, [backdrop] * 4))
+    for z in range(4):
+        if pal_bytes[z] is None:
+            pal_bytes[z] = [backdrop, backdrop, backdrop, backdrop]
     return backdrop, pal_bytes, assign, merges, cnt
 
 
@@ -332,24 +424,26 @@ def quantize_cells(nes_idx, max_cols=4, rounds=12):
 # only 32 columns wide, so Atari columns >= 32 fall off the nametable and are
 # not streamed (the P1 SCORE label / P1 score blocks and the last message
 # digit live there on the Atari; see the report).  Within cols 0..31:
-#   NT 20 (vis 19) cols  8..31  bonus message row (bonus state only)
-#   NT 25 (vis 24) cols  4..10 SCORE | 18..23 TIME | 31 P1-SCORE pad
-#   NT 26 (vis 25) cols  3..10 P0 score | 12..17 P0 pips+RELOAD |
-#                   19..22 timer | 25..30 P1 pips+RELOAD | 31 P1-score pad
+#   NT 20 (vis 19) cols  0..22  bonus message row (text 0-18, digits 19-22)
+#   NT 25 (vis 24) cols  0..6 [SCORE] | 11..16 [TIME] | 25..31 [SCORE]
+#   NT 26 (vis 25) cols  1..6 P0 score | 8..13 P0 pips+RELOAD |
+#                   14..15 timer | 18..23 P1 pips+RELOAD | 25..31 P1 score
+# (32-column re-layout; before this the Atari 40-col positions put the P1
+#  SCORE block / last message digit off the right edge of the nametable.)
 # The rank word is not drawn on the gameplay screen, so it is not streamed.
 # The scene generator masks exactly these cells to their row fill, so the
 # glyph palette [bg, fg] covers fill + glyphs with one slot and no picture
 # colour is left inside a glyph-owned cell.
 HUD_CELLS = (
-    [(20, c) for c in range(8, 32)]      # message row (cols 8..31; 32 off-NT)
-    + [(25, c) for c in range(4, 11)]   # SCORE label P0
-    + [(25, c) for c in range(18, 24)]  # TIME label
-    + [(25, 31)]                        # P1 SCORE pad (rest off-NT)
-    + [(26, c) for c in range(3, 11)]   # P0 score
-    + [(26, c) for c in range(12, 18)]  # P0 pips / RELOAD
-    + [(26, c) for c in range(19, 23)]  # timer
-    + [(26, c) for c in range(25, 31)]  # P1 pips / RELOAD
-    + [(26, 31)]                        # P1 score pad (rest off-NT)
+    [(20, c) for c in range(0, 23)]     # bonus message row: text 0-18, digits 19-22
+    + [(25, c) for c in range(0, 7)]    # [SCORE] P0  (pad 0, SCORE 1-5, pad 6)
+    + [(25, c) for c in range(13, 19)]  # [TIME]      (pad 13, TIME 14-17, pad 18)
+    + [(25, c) for c in range(25, 32)]  # [SCORE] P1  (pad 25, SCORE 26-30, pad 31)
+    + [(26, c) for c in range(0, 8)]    # P0 score: pad 0, 6 digits 1-6, pad 7 (left edge)
+    + [(26, c) for c in range(8, 14)]   # P0 pips (4) + 2 blanks / RELOAD
+    + [(26, c) for c in range(15, 17)]  # round timer (2 inverse digits, centred under TIME)
+    + [(26, c) for c in range(18, 24)]  # P1 pips (4) + 2 blanks / RELOAD
+    + [(26, c) for c in range(24, 32)]  # P1 score: pad 24, 6 digits 25-30, pad 31 (right edge)
 )
 
 
@@ -372,6 +466,20 @@ def mask_engine_cells(nes_img):
             row = nes_img[y0 + y]
             for x in range(col * 8, col * 8 + 8):
                 row[x] = fill
+    # The title scene's bake carries the OLD Atari-layout HUD text at cols
+    # 4-10 / 18-23 / 31 (40-col positions).  The runtime HUD now streams
+    # over the 32-col cells, so flatten the WHOLE HUD rows (all 32 cols) in
+    # the title scene: nothing of the old baked HUD may show beside the
+    # streamed one (observed 2026-12-16: teal blocks at cols 7-10 / 18-23
+    # next to the new [SCORE] 0-6 / [TIME] 11-16 / [SCORE] 25-31 labels).
+    for (nt_row, fill_row) in ((25, fills.get(24)), (26, fills.get(25))):
+        if fill_row is None:
+            continue
+        y0 = (nt_row - 1) * 8
+        for y in range(8):
+            row = nes_img[y0 + y]
+            for x in range(256):
+                row[x] = fill_row
     return fills
 
 
@@ -428,6 +536,8 @@ def main() -> int:
     text_rows = {r for r in range(27)
                  if live_rows[(r + 1) % 27]["kind"] == "mode2"}
     nes = resample(img, text_rows)
+    if args.name == "title":
+        nes = layout_title_rows(nes, img)
     nes_idx = [[gtia_to_nes(v) for v in row] for row in nes]
     # Stage 5: flatten over-wide cells first (mask fill colours then agree),
     # then flatten the rows/cells the runtime text engine owns

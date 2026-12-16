@@ -83,7 +83,7 @@ static void begin_scene_upload(uint8_t scene) {
     PPUMASK = 0x00;                      /* blank while flooding */
     upload_scene(scene);                /* palette shadow + plan + pal_dirty */
     disp_tiles = (scene == 0) ? GD_TITLE_CHR_TILES : GD_PLAY_CHR_TILES;
-    hud_gt_base = (scene == 0) ? 0 : GD_PLAY_GT_BASE;
+    hud_gt_base = (scene == 0) ? GD_TITLE_GT_BASE : GD_PLAY_GT_BASE;
     hud_invalidate();
 }
 
@@ -134,6 +134,7 @@ void nes_disp_init(void) {
      * honest from the first frame (begin_scene_upload updates it on every
      * scene switch afterwards) */
     disp_tiles = GD_TITLE_CHR_TILES;
+    hud_gt_base = GD_TITLE_GT_BASE;   /* title HUD stream uses the title's glyphs */
     PPUMASK = 0x1E;
     hud_init();
 }

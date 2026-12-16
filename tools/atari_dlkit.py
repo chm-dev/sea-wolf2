@@ -184,9 +184,13 @@ def mode4_pixel(scanline: list[int], x_px: int, hscrol: int,
     ANTIC mode 4 is a glyph mode: the screen byte's low seven bits select one
     of 128 eight-byte glyphs in the active $3800 charset.  Each glyph byte
     holds four two-bit colour indices, MSB first; every logical pixel is drawn
-    as two physical pixels.  Screen-code bit 7 is the inverse flag.  `hscrol`
-    is already the physical-pixel shift (HSCROL counter * 2), and `line` is
-    the 0..7 scanline within the eight-line character row."""
+    as two physical pixels.  This is the five-colour ANTIC character mode:
+    screen-code bit 7 makes the `11` pixel pattern use the fifth playfield
+    colour PF3=COLPF3 instead of PF2 (the pixel bits are not complemented).
+    The caller (analyse_display.decode_frame) applies that colour rule; this
+    helper only returns the raw index and the bit-7 flag.  `hscrol` is
+    already the physical-pixel shift (HSCROL counter * 2), and `line` is the
+    0..7 scanline within the eight-line character row."""
     fx = x_px + hscrol              # fetch-space position
     k = fx >> 3
     if k < 0 or k >= 40:
