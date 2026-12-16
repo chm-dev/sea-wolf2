@@ -5,13 +5,13 @@
   1,
   41
  ],
- "dispTiles": 0,
+ "dispTiles": 256,
  "max_sprite_line": 2,
  "results": [
   {
    "name": "boot upload completes (frame loop starts)",
    "ok": true,
-   "detail": "after 42 extra frames"
+   "detail": "after 43 extra frames"
   },
   {
    "name": "frame loop advances (game_frames)",
@@ -21,7 +21,7 @@
   {
    "name": "vblank counter advances (sys_time $22)",
    "ok": true,
-   "detail": "$22: 40 -> 80"
+   "detail": "$22: 41 -> 81"
   },
   {
    "name": "frame pacing ~1:1",
@@ -36,12 +36,12 @@
   {
    "name": "title CHR tile count <= 256",
    "ok": true,
-   "detail": "disp_tiles=0"
+   "detail": "disp_tiles=256"
   },
   {
    "name": "play scene upload completes",
    "ok": true,
-   "detail": "drained in ~25 frames"
+   "detail": "drained in ~32 frames"
   },
   {
    "name": "play nametable == gd_play_map (non-HUD rows)",

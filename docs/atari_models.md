@@ -694,6 +694,18 @@ Counter 6 (`$300E`) is never written by the DLI chain [V-stat]. CHBASE is `$38`
 everywhere except rows 19-20 and 25-26 (`$20`, the mode-2 text rows), which the
 DLI chain switches at `$0549`/`$0559` and restores at `$054F`.
 
+The table above is the *static* DL geometry. A frame can patch to another DL
+page: in the title attract frames, live `$0500` bytes make rows 13-18 mode 2
+even though this recorded row table says mode 4. Decode tools must therefore
+take each row's mode from the captured live DL, while keeping this table's
+HSCROL index mapping. The mode-4 raster rule is glyph-based, not raw colour
+indices: `glyph = screen_code & $7F`; the glyph byte at
+`$3800 + glyph*8 + line` has four MSB-first 2-bit indices (0=BK, 1=PF0,
+2=PF1, 3=PF2), each drawn as two physical pixels; screen bit 7 reverses the
+index (`ci = 3-ci`). HSCROL contributes `2 * counter` physical pixels.
+[V-capture: this decodes the golden title's hills, boats, mode-2 text rows
+and HUD; see `docs/STAGE7_REPORT.md` §13.]
+
 ## 3. DLI schedule [V-stat + V-live]
 
 Thirteen events; the handler addresses and effects are from the disassembly, the

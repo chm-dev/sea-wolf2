@@ -51,6 +51,12 @@ def img_slice(img: bytes, addr: int, length: int) -> bytes:
     return img[off:off + length]
 
 
+# The game's mode-4 character generator is static in the loaded image and is
+# selected by CHBASE $38.  Keeping it here lets mode4_pixel() do the real
+# glyph fetch instead merely reinterpreting the screen-code byte.
+CHARSET_MODE4 = img_slice(load_image(), 0x3800, 0x400)
+
+
 # ---------------------------------------------------------------- DL walking
 # Opcode shapes present in this game's display lists (validated against
 # assets/atari/runtime/boot/play_dlist.json, an Altirra-decoded capture):
@@ -171,18 +177,26 @@ def decode_mode2_row(scr: bytes, lms: int) -> list[list[int]]:
     return [list(scr[base + r * 40: base + (r + 1) * 40]) for r in range(ROW_H)]
 
 
-def mode4_pixel(scanline: list[int], x_px: int, hscrol: int) -> tuple[int, int]:
-    """(color_index 0-3, inverse) for physical pixel x_px of a mode-4 row with
-    HSCROL = hscrol physical-pixel shift. Fetch byte k covers physical px
-    8k-hscrol .. 8k+7-hscrol."""
+def mode4_pixel(scanline: list[int], x_px: int, hscrol: int,
+                line: int) -> tuple[int, int]:
+    """(color_index 0-3, inverse) for physical pixel x_px of a mode-4 row.
+
+    ANTIC mode 4 is a glyph mode: the screen byte's low seven bits select one
+    of 128 eight-byte glyphs in the active $3800 charset.  Each glyph byte
+    holds four two-bit colour indices, MSB first; every logical pixel is drawn
+    as two physical pixels.  Screen-code bit 7 is the inverse flag.  `hscrol`
+    is already the physical-pixel shift (HSCROL counter * 2), and `line` is
+    the 0..7 scanline within the eight-line character row."""
     fx = x_px + hscrol              # fetch-space position
     k = fx >> 3
     if k < 0 or k >= 40:
         return (0, 0)
     code = scanline[k]
+    glyph = code & 0x7F
     bit = fx & 7
-    lp = bit >> 1                   # logical pixel 0-3 within the byte
-    ci = (code >> (6 - 2 * lp)) & 3
+    lp = bit >> 1                   # logical pixel 0-3 within the glyph byte
+    gb = CHARSET_MODE4[glyph * 8 + line]
+    ci = (gb >> (6 - 2 * lp)) & 3
     return (ci, 1 if code & 0x80 else 0)
 
 

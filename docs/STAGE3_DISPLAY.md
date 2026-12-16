@@ -16,12 +16,17 @@ and this document.
 
 1. reconstructs one frame of `tests/data/atari_trace_<scenario>.json`
    (screen RAM `$2500-$2FFF`, display window `$0500-$05FF`, `$3000` block);
-2. decodes it with the validated display model (`tools/atari_dlkit.py` +
-   `tools/analyse_display.py`): per-row LMS pointers and HSCROL counters from
-   `docs/display_model_state.json`, mode-4 rows through the `$3800` charset
-   (screen byte = glyph index, bit 7 = inverse; glyph = 8 scanlines of
-   4 logical px × 2 bit), mode-2 rows through `$2000`, GTIA values from the
-   13-event DLI band schedule;
+2. decodes it with the corrected display model (`tools/atari_dlkit.py` +
+   `tools/analyse_display.py` - the generator delegates to
+   `analyse_display.decode_frame` itself, see §9-§10): per-row LMS pointers
+   and row modes come from the frame's live display-list bytes, while
+   HSCROL indices/counters come from `docs/display_model_state.json` and
+   shift by two physical pixels per counter. Mode 4 is a glyph mode: screen
+   code bits 6:0 select an eight-byte `$3800` glyph; each glyph byte holds
+   four MSB-first 2-bit indices (0=BK, 1=PF0, 2=PF1, 3=PF2), each logical
+   pixel drawn two physical pixels wide; bit 7 reverses the colour index
+   (`3-ci`). Mode 2 keeps its existing one-bit screen-code decode. GTIA
+   values come from the 13-event DLI band schedule;
 3. resamples to the NES window: **picture rows 0.8× horizontal**
    (`x_atari = (5·x_nes+2)/4`, gate G1), **text rows 1:1** fitted into 32
    columns (Atari cols 32-39 dropped — see §6);
@@ -110,16 +115,20 @@ comparisons `shots/stage3/cmp_title_atari_vs_nes.png`,
 `cmp_play_dec_vs_nes.png`, `cmp_play_atari_vs_nes.png`.
 
 Reference check (`tools/compare_display.py`, decoded frame vs the Altirra
-capture of the same frame): title_attract f1 = **77.0%** exact pixels
-(53,240/69,120). The residual is the fine HSCROL sub-pixel step, the three
-unresolved GTIA values and capture quantisation — not a layout error.
+capture): after the §10 mode-4 correction, title_attract f1 = **75.85%**
+exact pixels and play_idle f0 = **79.12%**. The earlier 77%/80.5% figures
+were not evidence of a correct picture: flat water/sky bands inflate the
+score while mode-4 rows were index noise. The visual gate is now structural
+(`tools/check_decode_structure.py`) plus side-by-side inspection of the
+decoded hills, boats, SEAWOLF II text and HUD.
 
 ## 6. G4 items / compromises (options + visible effect)
 
-1. **Three unresolved GTIA values ($04/$24/$2A).** Documented medians used
-   (`docs/atari_palette_fit.md`): $04≈#006EC5, $24≈#2A6E9D, $2A≈#005F9D.
-   Effect: water/sky hues in bands that contain them may be slightly off; a
-   one-shot Altirra COLPF/COLPM probe would settle it (still open).
+1. **GTIA values `$24`/`$2A` remain approximate.** The title capture settles
+   `$04` as dark-blue text (rendered as `$00` = #000E4D in the scene CMAP);
+   `$24`≈#2A6E9D and `$2A`≈#005F9D are still documented medians
+   (`docs/atari_palette_fit.md`). A one-shot Altirra COLPF probe would close
+   the remaining two.
 2. **Text rows drop Atari columns 32-39.** G1 requires 1:1 text in 256 px but
    the Atari HUD spans 40 columns; the second ` SCORE ` label (cols 32-38) and
    part of the ammo marks are not rendered. Effect: the right-hand HUD label is
@@ -153,3 +162,76 @@ screenshots). Stage 2 `gfx_title.{c,h}` archived under `archive/stage2_gfx/`. Ac
 with the documented G4 items (per-position pre-shifted CHR infeasible -> dirty-tile
 streaming, fine scroll quantised to the tile grid, 3 provisional GTIA values, text cols
 32-39 dropped until the Stage 5 reflow, hardware shot-slot OAM not confirmed).
+
+## 8. Scene generator fix (2026-12-16, post-handoff render bug #3)
+
+The generated scene data rendered as noise (see `docs/STAGE7_REPORT.md` §10). Three
+generator-side defects were fixed in `tools/gen_nes_display.py`; the upload path and the
+PPU were not at fault:
+
+1. **Palette table.** The generator's hardcoded `NES_PAL` was a shuffled hand-typed copy
+   of the NES master palette, so GTIA->NES colour mapping (and every `$3F00` byte) was
+   wrong. Now the canonical table (same as `tools/render_scene.py`).
+2. **Attribute model.** Per-cell 4-palette assignment is kept, but the cell grid is now
+   packed into the *hardware* 64-byte attribute table (8x8 bytes of 32x32-px blocks,
+   four 2-bit fields per 16x16 quadrant, `br<<6|bl<<4|tr<<2|tl` - nesdev wiki "PPU
+   attribute tables") and emitted as `gd_<scene>_attr[64]`, uploaded per scene at
+   `$23C0` from bank 1. The old uniform captured table (`gfx_attr_hw.c`, deleted) made
+   every tile decode through palette 1 regardless of how it was encoded - the noise.
+   The 16-byte palette table is uploaded to `$3F00` (slot 0 + backdrop included);
+   previously only `$3F04+` was written.
+3. **Tile budget.** Tile dedup keys on the encoded 64-entry local-index grid (identical
+   bytes are interchangeable across cells because rendering goes through each cell's
+   attribute palette). Overflow beyond the cap snaps rare grids to their nearest kept
+   neighbour (reported as `snapped_tiles`; 0 for both shipped scenes). HUD glyph tiles
+   are appended after the scene tiles for masked (play) scenes only: `GD_PLAY_GT_BASE`
+   marks their index; the runtime uses `hud_gt_base` (nes_hud.c) instead of the old
+   fixed `GT_BASE` 200. The attract scene streams no text: no glyph tiles, and the
+   engine-row mask is not applied (the title keeps its own HUD-row art); for play the
+   mask is cell-aligned to the HUD-owned cells and each owned cell gets a dedicated
+   `[fill, fg, e1, e2]` palette so the cell's other 8-row half stays readable.
+
+Measured after the fix: title 214 tiles / 3,424 CHR bytes, play 202 + 48 glyphs /
+4,000 bytes; `tools/render_scene.py` shows both scenes correctly; live PPU readback
+equals the generated tables (`tests/nes_title_pixels.mjs`, 14/14).
+(Superseded by §9: the decode fix changed the tile counts to 256 / 208+48.)
+
+## 9. Decode unification (superseded in part by §10)
+
+The generator's `decode_atari` was made a thin wrapper over
+`analyse_display.decode_frame`, and `tools/check_scene_decode.py` now guards
+that equivalence byte-for-byte for both shipped scenarios. That removed a
+real generator/model divergence, but the unified model was still wrong: it
+treated each mode-4 screen byte as four raw colour indices and used the
+static row table's mode for every frame. The resulting 77%/80.5% scores were
+false positives caused mainly by flat sky/water agreement.
+
+The latent HUD bugs exposed by that regeneration (shadow sentinel vs tile
+255; `disp_tiles` uint8 truncation) remain fixed as recorded in
+`docs/STAGE7_REPORT.md` §11.1.
+
+## 10. Corrected mode-4 glyph decode (2026-12-16)
+
+`atari_dlkit.mode4_pixel` now performs the actual ANTIC mode-4 fetch: low
+seven screen-code bits select a glyph in the static `$3800` charset; each of
+its eight bytes supplies four MSB-first, 2-bit colour indices; each logical
+pixel is two physical pixels. Index 0/1/2/3 map to BK/PF0/PF1/PF2, and screen
+bit 7 applies the lead-verified reversed-colour rule `ci = 3 - ci`. HSCROL
+still shifts by `2 * counter` physical pixels.
+
+Two related corrections were required for the golden title to decode:
+
+* row mode comes from the frame's live `$0500` display-list bytes. The title
+  page-flip patches rows 13-18 to mode 2, where their `$2E66...` screen codes
+  are mode-2 text; the static row table remains the source of HSCROL indices;
+* `$04` is rendered as the dark-blue text colour measured in the capture
+  (`#000E4D`). The previous provisional `$04≈#006EC5` made the otherwise
+  correct mode-2 title text invisible against the `$96` water.
+
+Evidence: title f1 75.85% / play f0 79.12% exact-pixel matches; the side-by-
+side now contains the hill band, boats, sub, `SEAWOLF II`, both `(C)(P)`
+lines, LEVEL/HIGH SCORE and the bottom HUD. `tools/check_decode_structure.py`
+checks the structural landmarks independently of the percentage. Regenerated
+scenes use 256 tiles / 4,096 CHR bytes each (title: 256 snapped-grid tiles;
+play: 208 scene tiles plus 48 HUD glyphs); the live PPU re-render matches the
+generated render in `tests/nes_title_pixels.mjs`.

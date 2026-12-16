@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """render_scene.py - independent reference render of a generated scene.
 
-Parses the generated C tables (gd_*_map / gd_*_chr / gd_attr_hw / gd_*_pal)
+Parses the generated C tables (gd_*_map / gd_*_chr / gd_*_attr / gd_*_pal)
 straight from src/nes/*.c and renders the title or play scene with canonical
 NES semantics (2bpp planes, 4-quadrant attributes, 16x16 attribute blocks),
 using a standard NES palette.  Independent of Mesen and of tools/ppu_composite
@@ -41,24 +41,22 @@ def main():
     map_ = parse_array(txt, f'gd_{which}_map')
     chr_ = parse_array(txt, f'gd_{which}_chr')
     pal = parse_array(txt, f'gd_{which}_pal')
-    attr_txt = open('src/nes/gfx_attr_hw.c', encoding='utf-8', errors='replace').read()
-    attr = parse_array(attr_txt, 'gd_attr_hw')
+    attr = parse_array(txt, f'gd_{which}_attr')
     print(f'{which}: map={len(map_)} chr={len(chr_)} pal={len(pal)} attr={len(attr)}')
 
-    # palette RAM image: $3F00 = backdrop(assume 0x0F black? title files often ship
-    # $3F00 separately; use 0x02 black-ish like the captured boot value), $3F01-03
-    # pal0, $3F04.. palettes 1-4 from the 16-byte table.
-    pram = [0x02, 0x00, 0x00, 0x00] + pal[:16] + [0x02] * 8 + pal[0:4] + [0x00] * 8 + [0x02, 0x00, 0x00, 0x00]
-    # pram index: 0..3 = $3F00-03; 4..19 = $3F04-13 (palettes 1-4); 20..27 = $3F14-1B
-    # (sprite pal0 + mirror); rest mirrors.
+    # palette RAM image: the scene uploads its 16-byte table to $3F00-$3F0F,
+    # i.e. slot 0 (backdrop at $3F00) through slot 3.
+    pram = pal[:16] + [0] * 16
     W, H = 256, 240
     px = bytearray(W * H * 3)
     for y in range(H):
         ty, row = y >> 3, (y >> 3) * 32
         for x in range(W):
             tile = map_[row + (x >> 3)] if row + (x >> 3) < len(map_) else 0
-            abase = (y >> 5) * 8 + (x >> 5)   # 16x16 px blocks: 8 cols per attr row
-            q = ((y >> 3) & 1) * 2 + ((x >> 3) & 1)
+            # 8x8 grid of 32x32-px attribute blocks; four 2-bit fields per
+            # byte for its 16x16 quadrants (nesdev "PPU attribute tables")
+            abase = (y >> 5) * 8 + (x >> 5)
+            q = ((y >> 4) & 1) * 2 + ((x >> 4) & 1)
             a = attr[abase] if abase < len(attr) else 0
             p = (a >> (q * 2)) & 3
             lo = chr_[tile * 16 + (y & 7)]

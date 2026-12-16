@@ -23,31 +23,42 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import atari_dlkit as K  # noqa: E402
-from analyse_display import load_scenario, reconstruct, regs_at  # noqa: E402
+from analyse_display import decode_frame, load_scenario, reconstruct  # noqa: E402
 
 IMAGE = K.load_image()
-CS4 = IMAGE[0x3800 - 0x0400: 0x3C00 - 0x0400]     # mode-4 charset ($3800)
 CS2 = IMAGE[0x2000 - 0x0400: 0x2400 - 0x0400]     # mode-2 charset ($2000)
 
-# GTIA value -> RGB (tools/check_palette_fit.py; the three unresolved values
-# use the documented medians, flagged provisional = G4 item).
+# GTIA value -> RGB. $04 is the dark-blue title/HUD text colour measured in
+# the Altirra captures; $24/$2A remain provisional median fits (G4 item).
 CMAP = {0x36: (0xAD, 0x52, 0x16), 0x38: (0xC8, 0x6D, 0x39),
         0x3A: (0xF0, 0x93, 0x65), 0x3C: (0xFF, 0xB6, 0x8C),
         0x94: (0x00, 0x48, 0x9D), 0x96: (0x00, 0x6E, 0xC5),
         0x98: (0x2A, 0x88, 0xE0), 0x00: (0x00, 0x0E, 0x4D),
         0x0C: (0x00, 0x5F, 0x00), 0x0E: (0x00, 0x5F, 0x00),
-        0x04: (0x00, 0x6E, 0xC5), 0x24: (0x2A, 0x6E, 0x9D),
+        0x04: (0x00, 0x0E, 0x4D), 0x24: (0x2A, 0x6E, 0x9D),
         0x2A: (0x00, 0x5F, 0x9D)}
 
+# Canonical NES master palette (hardware order, index = $3F-digit low 6 bits;
+# same table tools/render_scene.py uses).  NOTE: an earlier hand-typed copy of
+# this table here had shuffled entries, so every GTIA->NES mapping landed on
+# the wrong hardware colour (sky rendered green etc.) - 2026-12-16 scene fix.
 NES_PAL = [
-    (0x80, 0x80, 0x80), (0x00, 0x30, 0xA8), (0x00, 0x90, 0xF8), (0x68, 0xC0, 0xFC),
-    (0x90, 0x40, 0xFC), (0xE0, 0x00, 0x68), (0xF8, 0x00, 0x58), (0xF8, 0x18, 0x08),
-    (0xD8, 0x28, 0x00), (0xC8, 0x4C, 0x0C), (0xBC, 0x70, 0x00), (0x00, 0xB8, 0x00),
-    (0x00, 0xA8, 0x00), (0x00, 0xA8, 0x44), (0x00, 0x88, 0x88), (0x00, 0x00, 0x00),
-    (0xFC, 0xFC, 0xFC), (0x58, 0x98, 0xFC), (0x88, 0xB8, 0xFC), (0xD8, 0xC0, 0xFC),
-    (0xE8, 0xA8, 0xFC), (0xF8, 0xA8, 0xC0), (0xF8, 0xB0, 0x90), (0xF8, 0xD8, 0x78),
-    (0x60, 0xF8, 0x98), (0x98, 0xF8, 0x98), (0xF8, 0xF8, 0xB8), (0xF8, 0xE0, 0xA0),
-    (0xF8, 0xC8, 0x98),
+    (0x7C, 0x7C, 0x7C), (0x00, 0x00, 0xFC), (0x00, 0x00, 0xBC), (0x44, 0x28, 0xBC),
+    (0x94, 0x00, 0x84), (0xA8, 0x00, 0x20), (0xA8, 0x10, 0x00), (0x88, 0x14, 0x00),
+    (0x50, 0x30, 0x00), (0x00, 0x78, 0x00), (0x00, 0x68, 0x00), (0x00, 0x58, 0x00),
+    (0x00, 0x40, 0x58), (0x00, 0x00, 0x00), (0x00, 0x00, 0x00), (0x00, 0x00, 0x00),
+    (0xBC, 0xBC, 0xBC), (0x00, 0x78, 0xF8), (0x00, 0x58, 0xF8), (0x68, 0x44, 0xFC),
+    (0xD8, 0x00, 0xCC), (0xE4, 0x00, 0x58), (0xF8, 0x38, 0x00), (0xE4, 0x5C, 0x10),
+    (0xAC, 0x7C, 0x00), (0x00, 0xB8, 0x00), (0x00, 0xA8, 0x00), (0x00, 0xA8, 0x44),
+    (0x00, 0x88, 0x88), (0x00, 0x00, 0x00), (0x00, 0x00, 0x00), (0x00, 0x00, 0x00),
+    (0xF8, 0xF8, 0xF8), (0x3C, 0xBC, 0xFC), (0x68, 0x88, 0xFC), (0x98, 0x78, 0xF8),
+    (0xF8, 0x78, 0xF8), (0xF8, 0x58, 0x98), (0xF8, 0x78, 0x58), (0xFC, 0xA0, 0x44),
+    (0xF8, 0xB8, 0x00), (0xB8, 0xF8, 0x18), (0x58, 0xD8, 0x54), (0x58, 0xF8, 0x98),
+    (0x00, 0xE8, 0xD8), (0x78, 0x78, 0x78), (0x00, 0x00, 0x00), (0x00, 0x00, 0x00),
+    (0xF8, 0xF8, 0xF8), (0xA4, 0xE4, 0xFC), (0xB8, 0xB8, 0xF8), (0xD8, 0xB8, 0xF8),
+    (0xF8, 0xB8, 0xF8), (0xF8, 0xA4, 0xC0), (0xF0, 0xD0, 0xB0), (0xFC, 0xE0, 0xA8),
+    (0xF8, 0xD8, 0x78), (0xD8, 0xF8, 0x78), (0xB8, 0xF8, 0xB8), (0xB8, 0xF8, 0xD8),
+    (0x00, 0xFC, 0xFC), (0xF8, 0xD8, 0xF8), (0x00, 0x00, 0x00), (0x00, 0x00, 0x00),
 ]
 
 
@@ -67,61 +78,21 @@ def gtia_to_nes(v):
 
 # ------------------------------------------------------------------ decode
 def decode_atari(regions, row_table, frame_state):
-    scr, disp = regions["scr"], regions["disp"]
-    seq = K.row_lms_sequence(K.build_row_table(disp))
-    lms, cnt = list(seq), [0] * 27
-    if frame_state is not None:
-        hi = [r for r in range(27) if row_table[r].get("hscrol_idx") is not None]
-        for i, r in enumerate(hi):
-            lms[r] = frame_state["x"][i]
-            cnt[r] = frame_state["c"][i]
-    img = [[0] * 320 for _ in range(216)]
-    for r in range(27):
-        rt = row_table[r]
-        regs = regs_at(min(r * 8, 215))
-        kind, l = rt["kind"], lms[r]
-        if kind == "blank" or l is None:
-            for ly in range(8):
-                for x in range(320):
-                    img[r * 8 + ly][x] = regs["BK"]
-            continue
-        if 0x0500 <= l < 0x0600:
-            buf, off = disp, l - 0x0500
-        else:
-            buf, off = scr, l - 0x2500
-        for ly in range(8):
-            y = r * 8 + ly
-            for gx in range(40):
-                i = off + ly * 40 + gx
-                code = buf[i] if 0 <= i < len(buf) else 0
-                if kind == "mode4":
-                    inv = code & 0x80
-                    g = code & 0x7F
-                    gb = CS4[g * 8 + ly]
-                    for lp in range(4):
-                        ci = (gb >> (6 - 2 * lp)) & 3
-                        if inv:
-                            ci = 3 - ci
-                        reg = ("BK", "PF0", "PF1", "PF2")[ci]
-                        for s in range(2):
-                            x = gx * 8 + lp * 2 + s
-                            if x < 320:
-                                img[y][x] = regs[reg]
-                else:
-                    px = 1 if code & 0x80 else 0
-                    inv = code & 0x80
-                    if inv:
-                        px = 1 - px
-                    # mode-2: bit sets = PF1 over BK
-                    for lp in range(8):
-                        b = 0x80 >> lp
-                        on = 1 if code & b else 0
-                        if inv:
-                            on = 1 - on
-                        reg = "BK" if on == 0 else "PF1"
-                        x = gx * 8 + lp
-                        if x < 320:
-                            img[y][x] = regs[reg]
+    """Decode one golden frame to the 320x216 GTIA-value image.
+
+    Thin wrapper around analyse_display.decode_frame, the same path used by
+    tools/compare_display.py. ANTIC mode 4 is a glyph mode: screen-code bit 7
+    is the inverse flag and bits 6:0 select an eight-byte glyph in the $3800
+    charset. Each glyph byte carries four MSB-first 2-bit colour indices,
+    drawn as 2 physical pixels each; the index map is BK/PF0/PF1/PF2. Mode 2
+    remains the existing one-bit-per-pixel decode. Row modes come from the
+    frame's live display-list bytes (the title's second DL page repatches
+    rows 13-18 to mode 2), while HSCROL uses counter*2 physical pixels.
+
+    Keep this a wrapper so generator and comparison cannot drift;
+    tools/check_scene_decode.py enforces byte equality.
+    """
+    img, _meta = decode_frame(regions, row_table, frame_state)
     return img
 
 
@@ -138,66 +109,79 @@ def resample(img, text_rows):
 
 
 # ------------------------------------------------------------------ palettes
-def build_palettes_engine(nes_idx, bgs):
-    """Stage 5: the original greedy packer (0 merges on the masked frame),
-    then an engine post-pass.  Each engine cell row-pair gets a palette whose
-    first two entries are [bg, foreground] so the runtime glyph tiles
-    (colour 0 = bg, colour 1 = fg) render light-on-dark.  A shared slot is
-    only ever REORDERED (free for picture cells); a dedicated one is taken
-    from an unused (padding) slot.  Never steals from a used slot."""
-    backdrop, pal_bytes, assign, merges, cnt = build_palettes(nes_idx)
+def build_palettes_engine(nes_idx, bgs, mask_rows):
+    """Pack the frame's colours into <=4 BG palettes plus the HUD engine
+    slots.  Picture cells get the greedy set-cover palette; HUD-owned 16x16
+    cells (the ones the runtime streams glyphs into) get a dedicated slot
+    [fill, fg, e1, e2]: colour 0/1 = fill/foreground for the streamed [bg,
+    fg] glyph tiles, e1/e2 keep the picture columns of the cell's *other*
+    8-row half readable (a cell spans two Atari rows; the HUD owns one).
+    Slots already used by picture cells are never taken.  The engine pass
+    runs only for masked (play) scenes; the title scene streams nothing and
+    keeps picture art on every row."""
+    engine_cells = frozenset((nt // 2, col // 2)
+                             for (nt, col) in HUD_CELLS) if mask_rows \
+        else frozenset()
+    backdrop, pal_bytes, assign, merges, cnt = build_palettes(
+        nes_idx, engine_cells)
+    if not mask_rows:
+        return backdrop, pal_bytes, assign, merges, cnt, []
 
     def lum(c):
         r, g, b = NES_PAL[c]
         return r + g + b
 
-    brightest = max(cnt, key=lum)
-    eng = {}
-    for r in ENGINE_ROWS:
-        cy = (8 + 8 * r) // 16
-        eng.setdefault(cy, []).append(r)
-    usage = Counter()
-    for (cy, _x), p in assign.items():
-        if cy not in eng:
-            usage[p] += 1
-    pad = [p for p in range(4) if usage[p] == 0]
-    taken = set()
-    for cy in sorted(eng):
-        rows = eng[cy]
-        bg = bgs[rows[0]]
-        cand = [p for p in range(4)
-                if p not in taken and bg in pal_bytes[p]
-                and len(set(pal_bytes[p]) - {bg}) >= 1]
-        if cand:
-            p = min(cand)
-        elif pad:
-            p = pad.pop(0)
-            pal_bytes[p] = [bg, brightest,
-                            pal_bytes[p][2] if len(pal_bytes[p]) > 2 else bg,
-                            bg]
+    # group engine cells by their row fill, then give each fill one slot
+    owner = {}
+    for (nt, col) in HUD_CELLS:
+        owner.setdefault(nt, set()).add(col)
+    by_fill = {}
+    for nt in owner:
+        by_fill.setdefault(bgs[nt - 1], []).append(nt)
+    usage = Counter(p for k, p in assign.items() if k not in engine_cells)
+    pad = [q for q in range(4) if usage[q] == 0]
+    eng_fb = []
+    for fill, nts in sorted(by_fill.items()):
+        fg = next((c for c in sorted(cnt, key=lum, reverse=True) if c != fill),
+                  fill)
+        extra = Counter()
+        for nt in nts:
+            cell = nt // 2
+            cols = sorted({c for (t, c) in HUD_CELLS if t // 2 == cell})
+            for o in (cell * 2, cell * 2 + 1):
+                if o in owner:
+                    continue
+                py = (o - 1) * 8
+                for col in cols:
+                    for yy in range(8):
+                        row = nes_idx[py + yy]
+                        for xx in range(col * 8, col * 8 + 8):
+                            v = row[xx]
+                            if v != fill:
+                                extra[v] += 1
+        top2 = [c for c, _n in extra.most_common(2)]
+        if pad:
+            q = pad.pop(0)
+            pal_bytes[q] = ([fill, fg] + top2 + [fill, fill])[:4]
         else:
-            p = min(range(4), key=lambda q: usage[q])
-        pal = pal_bytes[p]
-        fg = max((c for c in set(pal) if c != bg), key=lum)
-        pal_bytes[p] = [bg, fg] + [c for c in pal if c != bg and c != fg]
-        pal_bytes[p] = (pal_bytes[p] + [bg] * 4)[:4]
-        taken.add(p)
-        for key in list(assign):
-            if key[0] == cy:
-                assign[key] = p
-    return backdrop, pal_bytes, assign, merges, cnt
-
-def fs_key(s):
-    return frozenset(s)
+            q = next((z for z in range(4) if fill in pal_bytes[z]), None)
+            if q is None:
+                raise SystemExit(f"engine fill {fill}: no palette slot")
+            eng_fb.append((fill, q))
+        for (nt, col) in HUD_CELLS:
+            if bgs[nt - 1] == fill:
+                assign[(nt // 2, col // 2)] = q
+    return backdrop, pal_bytes, assign, merges, cnt, eng_fb
 
 
-def build_palettes(nes_idx):
-    """Pack the frame's NES colours into <=4 BG palettes (4 entries each).
+def build_palettes(nes_idx, engine_cells=frozenset()):
+    """Pack the frame's colours into <=4 BG palettes (4 entries each).
 
     A 16x16 attribute cell may use at most one palette, so every cell's colour
     set (<=4 colours incl. the backdrop-coloured pixels) must be a subset of
     some palette.  Greedy set-cover over the distinct cell colour-sets;
-    leftovers are merged and reported (G4).
+    leftovers are merged and reported (G4).  Cells in engine_cells are skipped
+    by the cover (the HUD post-pass gives them dedicated slots).
     """
     cnt = Counter()
     for y in range(216):
@@ -222,7 +206,8 @@ def build_palettes(nes_idx):
     chosen = []           # list of sets (len<=4)
     covered = set()
     while len(chosen) < 4:
-        uncov = [k for k, s in cells.items() if k not in covered]
+        uncov = [k for k, s in cells.items()
+                 if k not in covered and k not in engine_cells]
         if not uncov:
             break
         best, bestn = None, -1
@@ -234,17 +219,31 @@ def build_palettes(nes_idx):
             break
         chosen.append(cand[best])
         for k, s in cells.items():
+            if k in engine_cells:
+                continue
             if s <= cand[best]:
                 covered.add(k)
-    merges = sum(1 for k in cells if k not in covered)
+    merges = sum(1 for k, s in cells.items()
+                 if k not in engine_cells and k not in covered)
+    # Canonical palette per distinct cell colour set: all cells sharing a set
+    # share one palette index, so the CHR tile cache can dedup on colours
+    # without cross-palette collisions.  Engine cells keep placeholder 0 and
+    # are reassigned by the post-pass.
+    canon = {}
     assign = {}
     for k, s in cells.items():
-        pi = 0
-        for i, cs in enumerate(chosen):
-            if s <= cs:
-                pi = i
-                break
-        assign[k] = pi
+        if k in engine_cells:
+            assign[k] = 0
+            continue
+        fs = frozenset(s)
+        if fs not in canon:
+            q = 0
+            while q < len(chosen) and not fs <= chosen[q]:
+                q += 1
+            if q == len(chosen):
+                raise SystemExit(f"cell colour set {sorted(fs)} uncovered")
+            canon[fs] = q
+        assign[k] = canon[fs]
     pal_bytes = []
     for cs in chosen:
         lst = sorted(cs, key=lambda c: -cnt[c])
@@ -274,8 +273,7 @@ def tile_bytes(colours_local):
 # high-score digits), 20 (bonus message), 25/26 (HUD).  The bake masks those
 # cells/rows to their background so the engine can stream glyphs in over them.
 ENGINE_ROWS = (15, 20, 25, 26)
-# row -> Atari column spans masked on that row (None = whole row)
-ENGINE_MASKS = {15: ((2, 10), (32, 38)), 20: None, 25: None, 26: None}
+SCROLL_ROW = 21              # player-0 row for the optional pre-shifted strip
 # glyph tiles the engine needs (screen codes, incl. inverse variants); order
 # is fixed and mirrored by src/nes/gfx_text.h (GT_TILE_<code> = index)
 TEXT_CODES = ([0x00, 0x01, 0x02, 0x03]
@@ -324,42 +322,44 @@ def quantize_cells(nes_idx, max_cols=4, rounds=12):
     return nes_idx
 
 
-def mask_engine_rows(nes_img, white):
-    """Flatten engine-owned cells/rows to their background colour; returns
-    per-row background colours (Atari row -> NES colour index).  Rows 25/26
-    share one background so the HUD palette stays a single [bg, WHITE] pair.
-    nes_img rows are NES pixel rows: Atari row r = pixel rows r*8..r*8+7."""
-    bgs = {}
+# Nametable cells the runtime HUD streams (mirror of nes_hud.c hud_row /
+# hud_col: NT rows 16/21/26/27 = Atari text rows 15/20/25/26).  The scene
+# generator masks exactly these cells to their row fill, so the glyph
+# palette [bg, fg] covers fill + glyphs with one slot and no picture colour
+# is left inside a glyph-owned cell (the old span-aligned masks did).
+HUD_CELLS = (
+    [(16, 1), (16, 2), (16, 3), (16, 4), (16, 5), (16, 6), (16, 7),
+     (16, 25), (16, 26), (16, 27), (16, 28), (16, 29), (16, 30)]
+    + [(21, 5), (21, 6), (21, 7), (21, 8), (21, 9), (21, 10), (21, 11),
+       (21, 12), (21, 13), (21, 14), (21, 15), (21, 16), (21, 17),
+       (21, 18), (21, 19), (21, 20), (21, 21), (21, 22), (21, 23),
+       (21, 24), (21, 25), (21, 26)]
+    + [(26, 1), (26, 2), (26, 3), (26, 4), (26, 5), (26, 12), (26, 13),
+       (26, 14), (26, 15)]
+    + [(27, c) for c in range(32)]
+)
+
+
+def mask_engine_cells(nes_img):
+    """Flatten the HUD-owned 16x16 cells to their row's dominant colour;
+    returns {atari row: fill}.  Picture columns of the same rows keep their
+    art and their own palette; glyphs stream over the owned cells."""
     fills = {}
     for r in ENGINE_ROWS:
-        spans = ENGINE_MASKS[r]
-        pix = [nes_img[r * 8 + y] for y in range(8)]
-        if spans is None:
-            allc = Counter()
-            for row in pix:
-                allc.update(row)
-            fills[r] = allc.most_common(1)[0][0]
-        else:
-            outside = [row[x] for row in pix for x in range(256)
-                       if not any(a * 8 <= K.src_x_for_nes(x) < (b + 1) * 8
-                                  for a, b in spans)]
-            fills[r] = (Counter(outside).most_common(1)[0][0]
-                        if outside else white)
+        allc = Counter()
+        for y in range(8):
+            allc.update(nes_img[r * 8 + y])
+        fills[r] = allc.most_common(1)[0][0]
     if 25 in fills and 26 in fills:
         fills[25] = fills[26]
-    for r in ENGINE_ROWS:
-        spans = ENGINE_MASKS[r]
-        bgs[r] = fills[r]
-        if spans is None:
-            for y in range(8):
-                nes_img[r * 8 + y] = [fills[r]] * 256
-        else:
-            for x in range(256):
-                if any(a * 8 <= K.src_x_for_nes(x) < (b + 1) * 8
-                       for a, b in spans):
-                    for y in range(8):
-                        nes_img[r * 8 + y][x] = fills[r]
-    return bgs
+    for (nt_row, col) in HUD_CELLS:
+        y0 = (nt_row - 1) * 8
+        fill = fills[nt_row - 1]
+        for y in range(8):
+            row = nes_img[y0 + y]
+            for x in range(col * 8, col * 8 + 8):
+                row[x] = fill
+    return fills
 
 
 def emit_text_glyphs(cs2):
@@ -388,12 +388,18 @@ def main() -> int:
     ap.add_argument("scenario")
     ap.add_argument("frame", type=int)
     ap.add_argument("--name", required=True)
-    ap.add_argument("--tile-cap", type=int, default=GT_BASE,
-                    help="scene tile index cap (engine glyphs live above it)")
+    ap.add_argument("--tile-cap", type=int, default=None,
+                    help="scene tile index cap (default: 256, minus the HUD "
+                         "glyph tiles for masked scenes)")
+    ap.add_argument("--mask-engine-rows", action="store_true",
+                    help="flatten the runtime-HUD rows (play scene only; the "
+                    "attract scene streams nothing and must keep its art)")
     ap.add_argument("--emit-text", action="store_true",
                     help="also write src/nes/gfx_text.{c,h} (engine glyphs)")
     args = ap.parse_args()
 
+    if args.tile_cap is None:
+        args.tile_cap = (256 - len(TEXT_CODES)) if args.mask_engine_rows else 256
     trace = ROOT / "tests" / "data" / f"atari_trace_{args.scenario}.json"
     d, regions = reconstruct(trace, args.frame)
     sc = load_scenario(args.scenario)
@@ -407,104 +413,170 @@ def main() -> int:
     # Stage 5: flatten over-wide cells first (mask fill colours then agree),
     # then flatten the rows/cells the runtime text engine owns
     nes_idx = quantize_cells(nes_idx)
-    bgs = mask_engine_rows(nes_idx, nes_nearest((255, 255, 255)))
+    def pack(nes_work):
+        """One packing pass over a colour-index frame: engine-row mask,
+        palette cover, tile cache, nametable.  Returns everything the emit
+        stage needs plus the tile list (scene tiles only)."""
+        bgs = (mask_engine_cells(nes_work)
+               if args.mask_engine_rows else {})
+        backdrop, pal_bytes, cellpal, merges, cnt, eng_fb = (
+            build_palettes_engine(nes_work, bgs, args.mask_engine_rows))
+        fallbacks = [0]
 
-    backdrop, pal_bytes, cellpal, merges, cnt = build_palettes_engine(
-        nes_idx, bgs)
-
-    # global NES colour -> palette-entry index within its palette; we assign
-    # each tile a palette from its 16x16 cell and map colours through it.
-    def local_map(pal):
-        return {c: i for i, c in enumerate(pal)}
-
-    # ---- tile cache with explicit indices --------------------------------
-    tile_cache = {}          # colours-key -> (index, bytes, pal)
-    tile_list = []           # index -> bytes
-    next_tile = [0]
-
-    def add_tile(colours, pal):
-        key = tuple(colours)
-        hit = tile_cache.get(key)
-        if hit:
-            return hit[0]
-        if next_tile[0] >= args.tile_cap:      # engine glyphs live above cap
-            return 0
-        loc = [0] * 64
-        lm = {c: i for i, c in enumerate(pal)}
-        for i, c in enumerate(colours):
-            loc[i] = lm.get(c, 0)
-        idx = next_tile[0]
-        next_tile[0] += 1
-        tile_cache[key] = (idx, tile_bytes(loc), pal)
-        tile_list.append(tile_bytes(loc))
-        return idx
-
-    def palette_for(colours, cy, cx):
-        pi = cellpal.get((cy, cx), 0)
-        pal = pal_bytes[pi]
-        lm = {c: i for i, c in enumerate(pal)}
-        if all(c in lm for c in colours):
-            return pi, pal
-        for q in range(4):
-            pal2 = pal_bytes[q]
-            lm2 = {c: i for i, c in enumerate(pal2)}
-            if all(c in lm2 for c in colours):
-                return q, pal2
-        return pi, pal
-
-    namemap = [[0] * 32 for _ in range(30)]
-    conflicts = 0
-    attr = [[0] * 16 for _ in range(15)]
-    for gr in range(27):
-        for gc in range(32):
-            cy = (8 + 8 * gr) // 16
-            cx = gc // 2
-            attr[cy][cx] = cellpal.get((cy, cx), 0)
-            colours = [nes_idx[gr * 8 + ly][gc * 8 + lx] for ly in range(8) for lx in range(8)]
-            pi, pal = palette_for(colours, cy, cx)
+        def palette_for(colours, cy, cx):
+            pi = cellpal.get((cy, cx), 0)
+            pal = pal_bytes[pi]
             lm = {c: i for i, c in enumerate(pal)}
-            if any(c not in lm for c in colours):
-                conflicts += 1
-            namemap[gr + 1][gc] = add_tile(colours, pal)
-    # border tile: reuse an existing uniform tile if there is one (saves CHR)
-    blank = 0
-    for i, tb in enumerate(tile_list):
-        if len(set(tb[0:8])) == 1 and len(set(tb[8:16])) == 1:
-            blank = i
-            break
-    for r in (0, 28, 29):
-        for c in range(32):
-            namemap[r][c] = blank
+            if all(c in lm for c in colours):
+                return pi, pal
+            # The assigned palette must cover the cell by construction;
+            # reaching here means build_palettes and the grid disagree.
+            fallbacks[0] += 1
+            for q in range(4):
+                pal2 = pal_bytes[q]
+                lm2 = {c: i for i, c in enumerate(pal2)}
+                if all(c in lm2 for c in colours):
+                    return q, pal2
+            return pi, pal
 
-    # ---- option-A pre-shifted scroll strips (one representative row) -----
-    # Fine HSCROL 0..3 = 0,2,4,6 Atari physical px.  A full pre-shifted strip
-    # for the 8 HSCROL row-pairs is infeasible (measured 10,524 moving tiles
-    # vs the 512-tile / 8 KiB CHR budget, display_variants.json), and even a
-    # single row's 4 fine variants (128 tiles) only fit when the base scene is
-    # <=128 tiles, which it is not.  We therefore emit the four fine variants
-    # for the player-0 row only when they fit in the 256-index nametable tile
-    # space; otherwise scroll is disabled and the moving rows are left to the
-    # dirty-tile path (Stage 4).  See docs/STAGE3_DISPLAY.md.
-    SCROLL_ROW = 21
-    scroll_idx = []
-    if next_tile[0] + 128 <= 256:
-        for f in range(4):
-            hpx = 2 * f
-            row_tiles = []
-            cy = (8 + SCROLL_ROW * 8) // 16
+        # Encode every picture position as a 64-entry local-index grid under
+        # its cell's palette.  The grid IS the CHR tile content: identical
+        # grids are identical bytes and interchangeable between cells (the
+        # hardware renders through each cell's attribute palette).
+        grids = []
+        conflicts = 0
+        conf_at = []
+        for gr in range(27):
+            for gc in range(32):
+                cy = (8 + 8 * gr) // 16
+                cx = gc // 2
+                colours = [nes_work[gr * 8 + ly][gc * 8 + lx]
+                           for ly in range(8) for lx in range(8)]
+                pi, pal = palette_for(colours, cy, cx)
+                lm = {c: i for i, c in enumerate(pal)}
+                if any(c not in lm for c in colours):
+                    conflicts += 1
+                    if len(conf_at) < 12:
+                        conf_at.append((gr, gc, cx, sorted(
+                            c for c in colours if c not in lm)))
+                grids.append(tuple(lm.get(c, 0) for c in colours))
+
+        # Optional pre-shifted scroll strips (docs/STAGE3 §3); their grids
+        # join the tile pool but must still fit the budget.
+        scroll_grids = []
+        room = 256 - (len(TEXT_CODES) if args.mask_engine_rows else 0)
+        if len(set(grids)) + 128 <= room:
+            for f in range(4):
+                hpx = 2 * f
+                cy = (8 + SCROLL_ROW * 8) // 16
+                rowg = []
+                for c in range(32):
+                    colours = []
+                    for ly in range(8):
+                        for lx in range(8):
+                            sx = min(319, K.src_x_for_nes(c * 8 + lx) + hpx)
+                            colours.append(
+                                gtia_to_nes(img[SCROLL_ROW * 8 + ly][sx]))
+                    pi, pal = palette_for(colours, cy, c // 2)
+                    lm = {cc: i for i, cc in enumerate(pal)}
+                    rowg.append(tuple(lm.get(cc, 0) for cc in colours))
+                scroll_grids.append(rowg)
+
+        # Tile pool = distinct grids; if that overflows the scene cap, snap
+        # the rarer grids onto their nearest kept neighbour (Hamming over the
+        # 64 local indices).  Only fires when the scene genuinely overflows;
+        # scenes that fit keep every pattern byte-exact.
+        pool = Counter(grids)
+        for rowg in scroll_grids:
+            pool.update(rowg)
+        ordered = sorted(pool.items(), key=lambda kv: (-kv[1], kv[0]))
+        if len(ordered) > args.tile_cap:
+            kept = [g for g, _ in ordered[:args.tile_cap]]
+            keptset = set(kept)
+            snap = {}
+            snapped = 0
+            for g, _n in ordered:
+                if g in keptset:
+                    continue
+                best = min(kept, key=lambda k: (sum(a != b for a, b in
+                                                    zip(k, g)), k))
+                snap[g] = best
+                snapped += 1
+        else:
+            kept = [g for g, _ in ordered]
+            snap = {}
+            snapped = 0
+        index = {g: i for i, g in enumerate(kept)}
+
+        def resolve(g):
+            while g in snap:
+                g = snap[g]
+            return index[g]
+
+        tile_list = [tile_bytes(list(g)) for g in kept]
+        namemap = [[0] * 32 for _ in range(30)]
+        for gi, g in enumerate(grids):
+            gr, gc = divmod(gi, 32)
+            namemap[gr + 1][gc] = resolve(g)
+        # border tiles: reuse an existing uniform tile if there is one
+        blank = 0
+        for i, tb in enumerate(tile_list):
+            if len(set(tb[0:8])) == 1 and len(set(tb[8:16])) == 1:
+                blank = i
+                break
+        for r in (0, 28, 29):
             for c in range(32):
-                colours = []
-                for ly in range(8):
-                    for lx in range(8):
-                        sx = min(319, K.src_x_for_nes(c * 8 + lx) + hpx)
-                        colours.append(gtia_to_nes(img[SCROLL_ROW * 8 + ly][sx]))
-                pi, pal = palette_for(colours, cy, c // 2)
-                row_tiles.append(add_tile(colours, pal))
-            scroll_idx.append(row_tiles)
+                namemap[r][c] = blank
+        scroll_idx = [[resolve(g) for g in rowg] for rowg in scroll_grids]
+        return {"backdrop": backdrop, "pal_bytes": pal_bytes,
+                "cellpal": cellpal, "merges": merges, "cnt": cnt,
+                "eng_fb": eng_fb, "fallbacks": fallbacks[0],
+                "conflicts": conflicts,
+                "conflict_at": conf_at,
+                "tile_list": tile_list,
+                "namemap": namemap, "scroll_idx": scroll_idx,
+                "snapped": snapped}
 
-    # NES attribute byte: the 2-bit palette index is replicated over the four
-    # 8x8 quadrants of the 16x16 cell (bits 0-1,2-3,4-5,6-7).
-    attr_bytes = [(p | p << 2 | p << 4 | p << 6) for row in attr for p in row]
+    packed = pack([row[:] for row in nes_idx])
+    backdrop = packed["backdrop"]
+    pal_bytes = packed["pal_bytes"]
+    cellpal = packed["cellpal"]
+    merges = packed["merges"]
+    cnt = packed["cnt"]
+    eng_fb = packed["eng_fb"]
+    fallbacks_p = packed["fallbacks"]
+    conflicts = packed["conflicts"]
+    tile_list = packed["tile_list"]
+    namemap = packed["namemap"]
+
+    # ---- HUD glyph patterns (masked / engine-row scenes only) -------------
+    # The attract scene streams no runtime text, so its pattern table stays
+    # scene-only (full 256-index space).  Masked scenes carry the runtime
+    # glyph tiles directly after the scene tiles; the runtime HUD indexes them
+    # at GD_<name>_GT_BASE (nes_hud.c hud_gt_base).
+    gt_base = len(tile_list)
+    if args.mask_engine_rows:
+        glyph_tiles, _gmap = emit_text_glyphs(CS2)
+        if gt_base + len(glyph_tiles) > 256:
+            raise SystemExit("scene tiles + glyphs exceed the 256-index "
+                             "nametable tile space")
+        tile_list.extend(glyph_tiles)
+    scroll_idx = packed["scroll_idx"]
+
+    # NES hardware attribute table (nesdev wiki "PPU attribute tables"): 64
+    # bytes at $23C0, an 8x8 array where each byte covers a 32x32-px block and
+    # holds four 2-bit fields for its 16x16 quadrants:
+    #   value = (br << 6) | (bl << 4) | (tr << 2) | (tl << 0)
+    # One field per generator 16x16 cell, so the cell grid (15 rows x 16 cols)
+    # packs straight into it (row 15 / col pad = palette 0).
+    attr_bytes = []
+    for ar in range(8):
+        for ac in range(8):
+            tl = cellpal.get((2 * ar, 2 * ac), 0)
+            tr = cellpal.get((2 * ar, 2 * ac + 1), 0)
+            bl = cellpal.get((2 * ar + 1, 2 * ac), 0)
+            br = cellpal.get((2 * ar + 1, 2 * ac + 1), 0)
+            attr_bytes.append(tl | (tr << 2) | (bl << 4) | (br << 6))
     chr_bytes = [b for b in tile_list for b in b]
 
     # ---- OAM (shadow) table for the recovered PMG set --------------------
@@ -539,8 +611,14 @@ def main() -> int:
         "scenario": args.scenario, "frame": args.frame,
         "distinct_nes_colours": len(cnt), "backdrop": backdrop,
         "palettes": pal_bytes, "attr_merges": merges,
-        "tile_conflicts": conflicts,
-        "unique_tiles": next_tile[0],
+        "tile_conflicts": conflicts, "palette_fallbacks": fallbacks_p,
+        "snapped_tiles": packed["snapped"],
+        "conflict_at": packed["conflict_at"],
+        "engine_masked": args.mask_engine_rows,
+        "engine_slot_fallbacks": eng_fb,
+        "attr_hw_bytes": len(attr_bytes),
+        "unique_tiles": len(tile_list),
+        "gt_base": gt_base,
         "chr_bytes": len(chr_bytes), "chr_budget": 8192,
         "scroll_row": SCROLL_ROW, "scroll_variants": len(scroll_idx),
         "oam_sprites_used": sum(1 for s in oam if s[1] != 0 or s[3] != 0),
@@ -577,7 +655,8 @@ def main() -> int:
         f.write("};\n")
     with open(out_h, "w") as f:
         f.write("#ifndef GFX_DISPLAY_%s_H\n#define GFX_DISPLAY_%s_H\n" % (args.name.upper(), args.name.upper()))
-        f.write("#define GD_%s_CHR_TILES %d\n" % (args.name.upper(), next_tile[0]))
+        f.write("#define GD_%s_CHR_TILES %d\n" % (args.name.upper(), len(tile_list)))
+        f.write("#define GD_%s_GT_BASE %d\n" % (args.name.upper(), gt_base))
         f.write("extern const unsigned char gd_%s_chr[];\n" % args.name)
         f.write("extern const unsigned char gd_%s_map[];\n" % args.name)
         f.write("extern const unsigned char gd_%s_attr[];\n" % args.name)

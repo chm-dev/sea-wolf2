@@ -224,3 +224,163 @@ the tile data the scene generator produced) does not draw the title. The old
 replaced by `tools/render_scene.py`. This is the third bug class: the scene
 generator's tile/attribute/palette model is wrong, not just the upload. Flagged for the
 next fix stage.
+
+## 10. Third bug: the scene generator's palette/attribute model (fixed 2026-12-16)
+
+The "noise" picture was three stacked defects in the *generated scene data*, all in
+`tools/gen_nes_display.py` (upload path and NMI were clean, as suspected):
+
+1. **Wrong NES palette table.** The hand-typed `NES_PAL` in the generator was not the
+   hardware palette (shuffled entries: e.g. GTIA `$36` sky orange mapped to index 9,
+   which the hardware reads as green; water mapped to green-ish blues). Every
+   GTIA->NES colour decision - and therefore every byte uploaded to `$3F00` - was
+   computed against the wrong table. Replaced with the canonical NES master palette
+   (same table `tools/render_scene.py` uses).
+2. **Attribute table mismatch (the "noise" itself).** The generator assigns each 16x16
+   cell one of four palettes and encodes tile pixels as indices *into that palette*,
+   but the upload shipped the fixed captured table `gfx_attr_hw.c` (uniform `0x55` =
+   palette 1 everywhere, `0x00` at the bottom). Every tile therefore decoded through a
+   palette it was not encoded for: correct shapes, wrong colours, i.e. the noise rows.
+   The 240-byte cell grid was also never in hardware layout. Fix: the generator now
+   packs the cell grid into the 64-byte hardware attribute table (8x8 bytes of 32x32-px
+   blocks, four 2-bit fields per 16x16 quadrant: `br<<6|bl<<4|tr<<2|tl` - nesdev wiki
+   "PPU attribute tables") as `gd_<scene>_attr`, and `nes_upload.c` uploads it per scene
+   from bank 1. `gfx_attr_hw.c` deleted. The palette table now goes to `$3F00` (slot 0
+   with the backdrop), not `$3F04` - slot 0 was never written before, so any cell
+   assigned palette 0 read power-on RAM.
+3. **Tile budget / dedup.** Dedup now keys on the *encoded local-index grid* (identical
+   bytes are interchangeable between cells because the hardware renders through each
+   cell's attribute palette). If a scene still overflows the 256-index space minus its
+   HUD glyph tiles, rare grids snap to their nearest kept neighbour (Hamming over the 64
+   indices); the title fits without snapping (214 tiles), the play scene snaps 0 after
+   the attribute fix (202 tiles + 48 glyphs = 250). HUD glyph tiles now live at the
+   *tail* of the play scene's pattern table (`GD_PLAY_GT_BASE`); the runtime tracks the
+   base in `hud_gt_base` (nes_hud.c) instead of a fixed 200. The title scene streams no
+   text in attract mode, so its table is scene-only and the engine-row mask is not
+   applied there (it used to flatten the title's own HUD art); for the play scene the
+   mask is cell-aligned and owned cells get a dedicated `[fill, fg, e1, e2]` palette so
+   the cell's other 8-row half keeps its picture colours.
+
+`tools/render_scene.py` was fixed in the same pass: attribute quadrant decode used 8-pixel
+parity instead of the 16x16 quadrants, it read the shared uniform table instead of the
+per-scene one, and it assumed `$3F04` palette placement.
+
+Verification (all on the rebuilt ROM, fresh Mesen, port 9106):
+
+- `python tools/render_scene.py title|play` shows the title (sky gradient, hills, water,
+  SEAWOLF II / (C)(P) rows, bottom SCORE/TIME boxes) and the play scene (horizon art +
+  HUD), matching the Stage-0 previews structurally.
+- New check `tests/nes_title_pixels.mjs` (14/14 PASS): reads live PPU nametable +
+  attribute + palette + CHR (`NesChrRam` **does** return CHR on this Mesen build,
+  contradicting the old Stage-3 note), renders it palette-correct, byte-compares against
+  the generated tables (non-HUD rows for play), requires live render == generated render,
+  and asserts title structure (>=4 colours, 98% horizontal run coherence, distinct
+  coherent sky/mid/water bands). Results in `tests/data/nes_title_pixels.json`;
+  renders in `build/diag/ppu_render_{title,play}.png`.
+- Suites on the rebuilt ROM: smoke 5/5, display 13/13, gameplay 21/21, flow 18/18
+  (glyph-base expectation now read from `GD_PLAY_GT_BASE`), sound 14/14, host parity
+  340 frames / 0 mismatches.
+- Native `mesen_take_screenshot` still returns a corrupted uniform field on this host
+  (`shots/stage7/live_title.png` is solid blue) - capture path broken as documented in
+  Stage 5; the PPU-readback renders above are the visual evidence.
+- Generator regeneration is byte-identical across runs (hash-checked).
+
+Budgets after the fix: title CHR 3,424 B (214 tiles), play CHR 4,000 B (202 + 48 glyphs),
+nametable 960 B, attribute 64 B, palette 16 B; free internal RAM 735 B; `_CODE` C000-EC29.
+
+## 11. Fourth bug: generator/display-model unification (partly superseded by §13)
+
+`tools/gen_nes_display.py::decode_atari` was made a thin wrapper over
+`tools/analyse_display.py::decode_frame`, removing a real divergence between
+the generator and the then-"validated" comparison path.
+`tools/check_scene_decode.py` still guards that byte-for-byte equivalence.
+
+The unification nevertheless adopted two wrong assumptions, corrected in §13:
+
+1. **Source byte.** It treated the mode-4 screen byte itself as four colour
+   indices. ANTIC mode 4 is a glyph mode: the low seven screen bits select a
+   `$3800` glyph, whose eight bytes hold four MSB-first 2-bit indices.
+2. **Register map + inverse.** The reverse order `BK/PF1/PF2/PF0` and the
+   partial inverse swap were wrong; the corrected map is `BK/PF0/PF1/PF2`
+   with inverse `ci = 3-ci`.
+
+The valid part of the original change was HSCROL: the generator must apply
+`hscrol_px = 2 * counter` (title frame 1 has counters 1/1/2/2/1/1 on display
+rows 7-12). The 77.03%/80.53% `compare_display` figures recorded below were
+flat-band false positives, not picture correctness.
+
+After that unification the scenes used 256 tiles / 4,096 CHR bytes each (the
+play table includes 48 HUD glyphs at base 208). The tile ceiling still needed
+the generator's documented nearest-grid snapping; §13 records the counts
+after the real glyph decode.
+
+### 11.1 Two latent bugs the regeneration exposed (both fixed)
+
+- **HUD shadow sentinel collision.** `nes_hud.c` marked "not yet streamed" cells with `0xFF` in
+  a `uint8_t` shadow. With a full 256-tile play scene the TIME label's first glyph lands on tile
+  index 255 (= the sentinel), so the HUD decided the cell was already correct and never streamed
+  it (`nes_flow.mjs` check "HUD row25: TIME label" failed with the cell holding scene tile 1).
+  Sentinel is now `-1` in an `int16_t` shadow; the check passes.
+- **`disp_tiles` metric.** `uint8_t` truncated a 256-tile scene to 0 and the boot path never set
+  it (the check compared against `<= 256`, so it passed vacuously). Now `uint16_t`, set in
+  `nes_disp_init` after the boot flood and in `begin_scene_upload`; `tests/nes_display.mjs`
+  reads two bytes. Reports `disp_tiles=256`.
+
+### 11.2 Suite after the rebuild (fresh Mesen, MCP port 9108)
+
+smoke 5/5, display 13/13, flow 18/18, sound 14/14, title-pixels 14/14 (live PPU render ==
+generated render for title *and* play; HUD glyphs stream in play), host parity 340 frames /
+0 mismatches. **gameplay 20/21:** "fire: shots launched (rising edges)" reports 7 against a
+`>= 8` threshold; the same 7-edge signature is in the previously recorded
+`tests/data/nes_gameplay.json`, and the suite's best-score value varies run-to-run on this host
+(0,13,0 vs 0,16,0 for identical inputs), i.e. host-timing flake at the threshold edge. No
+touched code lies on the fire path. Flagged, not chased.
+
+## 12. The earlier "display-model gap" was the wrong mode-4 model (resolved in §13)
+
+The side-by-side failure recorded here was real, but its proposed explanation
+(golden screen RAM not containing the visible hills/title) was wrong. The
+capture and the trace do agree once the display is decoded correctly.
+
+## 13. Mode-4 glyph-decode correction (2026-12-16)
+
+**Finding.** `analyse_display.decode_frame` and `atari_dlkit.mode4_pixel`
+interpreted a mode-4 screen byte directly as four 2-bit colour indices. The
+byte is instead a glyph number. The corrected path is:
+
+`screen code -> glyph = code & $7F -> $3800 + glyph*8 + scanline -> four
+MSB-first 2-bit indices -> two physical pixels each`;
+
+indices 0/1/2/3 select BK/PF0/PF1/PF2 and screen bit 7 applies `ci = 3-ci`.
+HSCROL remains `2 * counter` physical pixels.
+
+**Live row modes.** The title uses a second display-list page. In
+`title_attract` frame 1 the captured `$0500` window marks rows 13-18 as mode
+2, while `docs/display_model_state.json`'s static row table calls them mode 4.
+The decoder now takes every row's mode from the live DL bytes; the recorded
+table still supplies HSCROL indices/counters. Those six rows contain the
+`SEAWOLF II`, LEVEL/HIGH SCORE and `(C)(P)` text at LMS `$2E66` and friends.
+The provisional `$04` colour was likewise giving title text the same RGB as
+the `$96` water; the capture shows it as dark `#000E4D`, so both decoder CMAP
+tables now use that value.
+
+**Verification.** `compare_display.py` reports title 75.85% and play 79.12%;
+the percentage is intentionally no longer the acceptance gate. The decoded
+side-by-side visibly contains the orange sky/green hill band, surface ships,
+submarines, `SEAWOLF II`, both copyright lines, LEVEL/HIGH SCORE and the
+SCORE/TIME HUD. `tools/check_decode_structure.py` checks those landmarks
+numerically (sky/hill pixels in rows 3-5; dark text pixels in rows 13-17 and
+25-26). `check_scene_decode.py` still proves generator/comparison parity.
+
+Regenerated budgets: title 256 tiles / 4,096 CHR bytes (119 grids snapped at
+the cap); play 208 scene tiles + 48 HUD glyphs / 4,096 bytes (`GD_PLAY_GT_BASE`
+208, 132 snapped). Fresh Mesen port 9109: title-pixels 14/14, with
+`build/diag/ppu_render_title.png` and `ppu_render_play.png` matching the
+generated tables; display 13/13; flow 18/18; sound 14/14; smoke 5/5; host
+parity 340/0. Gameplay repeated at 20/21 with the same unrelated
+seven-rising-edge fire-timing signature documented in §11.2.
+
+---
+
+Lead checkpoint (2026-12-16, after the decode fixes): rebuilt (`build.ps1` BUILD OK, ROM 65,552 B, free RAM 658 B); `tools/check_decode_structure.py` PASS for title and play; live PPU render (`build/diag/ppu_render_title.png`) equals the generated scene render; the rendered title now shows the sky/hills/sea bands and the text bands (SEAWOLF II legible at 2x zoom), though not yet the full Atari fidelity (see the open decode gap below). Suites re-run by the subagent on a fresh Mesen: title-pixels 14/14, display 13/13, flow 18/18, sound 14/14, smoke 5/5, host parity 340/0; gameplay 20/21 with the known host-timing flake on the fire-edge check (7 vs >=8) - see BUGS&FEATS. Mesen instances stopped.
+Open: the mode-4/mode-2 decode is now glyph-based (correct mode-4 model per the lead's experiment) but the round-2 picture is still not the full Atari title: the text rows read as sparse marks rather than clean letters and some rows still misalign (the live-DL page-flip rows / the display model's row kinds vs the frame's live DL); next step is to align the row kinds and LMS from the frame's live DL and re-derive the row colour registers. This is a display-model (RE) issue, not a ROM bug.

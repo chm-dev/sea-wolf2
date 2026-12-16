@@ -34,14 +34,15 @@ BAND_EVENTS = [
     (200, {"PF2": 0x98, "PF1": 0x00}),
 ]
 
-# GTIA value -> RGB found by tools/check_palette_fit.py; the three unresolved
-# values use the documented medians (flagged provisional, G4 item).
+# GTIA value -> RGB from tools/check_palette_fit.py. $04 is rendered as the
+# dark-blue title/HUD text colour measured in the Altirra captures; $24/$2A
+# remain provisional median fits (G4 item).
 CMAP = {0x36: (0xAD, 0x52, 0x16), 0x38: (0xC8, 0x6D, 0x39),
         0x3A: (0xF0, 0x93, 0x65), 0x3C: (0xFF, 0xB6, 0x8C),
         0x94: (0x00, 0x48, 0x9D), 0x96: (0x00, 0x6E, 0xC5),
         0x98: (0x2A, 0x88, 0xE0), 0x00: (0x00, 0x0E, 0x4D),
         0x0C: (0x00, 0x5F, 0x00), 0x0E: (0x00, 0x5F, 0x00),
-        0x04: (0x00, 0x6E, 0xC5), 0x24: (0x2A, 0x6E, 0x9D),
+        0x04: (0x00, 0x0E, 0x4D), 0x24: (0x2A, 0x6E, 0x9D),
         0x2A: (0x00, 0x5F, 0x9D)}
 
 
@@ -90,7 +91,8 @@ def row_buffer(regions: dict, lms: int):
 def decode_frame(regions: dict, row_table, frame_state):
     """Return (img 216x320 of GTIA values, per-row meta)."""
     scr = regions["scr"]
-    seq = K.row_lms_sequence(K.build_row_table(regions["disp"]))
+    live_rows = K.build_row_table(regions["disp"])
+    seq = K.row_lms_sequence(live_rows)
     lms = list(seq)
     counters = [0] * 27
     if frame_state is not None:
@@ -104,7 +106,12 @@ def decode_frame(regions: dict, row_table, frame_state):
     for r in range(27):
         rt = row_table[r]
         regs = regs_at(min(r * 8, 215))
-        kind, l = rt["kind"], lms[r]
+        # The recorded model table preserves the static DL's row geometry and
+        # HSCROL indices, but a frame's ANTIC mode can differ when the game
+        # patches a second display-list page (title rows 13-18 are the clearest
+        # case).  The captured $0500 window is the display list actually being
+        # fetched, so take the mode from those live bytes.
+        kind, l = live_rows[r]["kind"], lms[r]
         info = {"row": r, "dl": rt["dl"], "kind": kind, "lms": l,
                 "hscrol_idx": rt.get("hscrol_idx"), "counter": counters[r],
                 "colours": {}}
@@ -135,10 +142,10 @@ def decode_frame(regions: dict, row_table, frame_state):
         for ly in range(8):
             for x in range(320):
                 if kind == "mode4":
-                    ci, inv = K.mode4_pixel(strip[ly], x, hscrol_px)
-                    reg = ("BK", "PF1", "PF2", "PF0")[ci]
+                    ci, inv = K.mode4_pixel(strip[ly], x, hscrol_px, ly)
                     if inv:
-                        reg = {0: "PF1", 1: "BK"}.get(ci, "BK")
+                        ci = 3 - ci
+                    reg = ("BK", "PF0", "PF1", "PF2")[ci]
                 else:
                     ci, inv = K.mode2_pixel(strip[ly], x, hscrol_px)
                     reg = "BK" if ci == 0 else "PF1"

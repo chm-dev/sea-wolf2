@@ -16,6 +16,7 @@ extern volatile uint8_t hud_qtail;        /* producer index (main writes)  */
 extern volatile uint8_t hud_qa[];         /* PPU addr lo/hi per slot       */
 extern volatile uint8_t hud_qt[];         /* glyph tile per slot           */
 extern volatile uint8_t hud_overflow;     /* sticky: frame left cells out  */
+extern uint8_t hud_gt_base;               /* HUD glyph tile base, per scene */
 
 void hud_init(void);
 void hud_update(void);                   /* call once per frame            */

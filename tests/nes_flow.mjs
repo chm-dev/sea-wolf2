@@ -32,7 +32,10 @@ function cArray(file, name) {
     if (!m) throw new Error(`${name} not found in ${file}`);
     return m[1].match(/-?\d+/g).map(Number);
 }
-const GT_BASE = 200;
+/* HUD glyph tiles sit at the tail of the play scene's pattern table; the
+ * base is generated (GD_PLAY_GT_BASE), not a constant. */
+const GT_BASE = Number(fs.readFileSync('src/nes/gfx_display_play.h', 'utf8')
+    .match(/#define GD_PLAY_GT_BASE (\d+)/)[1]);
 const tmap = cArray('src/nes/gfx_text.c', 'gd_text_map');
 const want = code => GT_BASE + tmap[code];
 

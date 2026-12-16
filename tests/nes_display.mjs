@@ -97,7 +97,8 @@ let bad = -1;
 for (let i = 0; i < titleMap.length; i++) if (ntTitle[i] !== titleMap[i]) { bad = i; break; }
 check('title nametable == gd_title_map', bad < 0,
     bad < 0 ? `${titleMap.length} bytes` : `mismatch @${bad}: got ${ntTitle[bad]} want ${titleMap[bad]}`);
-const dispTiles = (await readBytes(S('disp_tiles'), 1))[0];
+const dtb = await readBytes(S('disp_tiles'), 2);   /* 16-bit: 256 tiles max */
+const dispTiles = dtb[0] | (dtb[1] << 8);
 check('title CHR tile count <= 256', dispTiles <= 256, `disp_tiles=${dispTiles}`);
 
 /* 3. play scene */

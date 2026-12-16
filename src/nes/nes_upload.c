@@ -18,7 +18,10 @@
 #include "gfx_sprites.h"
 #include "gfx_text.h"
 
-extern const unsigned char gd_attr_hw[64];   /* gfx_attr_hw.c (captured) */
+/* Attribute tables are generated per scene (gfx_display_*.c, 64-byte hardware
+ * layout: 8x8 blocks of 32x32 px, four 2-bit fields per 16x16 quadrant -
+ * nesdev wiki "PPU attribute tables").  The old shared gfx_attr_hw.c capture
+ * (uniform 0x55) predated per-cell palettes and scrambled every tile colour. */
 
 uint8_t up_active = 0;
 uint8_t up_done = 0;
@@ -48,8 +51,12 @@ uint16_t up_vblanks = 0;
  * chunks carry bank 1 like the CHR/map chunks (2026-12-16 bug: bank 0 made
  * the NMI read fixed-bank bytes at the $8000-window address -> the whole
  * background palette came out wrong and the screen rendered monochrome). */
-#define UP_PAL_TITLE  UP_CHUNK(0x3F04, gd_title_pal, 16u, 1)
-#define UP_PAL_PLAY   UP_CHUNK(0x3F04, gd_play_pal, 16u, 1)
+/* $3F00-$3F0F = palette slots 0-3 (slot 0 carries the backdrop at $3F00):
+ * the attribute table indexes these directly, so the whole 16-byte table
+ * goes to $3F00, not $3F04 (2026-12-16 bug fix: slot 0 was never written and
+ * cells using palette 0 read power-on garbage). */
+#define UP_PAL_TITLE  UP_CHUNK(0x3F00, gd_title_pal, 16u, 1)
+#define UP_PAL_PLAY   UP_CHUNK(0x3F00, gd_play_pal, 16u, 1)
 
 /* Scene plans: pattern table, nametable, captured attribute table,
  * palette.  The generated CHR/map/palette tables are bank-1 objects
@@ -57,26 +64,27 @@ uint16_t up_vblanks = 0;
 const up_chunk_t up_plan_title[] = {
     UP_CHUNK(0x1000, gd_title_chr, (uint16_t)(GD_TITLE_CHR_TILES * 16u), 1),
     UP_CHUNK(0x2000, gd_title_map, 960u, 1),
-    UP_CHUNK(0x23C0, gd_attr_hw, 64u, 0),
+    UP_CHUNK(0x23C0, gd_title_attr, 64u, 1),
     UP_PAL_TITLE,
 };
 
+/* The play pattern table carries the scene tiles plus the runtime HUD glyph
+ * tiles directly after them (gd_play_chr ends with the gfx_text glyph set);
+ * the HUD indexes the glyphs at GD_PLAY_GT_BASE (nes_hud.c hud_gt_base). */
 const up_chunk_t up_plan_play[] = {
     UP_CHUNK(0x1000, gd_play_chr, (uint16_t)(GD_PLAY_CHR_TILES * 16u), 1),
     UP_CHUNK(0x2000, gd_play_map, 960u, 1),
-    UP_CHUNK(0x23C0, gd_attr_hw, 64u, 0),
+    UP_CHUNK(0x23C0, gd_play_attr, 64u, 1),
     UP_PAL_PLAY,
 };
 
-/* Boot plan: title scene + the shared glyph CHR (tiles 200-247 at $1C80,
- * fixed-bank source) + sprite graphics/palette (sprite patterns live at
- * $0000, independent of the background base).  Uploaded once - CHR-RAM
- * persists across scene switches. */
+/* Boot plan: title scene (no glyph tiles - attract streams no text) +
+ * sprite graphics/palette (sprite patterns live at $0000, independent of the
+ * background base).  Uploaded once - CHR-RAM persists across scene switches. */
 static const up_chunk_t s_boot_plan[] = {
     UP_CHUNK(0x1000, gd_title_chr, (uint16_t)(GD_TITLE_CHR_TILES * 16u), 1),
     UP_CHUNK(0x2000, gd_title_map, 960u, 1),
-    UP_CHUNK(0x23C0, gd_attr_hw, 64u, 0),
-    UP_CHUNK(0x1C80, gd_text_chr, (uint16_t)(GT_TILES * 16u), 0),
+    UP_CHUNK(0x23C0, gd_title_attr, 64u, 1),
     UP_CHUNK(0x3F14, gfx_spr_pal, 4u, 0),
     UP_CHUNK(0x0000, gfx_spr_chr, (uint16_t)(GFX_SPR_TILES * 16u), 0),
     UP_PAL_TITLE,

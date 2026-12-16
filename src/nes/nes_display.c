@@ -38,7 +38,7 @@
 #include "gfx_display_play.h"
 
 uint8_t disp_scene = 0;
-uint8_t disp_tiles = 0;
+uint16_t disp_tiles = 0;   /* 16-bit: a full 256-tile scene does not fit u8 */
 uint8_t disp_oam_n = 0;
 
 /* scene switch requested while a plan is still draining (2 = none) */
@@ -83,6 +83,7 @@ static void begin_scene_upload(uint8_t scene) {
     PPUMASK = 0x00;                      /* blank while flooding */
     upload_scene(scene);                /* palette shadow + plan + pal_dirty */
     disp_tiles = (scene == 0) ? GD_TITLE_CHR_TILES : GD_PLAY_CHR_TILES;
+    hud_gt_base = (scene == 0) ? 0 : GD_PLAY_GT_BASE;
     hud_invalidate();
 }
 
@@ -129,6 +130,10 @@ void nes_disp_init(void) {
         vsync();
     }
     up_done = 0;
+    /* the boot plan floods the title scene; keep the tile-budget metric
+     * honest from the first frame (begin_scene_upload updates it on every
+     * scene switch afterwards) */
+    disp_tiles = GD_TITLE_CHR_TILES;
     PPUMASK = 0x1E;
     hud_init();
 }

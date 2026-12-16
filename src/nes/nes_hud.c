@@ -38,8 +38,12 @@ volatile uint8_t hud_qa[HUDQ_MAX * 2];     /* interleaved PPU addr lo/hi per slo
 volatile uint8_t hud_qt[HUDQ_MAX];         /* tile per slot                        */
 volatile uint8_t hud_overflow = 0;         /* sticky: a frame left cells unqueued  */
 
-/* Currently displayed tile per owned cell (0xFF = unknown/invalid). */
-static uint8_t hud_shadow[HUD_CELLS];
+/* Currently displayed tile per owned cell (-1 = unknown/invalid).  NOT a
+ * uint8 0xFF sentinel: a full 256-tile scene puts real tiles at index 255
+ * (e.g. the TIME label's first glyph at GD_PLAY_GT_BASE+47), which a 0xFF
+ * "invalid" marker would match and skip forever (flow check "HUD row25:
+ * TIME label", 2026-12-16 scene-decode fix). */
+static int16_t hud_shadow[HUD_CELLS];
 
 /* Owned cells, in scan order:
  *   i  0.. 6  row 16 cols  1.. 7  rank word
@@ -82,8 +86,14 @@ static const uint8_t score_lbl[5] = { 0xB3, 0xA3, 0xAF, 0xB2, 0xA5 }; /* SCORE i
 static const uint8_t time_lbl[4]  = { 0xB4, 0xA9, 0xAD, 0xA5 };       /* TIME  inv */
 static const uint8_t reload_word[6] = { 0x32, 0x25, 0x2C, 0x2F, 0x21, 0x24 }; /* RELOAD */
 
+/* HUD glyph tiles live at the tail of the play scene's pattern table
+ * (tools/gen_nes_display.py emits them after the scene tiles); the base is
+ * per scene, so it is a variable, not the old fixed GT_BASE.  Title scene:
+ * unused (attract streams no text). */
+uint8_t hud_gt_base = 0;
+
 #define BLANK_CODE 0x00
-#define BLANK_TILE ((uint8_t)(GT_BASE + gd_text_map[BLANK_CODE]))
+#define BLANK_TILE ((uint8_t)(hud_gt_base + gd_text_map[BLANK_CODE]))
 
 /* BCD byte -> tile-ready screen code; nibbles > 9 clamp to 9. */
 static uint8_t bcd_nib(uint8_t v, uint8_t hi) {
@@ -103,7 +113,7 @@ static uint8_t cell_tile(uint8_t i) {
     } else if (i < 35u) {                     /* bonus message row 21 */
         if (!gs_msg) return BLANK_TILE;
         uint8_t j = (uint8_t)(i - 13u);
-        if (j < 18u) return (uint8_t)(GT_BASE + gd_text_map[bonus_msg[j]]);
+        if (j < 18u) return (uint8_t)(hud_gt_base + gd_text_map[bonus_msg[j]]);
         j -= 18u;                             /* threshold digits 0..3 */
         uint8_t v = (j < 2u) ? sw_st[ST_THR_LO + 1u] : sw_st[ST_THR_LO];
         code = (uint8_t)(0x10 + bcd_nib(v, (uint8_t)(!(j & 1u))));
@@ -143,7 +153,7 @@ static uint8_t cell_tile(uint8_t i) {
                      ? reload_word[j - 26u] : BLANK_CODE;
         }
     }
-    return (uint8_t)(GT_BASE + gd_text_map[code]);
+    return (uint8_t)(hud_gt_base + gd_text_map[code]);
 }
 
 void hud_init(void) {
@@ -155,7 +165,7 @@ void hud_init(void) {
 
 void hud_invalidate(void) {
     uint8_t i;
-    for (i = 0; i < HUD_CELLS; i++) hud_shadow[i] = 0xFF;
+    for (i = 0; i < HUD_CELLS; i++) hud_shadow[i] = -1;
 }
 
 void hud_update(void) {

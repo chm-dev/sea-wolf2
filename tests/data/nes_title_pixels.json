@@ -1,0 +1,74 @@
+{
+ "results": [
+  {
+   "name": "title: live nametable == generated map (non-HUD rows)",
+   "ok": true,
+   "detail": "960 bytes"
+  },
+  {
+   "name": "title: live attribute table == generated 64B hw table",
+   "ok": true,
+   "detail": "64 bytes"
+  },
+  {
+   "name": "title: live palette RAM $3F00-0F == generated pal",
+   "ok": true,
+   "detail": "16 bytes"
+  },
+  {
+   "name": "title: CHR read live from emulator",
+   "ok": true,
+   "detail": "NesChrRam/NesPpuMemory returned data"
+  },
+  {
+   "name": "title: live render == generated render (non-HUD rows)",
+   "ok": true,
+   "detail": "identical"
+  },
+  {
+   "name": "title: distinct colours >= 4",
+   "ok": true,
+   "detail": "8 colours"
+  },
+  {
+   "name": "title: horizontal run coherence (not per-pixel noise)",
+   "ok": true,
+   "detail": "97% same-as-left neighbour"
+  },
+  {
+   "name": "title: sky / mid / water bands distinct and coherent",
+   "ok": true,
+   "detail": "sky 100% mid 52% water 95%"
+  },
+  {
+   "name": "play scene upload completes",
+   "ok": true,
+   "detail": "~33 frames"
+  },
+  {
+   "name": "play: live nametable == generated map (non-HUD rows)",
+   "ok": true,
+   "detail": "960 bytes"
+  },
+  {
+   "name": "play: live attribute table == generated 64B hw table",
+   "ok": true,
+   "detail": "64 bytes"
+  },
+  {
+   "name": "play: live palette RAM $3F00-0F == generated pal",
+   "ok": true,
+   "detail": "16 bytes"
+  },
+  {
+   "name": "play: CHR read live from emulator",
+   "ok": true,
+   "detail": "NesChrRam/NesPpuMemory returned data"
+  },
+  {
+   "name": "play: live render == generated render (non-HUD rows)",
+   "ok": true,
+   "detail": "identical"
+  }
+ ]
+}

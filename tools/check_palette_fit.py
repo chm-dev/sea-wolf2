@@ -163,10 +163,10 @@ def valmap_rows(disp: bytes, scr: bytes, padded_rows: list | None = None):
         for ly in range(8):
             for x in range(320):
                 if kind == "mode4":
-                    ci, inv = K.mode4_pixel(strip[ly], x, 0)
-                    reg = ("BK", "PF1", "PF2", "PF0")[ci]
+                    ci, inv = K.mode4_pixel(strip[ly], x, 0, ly)
                     if inv:
-                        reg = {0: "PF1", 1: "BK"}.get(ci, "BK")
+                        ci = 3 - ci
+                    reg = ("BK", "PF0", "PF1", "PF2")[ci]
                 else:
                     ci, inv = K.mode2_pixel(strip[ly], x, 0)
                     reg = "BK" if ci == 0 else "PF1"

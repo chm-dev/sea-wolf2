@@ -76,7 +76,7 @@ def render_row(strip: list, counter: int, kind: str) -> tuple[bytes, bytes]:
             for lx in range(8):
                 x_src = K.src_x_for_nes(8 * t + lx)
                 if kind == "mode4":
-                    ci, inv = K.mode4_pixel(strip[ly], x_src, counter)
+                    ci, inv = K.mode4_pixel(strip[ly], x_src, counter * 2, ly)
                 else:
                     ci, inv = K.mode2_pixel(strip[ly], x_src, counter)
                 tiles.append(ci * 2 + inv)

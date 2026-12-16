@@ -11,7 +11,7 @@
 #include <stdint.h>
 
 extern uint8_t disp_scene;    /* 0 = title/attract, 1 = play (mode-driven)  */
-extern uint8_t disp_tiles;    /* tiles uploaded last (budget check)         */
+extern uint16_t disp_tiles;   /* tiles uploaded last (budget check)         */
 extern uint8_t disp_oam_n;    /* OAM entries written last                   */
 
 void nes_disp_init(void);
