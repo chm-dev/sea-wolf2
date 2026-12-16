@@ -3,7 +3,9 @@
 PF1 dark pixels), not sparse dots: per text row, the max run of >=3 consecutive
 dark pixels within a char cell column band, and total ink within a sane range.
 
-Rows 13-18 (title text), 25-26 (HUD).  Uses the decoded frame (GTIA values).
+Rows 12-15 + 17 (title text, row 16 is the blank separator), 24-25 (HUD).
+Uses the decoded frame (GTIA values).  Row shift: visible row r shows DL row
+r+1, so these visible indices are one less than the display-list rows.
 Exit 0 iff every checked row passes; prints per-row metrics."""
 import sys
 from pathlib import Path
@@ -42,8 +44,10 @@ def main() -> int:
         frame_state = next((fr for fr in sc["frames"] if fr["f"] == 1), None)
     img, meta = decode_frame(regions, row_table, frame_state)
     ok = True
-    # rows 13-16 + 18 carry title text; 17 is the blank separator; 25-26 HUD
-    for r in [13, 14, 15, 16, 18, 25, 26]:
+    # Row shift: visible row r shows DL row r+1, so the title's DL rows 13-18
+    # land on visible rows 12-17.  Text rows are 12-15 + 17; 16 is the blank
+    # separator; the HUD (DL rows 25-26) lands on visible rows 24-25.
+    for r in [12, 13, 14, 15, 17, 24, 25]:
         textcol = 0x04 if r < 20 else 0x00
         dark = []
         ink = 0
@@ -57,12 +61,12 @@ def main() -> int:
         if not good:
             ok = False
         print(f"row {r}: ink={ink} per-scanline max-run={dark} -> {'PASS' if good else 'FAIL'}")
-    # row 17 must stay blank (separator between EPYX and BALLY/MIDWAY lines)
-    ink17 = sum(1 for ly in range(8) for x in range(320)
-                if img[17 * 8 + ly][x] == 0x04)
-    if ink17:
+    # row 16 must stay blank (separator between EPYX and BALLY/MIDWAY lines)
+    ink16 = sum(1 for ly in range(8) for x in range(320)
+                if img[16 * 8 + ly][x] == 0x04)
+    if ink16:
         ok = False
-    print(f"row 17 blank-ink={ink17} (want 0) -> {'PASS' if ink17 == 0 else 'FAIL'}")
+    print(f"row 16 blank-ink={ink16} (want 0) -> {'PASS' if ink16 == 0 else 'FAIL'}")
     print("TEXT-INK CHECK:", "PASS" if ok else "FAIL")
     return 0 if ok else 1
 

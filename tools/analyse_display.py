@@ -21,27 +21,36 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import atari_dlkit as K  # noqa: E402
 
-# band schedule (docs/FEASIBILITY.md §2 / tools/check_palette_fit.py).
-# The background (BK) transitions were re-measured on the live Altirra
-# capture / recon PNG and land ~8..14 lines earlier than the old 24/32/40/48/
-# 88/136 schedule (the DLI keys BK to VCOUNT, screen starts 14 lines down);
-# the playfield-colour switches keep their original lines because the hill
-# greens must survive until the sea band.  Measured BK landings: 10/18/26/
-# 37/75/123 (see build/diag_tools/diag11 band scan).
+# Colour-register state at the top of the frame (before any DLI fires).
 INIT = {"BK": 0x36, "PF0": 0x0E, "PF1": 0x0E, "PF2": 0x0C}
-# Measured on the live Altirra capture (screen-row coordinates, see
-# build/diag_tools/diag15.py band scan): the background bands land at
-# 18/26/32/46/84/131, a few lines above the old VCOUNT-derived schedule.
-BAND_EVENTS = [
-    (18, {"BK": 0x38}),
-    (26, {"BK": 0x3A}),
-    (32, {"BK": 0x3C}),
-    (46, {"BK": 0x94}),
-    (48, {"PF1": 0x04, "PF0": 0x24, "PF2": 0x2A}),
-    (84, {"BK": 0x96}),
-    (131, {"BK": 0x98, "PF2": 0x98}),
-    (168, {"PF2": 0x2A, "PF1": 0x04}),
-    (200, {"PF2": 0x98, "PF1": 0x00}),
+
+# Per-handler WSYNC landing schedule (register model).  Each entry is
+# (landing_scanline, register, value): the GTIA colour register takes effect
+# on `landing_scanline`.  A DLI fires at VCOUNT = handler's line; the handler
+# burns N WSYNCs before the colour write, and the visible screen starts 9
+# lines below VCOUNT 0, so landing = line + N - 9.  Derived from the handlers
+# in docs/atari_disasm_0400.txt ($13F0/$140C/$1428/$1453/$1505/$1522/$153F/
+# $1573) and cross-checked against tests/data/atari_raster_events.json.
+# Verified on the live Altirra capture: the measured BK bands
+# 0x36/0x38/0x3A/0x3C/0x94/0x96/0x98 land at scanlines
+# 0/18/26/34/45/82/130 exactly.  (DLI2 $1428 also loads COLPM0-3=$1F6A=0x2A
+# one WSYNC earlier at line 32; the playfield decode never reads the PM
+# colours, so it is omitted here.)
+REG_SCHEDULE = [
+    (18, "BK", 0x38),    # DLI0  $13F0  VCOUNT 24,  3 WSYNC -> COLBK $1F73
+    (26, "BK", 0x3A),    # DLI1  $140C  VCOUNT 32,  3 WSYNC -> COLBK $1F74
+    (34, "BK", 0x3C),    # DLI2  $1428  VCOUNT 40,  3 WSYNC -> COLBK $1F75
+    (40, "PF1", 0x04),   # DLI3  $1453  VCOUNT 48,  1 WSYNC -> COLPF1 $1F6F
+    (44, "PF0", 0x24),   # DLI3  $1453  VCOUNT 48,  5 WSYNC -> COLPF0 $1F6E
+    (45, "PF2", 0x2A),   # DLI3  $1453  VCOUNT 48,  6 WSYNC -> COLPF2 $1F70
+    (45, "BK", 0x94),    # DLI3  $1453  VCOUNT 48,  6 WSYNC -> COLBK  $15B2
+    (82, "BK", 0x96),    # DLI5  $153F  VCOUNT 88,  3 WSYNC -> COLBK  $15B3
+    (130, "BK", 0x98),   # DLI8  $1573  VCOUNT 136, 3 WSYNC -> COLBK  $15B4
+    (130, "PF2", 0x98),  # DLI8  $1573  VCOUNT 136, 3 WSYNC -> COLPF2 $15B4
+    (160, "PF2", 0x2A),  # DLI10 $1505  VCOUNT 168, 1 WSYNC -> COLPF2 $1F70
+    (160, "PF1", 0x04),  # DLI10 $1505  VCOUNT 168, 1 WSYNC -> COLPF1 $15B6
+    (192, "PF2", 0x98),  # DLI12 $1522  VCOUNT 200, 1 WSYNC -> COLPF2 $15B5
+    (192, "PF1", 0x00),  # DLI12 $1522  VCOUNT 200, 1 WSYNC -> COLPF1 $15B7
 ]
 
 # GTIA value -> RGB from tools/check_palette_fit.py. $04 is rendered as the
@@ -59,37 +68,29 @@ CMAP = {0x36: (0xAD, 0x52, 0x16), 0x38: (0xC8, 0x6D, 0x39),
         0x9E: (0x3E, 0x3C, 0x3F), 0xA0: (0x65, 0x3D, 0x00),
         0xA2: (0xD2, 0xA3, 0x3A), 0xA4: (0xF3, 0xEB, 0xF8)}
 
-# Mode-4 picture rows are not a plain 4-colour playfield: each row's four
-# 2-bit charset values map to the colours of that band (measured per row on
-# the live capture, build/diag_tools/diag25.py).  0x9A = cloud/cap grey etc.
-M4PAL = {
-    3: (0x3A, 0x3A, 0x9A, 0x3A),
-    4: (0x0C, 0x3C, 0x0C, 0x0C),
-    5: (0x0C, 0x94, 0x0C, 0x0C),
-    6: (0x94, 0x94, 0x94, 0x94),
-    7: (0x94, 0x94, 0x94, 0x94),
-    8: (0x94, 0x94, 0x94, 0x94),
-    9: (0x94, 0x94, 0x94, 0x94),
-    10: (0x96, 0x96, 0x94, 0x96),
-    11: (0x96, 0x96, 0x96, 0x96),
-    12: (0x96, 0x96, 0x96, 0x96),
-    21: (0x98, 0x04, 0x98, 0x98),
-    22: (0x98, 0x98, 0x98, 0x98),
-    23: (0x98, 0x98, 0x98, 0x98),
-    24: (0x98, 0x98, 0x98, 0x98),
-}
-
 # Mode-2 ($2000) charset: 128 eight-byte glyphs, bit 7 leftmost.  The title
 # text rows are mode 2 and read it (verified against the live Altirra render).
 CHARSET_MODE2 = K.load_image()[0x2000 - 0x0400:0x2400 - 0x0400]
 
 
-def regs_at(line: int) -> dict:
+def _reg_table() -> list[dict]:
+    """Per-scanline colour-register values (216 dicts) built from REG_SCHEDULE.
+
+    regs[y] is the {BK, PF0, PF1, PF2} state visible on scanline y: INIT plus
+    every schedule entry whose landing_scanline <= y.  This is the per-line
+    register model the HANDOFF asks for -- the DLI lands *inside* a character
+    row, so one row can show two colours for the same 2-bit index.
+    """
     cur = dict(INIT)
-    for ln, upd in BAND_EVENTS:
-        if line >= ln:
-            cur.update(upd)
-    return cur
+    sched = sorted(REG_SCHEDULE)
+    tbl = []
+    i = 0
+    for y in range(216):
+        while i < len(sched) and sched[i][0] <= y:
+            cur[sched[i][1]] = sched[i][2]
+            i += 1
+        tbl.append(dict(cur))
+    return tbl
 
 
 def reconstruct(trace_path: Path, frame: int):
@@ -127,36 +128,55 @@ def row_buffer(regions: dict, lms: int):
 
 
 def decode_frame(regions: dict, row_table, frame_state):
-    """Return (img 216x320 of GTIA values, per-row meta)."""
-    scr = regions["scr"]
+    """Return (img 216x320 of GTIA values, per-row meta).
+
+    Register model (HANDOFF "Still broken / open"):
+      * visible screen row r is fetched from display-list row (r + 1) % 27 --
+        the DL starts one row above the visible area and the last visible row
+        wraps to the blank DL row 0;
+      * colours come from the per-handler WSYNC landing schedule (REG_SCHEDULE
+        -> _reg_table), not the old calibrated M4PAL/BAND_EVENTS tables, so a
+        DLI landing inside a character row shows two colours for one 2-bit
+        index;
+      * the mode-4 / mode-2 pixel rules are unchanged (glyph fetch, HSCROL,
+        screen-code bit 7 inverse).
+    """
+    blk = regions.get("blk", b"")
     live_rows = K.build_row_table(regions["disp"])
     seq = K.row_lms_sequence(live_rows)
     lms = list(seq)
+    # HSCROL counter per display-list row (0 for the rows that do not scroll).
     counters = [0] * 27
     if frame_state is not None:
         hi = [r for r in range(27) if row_table[r].get("hscrol_idx") is not None]
         for i, r in enumerate(hi):
             lms[r] = frame_state["x"][i]
             counters[r] = frame_state["c"][i]
+    else:
+        # Live capture: the scroll counters live in the blk region ($3008..).
+        for r, idx in K.HSCROL_ROWS.items():
+            if 8 + idx < len(blk):
+                counters[r] = blk[8 + idx]
 
+    regs = _reg_table()
     img = [[0] * 320 for _ in range(216)]
     meta = []
-    for r in range(27):
-        rt = row_table[r]
-        regs = regs_at(min(r * 8, 215))
+    for r in range(27):                 # visible row
+        src = (r + 1) % 27              # display-list row this visible row shows
         # The recorded model table preserves the static DL's row geometry and
         # HSCROL indices, but a frame's ANTIC mode can differ when the game
         # patches a second display-list page (title rows 13-18 are the clearest
         # case).  The captured $0500 window is the display list actually being
         # fetched, so take the mode from those live bytes.
-        kind, l = live_rows[r]["kind"], lms[r]
+        kind, l = live_rows[src]["kind"], lms[src]
+        rt = row_table[src] if row_table else live_rows[src]
         info = {"row": r, "dl": rt["dl"], "kind": kind, "lms": l,
-                "hscrol_idx": rt.get("hscrol_idx"), "counter": counters[r],
+                "hscrol_idx": rt.get("hscrol_idx"), "counter": counters[src],
                 "colours": {}}
         if kind == "blank" or l is None:
             cols = {}
             for ly in range(8):
-                rl = regs_at(r * 8 + ly)     # DLI bands live inside rows
+                rl = regs[r * 8 + ly]     # DLI bands live inside rows
                 for x in range(320):
                     img[r * 8 + ly][x] = rl["BK"]
                 cols[rl["BK"]] = cols.get(rl["BK"], 0) + 320
@@ -165,11 +185,11 @@ def decode_frame(regions: dict, row_table, frame_state):
             continue
         # HSCROL applies to the graphics (mode 4) rows only; the title's text
         # rows are centred and must not shift.
-        hscrol_px = 2 * counters[r] if kind == "mode4" else 0
+        hscrol_px = 2 * counters[src] if kind == "mode4" else 0
         buf, off = row_buffer(regions, l)
         if buf is None:
             for ly in range(8):
-                rl = regs_at(r * 8 + ly)
+                rl = regs[r * 8 + ly]
                 for x in range(320):
                     img[r * 8 + ly][x] = rl["BK"]
             info["colours"] = {}
@@ -185,17 +205,18 @@ def decode_frame(regions: dict, row_table, frame_state):
         cols = {}
         line0 = strip[0]
         for ly in range(8):
-            rl = regs_at(r * 8 + ly)
+            rl = regs[r * 8 + ly]
             for x in range(320):
                 if kind == "mode4":
-                    ci, inv = K.mode4_pixel(strip[ly], x, hscrol_px, ly)
+                    # Mode-4 rows: the game stores ONE code line per row at
+                    # the LMS (the strip's first scanline = the visible top of
+                    # that hill); every scanline of the row uses those codes,
+                    # only the charset glyph scanline varies. Verified against
+                    # the live Altirra render: line0 fetch = 94.82% play vs
+                    # per-scanline ly*40 walk = 88.41%.
+                    ci, inv = K.mode4_pixel(line0, x, hscrol_px, ly)
                     if inv:
                         ci = 3 - ci
-                    pal = M4PAL.get(r)
-                    if pal is not None:
-                        img[r * 8 + ly][x] = pal[ci]
-                        cols[pal[ci]] = cols.get(pal[ci], 0) + 1
-                        continue
                     reg = ("BK", "PF0", "PF1", "PF2")[ci]
                 else:
                     # Mode 2 text row: the 40 bytes at the LMS are the

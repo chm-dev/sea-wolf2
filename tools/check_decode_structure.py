@@ -6,9 +6,12 @@ but a flat-colour frame can score deceptively well.  This check verifies the
 two structures that were missing/broken when mode 4 treated screen codes as
 raw colour indices:
 
-* the hill band (display rows 3-5) contains both sky and hill colours; and
-* text-sized dark runs exist in the title's mode-2 text rows (13-17) and in
-  the bottom HUD rows (25-26).
+* the hill band (visible rows 3-5) contains both sky and hill colours; and
+* text-sized dark runs exist in the title's mode-2 text rows (visible
+  12-17) and in the bottom HUD rows (visible 24-25).
+
+Row shift: the decode shows DL row r+1 on visible row r, so these visible
+indices are one less than the display-list row numbers quoted in the spec.
 
 Usage: python tools/check_decode_structure.py [scenario:frame ...]
 (no args checks title_attract:f1 and play_idle:f0).
@@ -52,9 +55,11 @@ def check(scenario: str, frame: int) -> bool:
     sky_n = sum(hill[v] for v in SKY)
     hill_n = sum(hill[v] for v in HILLS)
     mid_text = sum(img[row * 8 + ly][x] == 0x04
-                   for row in range(13, 18) for ly in range(8) for x in range(320))
+                   for row in range(12, 18) for ly in range(8) for x in range(320))
+    # Row shift: visible row r shows DL row r+1, so the HUD (DL rows 25-26)
+    # lands on visible rows 24-25.
     hud_text = sum(img[row * 8 + ly][x] == 0x00
-                   for row in range(25, 27) for ly in range(8) for x in range(320))
+                   for row in range(24, 26) for ly in range(8) for x in range(320))
 
     ok = sky_n >= 500 and hill_n >= 500 and mid_text >= 250 and hud_text >= 50
     print(("PASS" if ok else "FAIL") +
