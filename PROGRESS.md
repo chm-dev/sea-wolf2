@@ -621,3 +621,25 @@ STAGE3_DISPLAY §8, HANDOFF.
 - Files: HANDOFF.md rewritten; `tools/lead_*.py` experiments kept (`lead_check_shift.py`,
   `lead_live_test.py`, `lead_decode_live.py`, `lead_play_probe.py`); `lead_probe_out/` holds the
   live RAM dumps + captures. AltirraBridge PID 21700 left running for the next session.
+
+### 2026-12-16 - Display decode register model; row convention + HUD layout fixed (session 2, continued)
+
+- Subagent `decode-fix` (lead-verified): `tools/analyse_display.decode_frame` rewritten to the
+  register model — visible row r <- DL row (r+1)%27, per-scanline colour state from
+  REG_SCHEDULE (WSYNC landings; bands 18/26/34/45/82/130), mode-4 line0 fetch. Decode vs live
+  capture: play 94.82%, title 92.12%. Scenes regenerated (play 132 tiles GT_BASE 84, title
+  194); BUILD OK; real frames `shots/remediation/gate_title_after_decode.png`,
+  `gate_play_after_decode.png`; commit a191d62.
+- Subagent `row-convention` (lead-verified): generator/runtime now use the visible-row
+  convention — `text_rows`, `ENGINE_ROWS (24,25)`, `HUD_CELLS` NT rows 25/26; rank/bonus
+  text removed from the play screen (measured: the Atari play frame has dark text only on
+  rows 24/25). Build OK, free RAM 727. Commit 7a41ff6.
+- Subagent `hud-layout` (lead-verified): HUD cell map matches the Atari columns — labels
+  visible row 24 (SCORE 4-10, TIME 18-23, P1 SCORE 30-36), values row 25 (P0 3-10, pips/
+  RELOAD 12-17, timer 19-22, P1 pips 25-30), 63 cells, mask == streamed. Atari HUD spans
+  cols 3-38, NES nametable is 32 -> P1 score/label off-NT (col limit flagged). Build OK,
+  free RAM 685; checks PASS; real frames `shots/lead_hud_play.png`, `lead_hud_title.png`.
+  Commit 0ffbfa0.
+- Open: PM-colour objects (boats/sun/clouds — GTIA 0x9A..0xA4, PM graphics, not in the
+  playfield register model), washed palette colours, bonus-message row not live-captured,
+  sound, gameplay S4, gates S2-S7.
