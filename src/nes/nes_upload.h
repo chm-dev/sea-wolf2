@@ -54,7 +54,7 @@ extern uint16_t up_vblanks;         /* vblanks spent draining (measured)   */
 
 /* Scene plans (nes_upload.c): CHR + nametable + captured attribute table. */
 extern const up_chunk_t up_plan_title[];
-extern const up_chunk_t up_plan_play[];
+extern up_chunk_t up_plan_play[];   /* non-const: clip src set at play upload */
 
 void upload_boot(void);                       /* title scene + glyph CHR    */
 void upload_scene(uint8_t scene);             /* 0=title 1=play, palettes  */

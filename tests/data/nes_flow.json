@@ -1,5 +1,5 @@
 {
- "rom": "C:\\dev\\AI\\!ATARI_PORTS\\sea-wolf2\\lead_probe_out\\lead_verify2\\final2.nes",
+ "rom": "C:\\dev\\AI\\!ATARI_PORTS\\sea-wolf2\\roms\\seawolf2.nes",
  "results": [
   {
    "name": "boot = attract mode ($04C6=1)",
@@ -28,12 +28,27 @@
    "ok": true
   },
   {
+   "name": "boot = single player ($04C7=0)",
+   "ok": true,
+   "detail": "$04C7=0"
+  },
+  {
+   "name": "HUD title row25: p1 [SCORE] label",
+   "ok": true,
+   "detail": "7 cells @row"
+  },
+  {
+   "name": "HUD title row26: p1 score row blank ($04C7=0)",
+   "ok": true,
+   "detail": "8 cells @row"
+  },
+  {
    "name": "HUD row26: p0 score + inverse pads (live state)",
    "ok": true,
    "detail": "8 cells @row"
   },
   {
-   "name": "HUD row26: p1 score + inverse pads (live state)",
+   "name": "HUD row26: p1 score row ($04C7=0)",
    "ok": true,
    "detail": "8 cells @row"
   },
@@ -51,6 +66,16 @@
    "name": "HUD row26: p1 pips / RELOAD (live)",
    "ok": true,
    "detail": "6 cells @row"
+  },
+  {
+   "name": "HUD row26: p1 score row after SELECT ($04C7=1)",
+   "ok": true,
+   "detail": "8 cells @row"
+  },
+  {
+   "name": "HUD row26: p1 score row after SELECT ($04C7=0)",
+   "ok": true,
+   "detail": "8 cells @row"
   },
   {
    "name": "HUD row25: p0 [SCORE] label",
@@ -73,14 +98,24 @@
    "detail": "19 cells @row"
   },
   {
-   "name": "HUD row20: threshold digits (live state)",
+   "name": "HUD row20: six threshold digits (live state)",
    "ok": true,
-   "detail": "4 cells @row"
+   "detail": "6 cells @row"
+  },
+  {
+   "name": "HUD row20: message restored after SUPER SUB banner",
+   "ok": true,
+   "detail": "19 cells @row"
+  },
+  {
+   "name": "HUD row20: threshold restored after SUPER SUB banner",
+   "ok": true,
+   "detail": "6 cells @row"
   },
   {
    "name": "HUD row20: message latch cleared -> blanks",
    "ok": true,
-   "detail": "23 cells @row"
+   "detail": "25 cells @row"
   },
   {
    "name": "mode=1 returns title scene",

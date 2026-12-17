@@ -42,8 +42,11 @@ function cArray(file, name) {
  * base is generated (GD_PLAY_GT_BASE), not a constant. */
 const GT_BASE = Number(fs.readFileSync('src/nes/gfx_display_play.h', 'utf8')
     .match(/#define GD_PLAY_GT_BASE (\d+)/)[1]);
+const TITLE_GT_BASE = Number(fs.readFileSync('src/nes/gfx_display_title.h', 'utf8')
+    .match(/#define GD_TITLE_GT_BASE (\d+)/)[1]);
 const tmap = cArray('src/nes/gfx_text.c', 'gd_text_map');
 const want = code => GT_BASE + tmap[code];
+const wantTitle = code => TITLE_GT_BASE + tmap[code];
 
 const results = [];
 function check(name, ok, detail) {
@@ -68,6 +71,9 @@ await step(170);                                   /* boot + title stream settle
 /* 1. attract on boot */
 check('boot = attract mode ($04C6=1)', (await u8(OS + 6)) === 1);
 check('boot = title scene', (await u8(S('disp_scene'))) === 0);
+const bootPlayer = await u8(OS + 7);
+const bootRow25 = await readBytes(25 * 32, 32, 'NesNametableRam');
+const bootRow26 = await readBytes(26 * 32, 32, 'NesNametableRam');
 
 /* 2. SELECT / OPTION edges in attract */
 await callTool('mesen_input_override', { action: 'set', port: 0, buttons: 'Select' });
@@ -99,15 +105,16 @@ check('play scene loaded', (await u8(S('disp_scene'))) === 1);
  * the nametable readback verifies what the HUD/NMI uploader wrote (see
  * docs/STAGE5_FIX_NOTES.md).  FINAL HUD layout (nes_hud.c hud_row/hud_col,
  * 32-column re-layout):
- *   NT row 20 cols 0..18 = "NEXT BONUS TIME AT " (the trailing blank is a
- *     cell too), cols 19..22 = threshold digits (hi $30AF first);
+ *   NT row 20 cols 4..22 = "NEXT BONUS TIME AT " (the trailing blank is a
+ *     cell too), cols 23..28 = the six threshold digits (hi $30AF first,
+ *     then $30AE, then the trailing 00 byte -> "009500" style);
  *   NT row 25 = labels: P0 [SCORE] 0..6, [TIME] 13..18, P1 [SCORE] 25..31;
  *   NT row 26 = values: P0 score 0..7, P0 pips/RELOAD 8..13, timer 15..16,
  *     P1 pips/RELOAD 18..23, P1 score 24..31.
  * The incremental HUD sweep queues 12 cells/frame and the NMI drains 6
  * tiles/vblank, so 40 frames is ample for the ~50 changed cells. */
 await poke(OS + 0, 0x12, 0x00, 0x34, 0x00, 0x56, 0x00);   /* p0 12/34/56 */
-await poke(OS + 1, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00);   /* p1 zeroed   */
+await poke(OS + 1, 0x65); await poke(OS + 3, 0x43); await poke(OS + 5, 0x21); /* p1 65/43/21 */
 await poke(OS + 8, 0x01, 0x00, 0x00);                     /* best = 000001 */
 await poke(ST + 0x87, 0x75);                              /* timer 75 */
 await poke(ST + 0x41, 2);                                 /* p0 ammo 2 */
@@ -140,13 +147,25 @@ const TIME_LBL = [INV, 0xB4, 0xA9, 0xAD, 0xA5, INV].map(want);
 const MSG = [0x2E, 0x25, 0x38, 0x34, 0x00, 0x22, 0x2F, 0x2E, 0x35, 0x33, 0x00,
              0x34, 0x29, 0x2D, 0x25, 0x00, 0x21, 0x34, 0x00].map(want);
 
+/* 1b. title HUD at boot ($04C7=0): P1 score row blank, label still shown */
+check('boot = single player ($04C7=0)', bootPlayer === 0, `$04C7=${bootPlayer}`);
+checkCells('HUD title row25: p1 [SCORE] label', cells(bootRow25, 25, 31),
+    [INV, 0xB3, 0xA3, 0xAF, 0xB2, 0xA5, INV].map(wantTitle));
+checkCells('HUD title row26: p1 score row blank ($04C7=0)', cells(bootRow26, 24, 31),
+    new Array(8).fill(0).map(wantTitle));
+
 /* row 26 (values) */
 const r26 = await rowOf(26);
 const osLive = await readBytes(OS, 6);
+const player = await u8(OS + 7);
 checkCells('HUD row26: p0 score + inverse pads (live state)', cells(r26, 0, 7),
-    scoreCells(osLive[0], osLive[1], osLive[2]));
-checkCells('HUD row26: p1 score + inverse pads (live state)', cells(r26, 24, 31),
-    scoreCells(osLive[3], osLive[4], osLive[5]));
+    scoreCells(osLive[0], osLive[2], osLive[4]));
+/* $0FA6-$0FCB draws score rows only for X = $04C7..0: with $04C7=0 the
+ * whole P1 score row (pads + digits) is blank. */
+checkCells(`HUD row26: p1 score row ($04C7=${player})`, cells(r26, 24, 31),
+    player ? scoreCells(osLive[1], osLive[3], osLive[5])
+           : new Array(8).fill(0).map(want));
+
 /* timer is LIVE: the round countdown ticks during the settle window, so
  * accept the digits of the value read now or of one tick earlier */
 const tv = (await readBytes(ST + 0x87, 1))[0];
@@ -164,26 +183,59 @@ const amB = (await readBytes(ST + 0x42, 1))[0];
 checkCells('HUD row26: p0 pips / RELOAD (live)', cells(r26, 8, 13), pips6(rlA, amA));
 checkCells('HUD row26: p1 pips / RELOAD (live)', cells(r26, 18, 23), pips6(rlB, amB));
 
+/* SELECT toggles the live player in play too: P1 digits appear at $04C7=1
+ * and disappear again at $04C7=0 (real input path, no memory pokes). */
+async function toggleSelect() {
+    await callTool('mesen_input_override', { action: 'set', port: 0, buttons: 'Select' });
+    await step(3);
+    await callTool('mesen_input_override', { action: 'set', port: 0, buttons: '' });
+    await step(12);
+}
+await toggleSelect();
+const playerOn = await u8(OS + 7);
+checkCells(`HUD row26: p1 score row after SELECT ($04C7=${playerOn})`, cells(await rowOf(26), 24, 31),
+    playerOn ? scoreCells(osLive[1], osLive[3], osLive[5])
+             : new Array(8).fill(0).map(want));
+await toggleSelect();
+const playerOff = await u8(OS + 7);
+checkCells(`HUD row26: p1 score row after SELECT ($04C7=${playerOff})`, cells(await rowOf(26), 24, 31),
+    playerOff ? scoreCells(osLive[1], osLive[3], osLive[5])
+              : new Array(8).fill(0).map(want));
+
 /* row 25 (labels) */
 const r25 = await rowOf(25);
 checkCells('HUD row25: p0 [SCORE] label', cells(r25, 0, 6), SCORE_LBL);
 checkCells('HUD row25: [TIME] label', cells(r25, 13, 18), TIME_LBL);
 checkCells('HUD row25: p1 [SCORE] label', cells(r25, 25, 31), SCORE_LBL);
 
-/* row 20 (Atari 20): bonus message text + threshold (live ST $30AE/$30AF) */
+/* row 20 (Atari 19 -> NES row 20, 32-col centred): bonus message text +
+ * six threshold digits (live ST $30AE/$30AF plus the trailing 00 byte) */
 const r20 = await rowOf(20);
-checkCells('HUD row20: NEXT BONUS TIME AT', cells(r20, 0, 18), MSG);
+checkCells('HUD row20: NEXT BONUS TIME AT', cells(r20, 4, 22), MSG);
 const thrLo = await readBytes(ST + 0xAE, 2);           /* [AE, AF] */
-const thrNib = [thrLo[1] >> 4, thrLo[1] & 15, thrLo[0] >> 4, thrLo[0] & 15];
-checkCells('HUD row20: threshold digits (live state)', cells(r20, 19, 22),
+const thrNib = [thrLo[1] >> 4, thrLo[1] & 15, thrLo[0] >> 4, thrLo[0] & 15, 0, 0];
+checkCells('HUD row20: six threshold digits (live state)', cells(r20, 23, 28),
     thrNib.map(n => want(0x10 + (n > 9 ? 9 : n))));
 
-/* message latch: gs_msg=0 blanks the whole message row (23 cells) */
+/* type-7 SUPER SUB banner: its 16px art covers NT rows 19-20 cols 9..23,
+ * i.e. the middle of the message row.  After it hides, the HUD must repaint
+ * the message (playtest bug: hiding restored the plain play tile and the
+ * middle of the message stayed erased). */
+await poke(ST + 0xA5, 0x20);                            /* ST_BANNER */
+await step(70);
+const r20c = await rowOf(20);
+checkCells('HUD row20: message restored after SUPER SUB banner',
+    cells(r20c, 4, 22), MSG);
+checkCells('HUD row20: threshold restored after SUPER SUB banner',
+    cells(r20c, 23, 28),
+    thrNib.map(n => want(0x10 + (n > 9 ? 9 : n))));
+
+/* message latch: gs_msg=0 blanks the whole message row (25 cells) */
 await poke(S('gs_msg'), 0);
 await step(30);
 const r20b = await rowOf(20);
-checkCells('HUD row20: message latch cleared -> blanks', cells(r20b, 0, 22),
-    new Array(23).fill(0).map(want));
+checkCells('HUD row20: message latch cleared -> blanks', cells(r20b, 4, 28),
+    new Array(25).fill(0).map(want));
 
 /* 5. back to attract -> title scene */
 await poke(OS + 6, 1);

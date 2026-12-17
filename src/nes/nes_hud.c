@@ -8,7 +8,10 @@
  *                   RELOAD word (12-17), the round timer (19-22), P1 pips or
  *                   RELOAD (25-30) and P1 score (31-38, two-player only).
  *   NT 20 (vis 19): the bonus message row "NEXT BONUS TIME AT <threshold>"
- *                   (cols 8-32), streamed only while the gs_msg latch is set.
+ *                   (25 chars, cols 4-28 of the 32-column NES screen: the
+ *                   19-char text + the full 6-digit BCD threshold, centred
+ *                   like the Atari's cols 8-32 of 40), streamed only while
+ *                   the gs_msg latch is set.
  * The rank word is NOT drawn on the gameplay screen (the rank line exists on
  * the title page only - docs/atari_states.md), so it is not streamed here.
  * Cells outside the masked spans belong to the scene art and are never
@@ -33,7 +36,7 @@
 #include "gfx_text.h"
 
 #define HUDQ_MAX   16             /* ring depth (power of two)             */
-#define HUD_CELLS  73             /* owned cells (see hud_row/hud_col)     */
+#define HUD_CELLS  75             /* owned cells (see hud_row/hud_col)     */
 
 /* Ring: producer (main) writes tail, consumer (NMI asm) reads head.
  * volatile is REQUIRED: the NMI advances hud_qhead (and can drain slots)
@@ -55,18 +58,20 @@ static int16_t hud_shadow[HUD_CELLS];
 /* Owned cells, in scan order (mirror of tools/gen_nes_display.py
  * HUD_CELLS, same order).  32-column re-layout 2026-12-16 - every cell is
  * inside cols 0..31 (NT row = Atari visible row + 1):
- *   i  0..22  row 20 cols  0..22  bonus message: text 0-18, digits 19-22
- *   i 23..29  row 25 cols  0.. 6  [SCORE] P0 label
- *   i 30..35  row 25 cols 13..18  [TIME]      label
- *   i 36..42  row 25 cols 25..31  [SCORE] P1  label
- *   i 43..50  row 26 cols  0.. 7  P0 score: 0x80, 6 inverse digits, 0x80
- *   i 51..56  row 26 cols  8..13  P0 pips (4) + 2 blanks / RELOAD
- *   i 57..58  row 26 cols 14..15  round timer (2 inverse digits)
- *   i 59..64  row 26 cols 16..21  P1 pips (4) + 2 blanks / RELOAD
- *   i 65..72  row 26 cols 22..29  P1 score: 0x80, 6 inverse digits, 0x80 */
+ *   i  0..24  row 20 cols  4..28  bonus message: text 0-18, 6 digits 19-24
+ *   i 25..31  row 25 cols  0.. 6  [SCORE] P0 label
+ *   i 32..37  row 25 cols 13..18  [TIME]      label
+ *   i 38..44  row 25 cols 25..31  [SCORE] P1  label
+ *   i 45..52  row 26 cols  0.. 7  P0 score: 0x80, 6 inverse digits, 0x80
+ *   i 53..58  row 26 cols  8..13  P0 pips (4) + 2 blanks / RELOAD
+ *   i 59..60  row 26 cols 15..16  round timer (2 inverse digits)
+ *   i 61..66  row 26 cols 18..23  P1 pips (4) + 2 blanks / RELOAD
+ *   i 67..74  row 26 cols 24..31  P1 score: 0x80, 6 inverse digits, 0x80
+ *                                 (all blank while sw_os[OS_PLAYER] == 0) */
 static const uint8_t hud_row[HUD_CELLS] = {
     20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
-    20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
+    20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
+    20,
     25, 25, 25, 25, 25, 25, 25,
     25, 25, 25, 25, 25, 25,
     25, 25, 25, 25, 25, 25, 25,
@@ -77,8 +82,9 @@ static const uint8_t hud_row[HUD_CELLS] = {
     26, 26, 26, 26, 26, 26, 26, 26
 };
 static const uint8_t hud_col[HUD_CELLS] = {
-     0,  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11,
-    12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
+     4,  5,  6,  7,  8,  9, 10, 11, 12, 13, 14, 15,
+    16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
+    28,
      0,  1,  2,  3,  4,  5,  6,
     13, 14, 15, 16, 17, 18,
     25, 26, 27, 28, 29, 30, 31,
@@ -93,7 +99,8 @@ static const uint8_t hud_col[HUD_CELLS] = {
 static const uint8_t score_lbl[5] = { 0xB3, 0xA3, 0xAF, 0xB2, 0xA5 }; /* SCORE inv */
 static const uint8_t time_lbl[4]  = { 0xB4, 0xA9, 0xAD, 0xA5 };       /* TIME  inv */
 static const uint8_t reload_word[6] = { 0x32, 0x25, 0x2C, 0x2F, 0x21, 0x24 }; /* RELOAD */
-/* Bonus message row, cols 8..26 ("NEXT BONUS TIME AT "), non-inverse. */
+/* Bonus message row text ("NEXT BONUS TIME AT "), 19 chars at cols 4..22;
+ * the 6 threshold digits follow at cols 23..28. */
 static const uint8_t msg_row[19] = {
     0x2E, 0x25, 0x38, 0x34, 0x00, 0x22, 0x2F, 0x2E, 0x35, 0x33,
     0x00, 0x34, 0x29, 0x2D, 0x25, 0x00, 0x21, 0x34, 0x00
@@ -118,13 +125,13 @@ static uint8_t bcd_nib(uint8_t v, uint8_t hi) {
 
 static uint8_t cell_tile(uint8_t i) {
     uint8_t code;
-    if (i < 23u) {                           /* bonus message row 20 */
+    if (i < 25u) {                           /* bonus message row 20, cols 4..28 */
         uint8_t c = i;
         if (!gs_msg) {
             code = BLANK_CODE;
         } else if (c < 19u) {
             code = msg_row[c];
-        } else {                             /* threshold digits, e.g. 009500 */
+        } else {                             /* six BCD threshold digits, 009500 */
             uint8_t d = (uint8_t)(c - 19u);
             uint8_t n;
             if (d < 2u) {
@@ -132,21 +139,21 @@ static uint8_t cell_tile(uint8_t i) {
             } else if (d < 4u) {
                 n = bcd_nib(sw_st[ST_THR_LO], (uint8_t)(d == 2u));
             } else {
-                n = 0u;
+                n = 0u;                      /* trailing 0x00 byte -> "00" */
             }
             code = (uint8_t)(0x10 + n);
         }
-    } else if (i < 30u) {                    /* [SCORE] P0 label, row 25 */
-        uint8_t c = (uint8_t)(i - 23u);      /* 0..6 */
+    } else if (i < 32u) {                    /* [SCORE] P0 label, row 25 */
+        uint8_t c = (uint8_t)(i - 25u);      /* 0..6 */
         code = (c == 0u || c == 6u) ? INV_BLANK : score_lbl[c - 1u];
-    } else if (i < 36u) {                    /* [TIME] label, row 25 */
-        uint8_t c = (uint8_t)(i - 30u);      /* 0..5 */
+    } else if (i < 38u) {                    /* [TIME] label, row 25 */
+        uint8_t c = (uint8_t)(i - 32u);      /* 0..5 */
         code = (c == 0u || c == 5u) ? INV_BLANK : time_lbl[c - 1u];
-    } else if (i < 43u) {                    /* [SCORE] P1 label, row 25 */
-        uint8_t c = (uint8_t)(i - 36u);      /* 0..6 */
+    } else if (i < 45u) {                    /* [SCORE] P1 label, row 25 */
+        uint8_t c = (uint8_t)(i - 38u);      /* 0..6 */
         code = (c == 0u || c == 6u) ? INV_BLANK : score_lbl[c - 1u];
-    } else if (i < 51u) {                    /* P0 score, row 26 cols 0..7 */
-        uint8_t c = (uint8_t)(i - 43u);      /* 0..7: pad, 6 digits, pad */
+    } else if (i < 53u) {                    /* P0 score, row 26 cols 0..7 */
+        uint8_t c = (uint8_t)(i - 45u);      /* 0..7: pad, 6 digits, pad */
         if (c == 0u || c == 7u) {
             code = INV_BLANK;
         } else {
@@ -154,8 +161,8 @@ static uint8_t cell_tile(uint8_t i) {
             uint8_t v = sw_os[OS_SCORE + 2u * (j >> 1)];
             code = (uint8_t)(0x90 + bcd_nib(v, (uint8_t)(!(j & 1u))));
         }
-    } else if (i < 57u) {                    /* P0 pips / RELOAD, row 26 8..13 */
-        uint8_t c = (uint8_t)(i - 51u);      /* 0..5 */
+    } else if (i < 59u) {                    /* P0 pips / RELOAD, row 26 8..13 */
+        uint8_t c = (uint8_t)(i - 53u);      /* 0..5 */
         if (sw_st[ST_RELOAD]) {
             code = reload_word[c];
         } else if (c < 4u) {
@@ -164,12 +171,12 @@ static uint8_t cell_tile(uint8_t i) {
         } else {
             code = BLANK_CODE;
         }
-    } else if (i < 59u) {                    /* round timer, row 26 14..15 */
-        uint8_t c = (uint8_t)(i - 57u);      /* 0..1 */
+    } else if (i < 61u) {                    /* round timer, row 26 15..16 */
+        uint8_t c = (uint8_t)(i - 59u);      /* 0..1 */
         uint8_t v = sw_st[ST_TIMER];
         code = (uint8_t)(0x90 + bcd_nib(v, (uint8_t)(c == 0u)));
-    } else if (i < 65u) {                    /* P1 pips / RELOAD, row 26 18..23 */
-        uint8_t c = (uint8_t)(i - 59u);      /* 0..5 */
+    } else if (i < 67u) {                    /* P1 pips / RELOAD, row 26 18..23 */
+        uint8_t c = (uint8_t)(i - 61u);      /* 0..5 */
         if (sw_st[ST_RELOAD + 1u]) {
             code = reload_word[c];
         } else if (c < 4u) {
@@ -179,12 +186,17 @@ static uint8_t cell_tile(uint8_t i) {
             code = BLANK_CODE;
         }
     } else {                                 /* P1 score, row 26 cols 24..31 */
-        uint8_t c = (uint8_t)(i - 65u);      /* 0..7 */
-        if (c == 0u || c == 7u) {
+        uint8_t c = (uint8_t)(i - 67u);      /* 0..7 */
+        /* $0FA6-$0FCB draws score rows only for X = $04C7..0: with
+         * $04C7=0 (single player) the whole P1 score row is blank. */
+        if (!sw_os[OS_PLAYER]) {
+            code = BLANK_CODE;
+        } else if (c == 0u || c == 7u) {
             code = INV_BLANK;
         } else {
             uint8_t j = (uint8_t)(c - 1u);
-            uint8_t v = sw_os[OS_SCORE + 2u * (j >> 1) + 2u];
+            /* P1 is the odd byte of each interleaved pair: $04C1/$04C3/$04C5. */
+            uint8_t v = sw_os[OS_SCORE + 2u * (j >> 1) + 1u];
             code = (uint8_t)(0x90 + bcd_nib(v, (uint8_t)(!(j & 1u))));
         }
     }
@@ -213,7 +225,9 @@ void hud_init(void) {
  *    score 8, bonus message 23): a gameplay-change frame costs a few
  *    hundred cycles instead of a full 73-cell scan;
  *  - after hud_invalidate() (scene switch) all cells are stale and a
- *    background sweep emits at most HUD_SLICE cells per frame;
+ *    background sweep emits at most HUD_SLICE cells per frame;  (the
+ *    bonus-message group is 25 cells, so a message change also spills into
+ *    the sweep when the 16-deep ring fills);
  *  - cells that do not fit in the 16-deep ring are not forgotten: the
  *    sweep resumes at the first stale cell on the next frame.
  * The NMI asm (nes_nmi.s) drains up to 6 queued cells per vblank; the ring
@@ -225,7 +239,7 @@ static uint8_t hud_sweep = 1;       /* sweep active (cells invalid)        */
 /* snapshot of the watched state (exactly the bytes cell_tile() reads) */
 static uint8_t snap_gt, snap_msg, snap_thr_lo, snap_thr_hi;
 static uint8_t snap_score[6];
-static uint8_t snap_reload[2], snap_ammo[2], snap_timer;
+static uint8_t snap_reload[2], snap_ammo[2], snap_timer, snap_player;
 
 static void snap_reset(void) {
     uint8_t i;
@@ -239,6 +253,7 @@ static void snap_reset(void) {
     snap_ammo[0] = sw_st[ST_AMMO];
     snap_ammo[1] = sw_st[ST_AMMO + 1u];
     snap_timer = sw_st[ST_TIMER];
+    snap_player = sw_os[OS_PLAYER];
 }
 
 /* emit one cell: 1 = done (queued or unchanged), 0 = ring full */
@@ -314,35 +329,37 @@ void hud_update(void) {
         snap_msg = gs_msg;
         snap_thr_lo = sw_st[ST_THR_LO];
         snap_thr_hi = sw_st[ST_THR_LO + 1u];
-        if (!hud_group(0, 22)) return;
+        if (!hud_group(0, 24)) return;
     }
     if (sw_os[OS_SCORE] != snap_score[0] || sw_os[OS_SCORE + 2] != snap_score[2]
         || sw_os[OS_SCORE + 4] != snap_score[4]) {
         snap_score[0] = sw_os[OS_SCORE];
         snap_score[2] = sw_os[OS_SCORE + 2];
         snap_score[4] = sw_os[OS_SCORE + 4];
-        if (!hud_group(43, 50)) return;
+        if (!hud_group(45, 52)) return;
     }
     if (sw_st[ST_RELOAD] != snap_reload[0] || sw_st[ST_AMMO] != snap_ammo[0]) {
         snap_reload[0] = sw_st[ST_RELOAD];
         snap_ammo[0] = sw_st[ST_AMMO];
-        if (!hud_group(51, 56)) return;
+        if (!hud_group(53, 58)) return;
     }
     if (sw_st[ST_TIMER] != snap_timer) {
         snap_timer = sw_st[ST_TIMER];
-        if (!hud_group(57, 58)) return;
+        if (!hud_group(59, 60)) return;
     }
     if (sw_st[ST_RELOAD + 1u] != snap_reload[1]
         || sw_st[ST_AMMO + 1u] != snap_ammo[1]) {
         snap_reload[1] = sw_st[ST_RELOAD + 1u];
         snap_ammo[1] = sw_st[ST_AMMO + 1u];
-        if (!hud_group(59, 64)) return;
+        if (!hud_group(61, 66)) return;
     }
-    if (sw_os[OS_SCORE + 1] != snap_score[1] || sw_os[OS_SCORE + 3] != snap_score[3]
+    if (sw_os[OS_PLAYER] != snap_player
+        || sw_os[OS_SCORE + 1] != snap_score[1] || sw_os[OS_SCORE + 3] != snap_score[3]
         || sw_os[OS_SCORE + 5] != snap_score[5]) {
+        snap_player = sw_os[OS_PLAYER];
         snap_score[1] = sw_os[OS_SCORE + 1];
         snap_score[3] = sw_os[OS_SCORE + 3];
         snap_score[5] = sw_os[OS_SCORE + 5];
-        if (!hud_group(65, 72)) return;
+        if (!hud_group(67, 74)) return;
     }
 }

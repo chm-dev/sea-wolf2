@@ -17,6 +17,7 @@
 #include "gfx_display_play.h"
 #include "gfx_sprites.h"
 #include "gfx_title_boats.h"
+#include "gfx_titlefams.h"
 #include "gfx_text.h"
 
 /* Attribute tables are generated per scene (gfx_display_*.c, 64-byte hardware
@@ -59,6 +60,18 @@ uint16_t up_vblanks = 0;
 #define UP_PAL_TITLE  UP_CHUNK(0x3F00, gd_title_pal, 16u, 1)
 #define UP_PAL_PLAY   UP_CHUNK(0x3F00, gd_play_pal, 16u, 1)
 
+/* Sprite tile area 186.. (GFX_LSUB_CLIP_BASE = GFX_LSUB_BASE+GFX_LSUB_MAIN_TILES)
+ * is shared by scene: the title scene uploads the title boat/wake families
+ * B/C/D there (bank 2, gfx_titlefams.c), the play scene uploads the play
+ * sprite left-edge clip variants (tail of gfx_lsub_chr, bank 1).  Every
+ * scene switch restores its own half, so neither scene sees stale tiles. */
+#define UP_TF_CHR   UP_CHUNK((uint16_t)(GFX_LSUB_CLIP_BASE * 16u), gd_tf_chr, \
+                             (uint16_t)(GD_TF_TILES * 16u), 2)
+/* src is filled at runtime (upload_scene) - SDCC rejects a constant
+ * initializer with banked-array + offset; it starts as gfx_lsub_chr. */
+#define UP_PLAY_CLIP UP_CHUNK((uint16_t)(GFX_LSUB_CLIP_BASE * 16u), gfx_lsub_chr, \
+                              (uint16_t)(GFX_LSUB_CLIP_TILES * 16u), 1)
+
 /* Scene plans: pattern table, nametable, captured attribute table,
  * palette.  The generated CHR/map/palette tables are bank-1 objects
  * (gfx_display_*.c compiled with -Wf-bo1); the attribute table is fixed. */
@@ -66,16 +79,20 @@ const up_chunk_t up_plan_title[] = {
     UP_CHUNK(0x1000, gd_title_chr, (uint16_t)(GD_TITLE_CHR_TILES * 16u), 1),
     UP_CHUNK(0x2000, gd_title_map, 960u, 1),
     UP_CHUNK(0x23C0, gd_title_attr, 64u, 1),
+    UP_TF_CHR,
     UP_PAL_TITLE,
 };
 
 /* The play pattern table carries the scene tiles plus the runtime HUD glyph
  * tiles directly after them (gd_play_chr ends with the gfx_text glyph set);
  * the HUD indexes the glyphs at GD_PLAY_GT_BASE (nes_hud.c hud_gt_base). */
-const up_chunk_t up_plan_play[] = {
+/* non-const: the clip chunk's source pointer (banked array + tail offset) is
+ * set in upload_scene, see the UP_PLAY_CLIP note */
+up_chunk_t up_plan_play[] = {
     UP_CHUNK(0x1000, gd_play_chr, (uint16_t)(GD_PLAY_CHR_TILES * 16u), 1),
     UP_CHUNK(0x2000, gd_play_map, 960u, 1),
     UP_CHUNK(0x23C0, gd_play_attr, 64u, 1),
+    UP_PLAY_CLIP,
     UP_PAL_PLAY,
 };
 
@@ -104,8 +121,13 @@ static const up_chunk_t s_boot_plan[] = {
      * title boat/right-sub tiles (GFX_LSUB_BASE), sprite palette 3 at
      * $3F1C = [black, grey, brown]; drawn as OAM sprites in play at the
      * $308D position (2026-12-16 gameplay-fix). */
+    /* only the main play sprite art at boot: the left-edge clip variants
+     * (tiles 186.., tail of gfx_lsub_chr) are uploaded by the play scene
+     * plan, because tiles 186.. carry the title boat/wake families B/C/D
+     * in the title scene (UP_TF_CHR). */
     UP_CHUNK((uint16_t)((GFX_SPR_TILES + GD_TBOAT_TILES) * 16u), gfx_lsub_chr,
-             (uint16_t)(GFX_LSUB_TILES * 16u), 1),
+             (uint16_t)(GFX_LSUB_MAIN_TILES * 16u), 1),
+    UP_TF_CHR,
     UP_CHUNK(0x3F1C, gfx_lsub_pal, 4u, 1),
     UP_PAL_TITLE,
 };
@@ -127,6 +149,7 @@ void upload_scene(uint8_t scene) {
     if (scene == 0) {
         upload_begin(up_plan_title, sizeof(up_plan_title) / sizeof(up_plan_title[0]));
     } else {
+        up_plan_play[3].src = gfx_lsub_chr + (GFX_LSUB_MAIN_TILES * 16u);
         upload_begin(up_plan_play, sizeof(up_plan_play) / sizeof(up_plan_play[0]));
     }
 }

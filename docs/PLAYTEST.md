@@ -5,6 +5,33 @@
 > of what was tested. Known technical debt (pacing stalls, stale tests, etc.) is listed in
 > `archive/nes/HANDOFF.md`.
 
+## Current build to playtest (NES polish, 2026-12-17 second playtest)
+
+- **ROM:** `roms/seawolf2.nes`, 65,552 B, SHA-256
+  `AE77A6EC934F80BF4ECE258F8063136079575D77D94B92D4006E9212AA5ACA28` (`./build.ps1`
+  BUILD OK; Mesen stopped).
+- **Bonus message:** trigger it (score enough / let the timer expire). It must read
+  `NEXT BONUS TIME AT 009500`-style with the full **six digits** including the trailing
+  `00`, and start at screen col 4 (centred), not col 0. Also let a **type-7 SUPER SUB**
+  banner appear and disappear while the message is on screen: the middle of the message
+  (under the banner, cols 9..23) must come back after the banner hides. Check the title HUD
+  message row too if it appears.
+- **Title ships:** watch the title for a minute or more. Boats must **not** change between
+  boat/motorboat art while on screen; the motorboats (C/D gold boats) must face and scroll
+  in their travel direction; their speed/pauses follow the Atari trace now (boats may pause
+  or reverse only off-screen). No mid-screen sprite swaps.
+- **HUD in single-player:** the P1 score digits stay blank; the right-hand `[SCORE]` label
+  and both pip groups remain visible. In two-player the P1 digits show.
+- **Mines:** note whether any mine disappears **without your shot hitting one**: is it
+  permanent or a brief flicker; single-player or two-player; were you firing at the time;
+  which wave row (upper/middle/lower). The Atari record blit permanently clears the hit
+  mine and its 40-cell-away counterpart, so gaps from hits are expected. Details in
+  `BUGS&FEATS.md` (the mines item is still open `[ ]`; we could not reproduce it in a
+  560-frame single-player probe).
+
+The Phase 1 round-2 checklist below is kept as the historical record; some residuals listed
+there were fixed in round 3.
+
 The user runs playtests; the agent does not claim play feel or the final listen. This ROM
 is **built and agent-verified but NOT yet play-tested by the user**. Report what you see/hear
 in `BUGS&FEATS.md`; entries stay `[~]` until you confirm them in play.

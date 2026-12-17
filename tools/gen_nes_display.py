@@ -487,7 +487,7 @@ GT_BASE = 200                 # first CHR tile index the engine glyphs use
 # only 32 columns wide, so Atari columns >= 32 fall off the nametable and are
 # not streamed (the P1 SCORE label / P1 score blocks and the last message
 # digit live there on the Atari; see the report).  Within cols 0..31:
-#   NT 20 (vis 19) cols  0..22  bonus message row (text 0-18, digits 19-22)
+#   NT 20 (vis 19) cols  4..28  bonus message row (text 0-18, digits 19-24)
 #   NT 25 (vis 24) cols  0..6 [SCORE] | 11..16 [TIME] | 25..31 [SCORE]
 #   NT 26 (vis 25) cols  1..6 P0 score | 8..13 P0 pips+RELOAD |
 #                   14..15 timer | 18..23 P1 pips+RELOAD | 25..31 P1 score
@@ -498,7 +498,7 @@ GT_BASE = 200                 # first CHR tile index the engine glyphs use
 # glyph palette [bg, fg] covers fill + glyphs with one slot and no picture
 # colour is left inside a glyph-owned cell.
 HUD_CELLS = (
-    [(20, c) for c in range(0, 23)]     # bonus message row: text 0-18, digits 19-22
+    [(20, c) for c in range(4, 29)]     # bonus message row: text 0-18, 6 digits 19-24
     + [(25, c) for c in range(0, 7)]    # [SCORE] P0  (pad 0, SCORE 1-5, pad 6)
     + [(25, c) for c in range(13, 19)]  # [TIME]      (pad 13, TIME 14-17, pad 18)
     + [(25, c) for c in range(25, 32)]  # [SCORE] P1  (pad 25, SCORE 26-30, pad 31)

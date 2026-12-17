@@ -555,6 +555,11 @@ def main():
             add("cloud%d" % i, t)
         cloud_rep.append(rep)
 
+    # main art ends here; the left-edge clip variants follow (title boat/wake
+    # families B/C/D are uploaded over the clip area at tile 186 and the play
+    # scene upload restores the clip variants - see nes_upload.c)
+    main_tiles = len(all_tiles)
+    assert main_tiles % 2 == 0
     total = len(all_tiles)
     assert total % 2 == 0
 
@@ -593,8 +598,11 @@ def main():
         add("mineclip", b)
         mine_clip[s] = GFX_LSUB_BASE_T + base
     total = len(all_tiles)
+    clip_tiles = total - main_tiles
     if total % 2:
         raise SystemExit("total play sprite tile count must be even")
+    if main_tiles % 2 or clip_tiles % 2:
+        raise SystemExit("play sprite main/clip tile counts must be even")
     if GFX_LSUB_BASE_T + total > 256:
         raise SystemExit("play sprite tiles exceed the 256-tile sprite table")
     chr_bytes = [b for (_l, t) in all_tiles for b in encode_tile(t)]
@@ -666,6 +674,9 @@ def main():
         f.write("#define GFX_CLOUD_BASE3 %d\n" % (GFX_LSUB_BASE_T + cloud_base[3]))
         f.write("#define GFX_CLOUD_PROPS 0x%02X\n" % CLOUD_PROPS)
         f.write("#define GFX_LSUB_TILES %d\n" % total)
+        f.write("#define GFX_LSUB_MAIN_TILES %d\n" % main_tiles)
+        f.write("#define GFX_LSUB_CLIP_BASE %d\n" % (GFX_LSUB_BASE_T + main_tiles))
+        f.write("#define GFX_LSUB_CLIP_TILES %d\n" % clip_tiles)
         f.write("#define GFX_LSUB_ARTMIN 3\n")
         f.write("#define GFX_PSUB_ARTMIN 2\n")
         f.write("#define GFX_MINE_ARTMIN 2\n")

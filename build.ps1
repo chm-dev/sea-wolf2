@@ -24,14 +24,21 @@ Get-ChildItem $out -Filter 'seawolf2.*' -ErrorAction SilentlyContinue | Remove-I
 # ---- sources: everything under src/ (recursively) ----
 # The generated scene tables (gfx_display_*) are ~8 KiB of const data; the
 # fixed bank ($C000-$FFFF) would overflow, so they are compiled into the
-# switchable bank (GBDK -Wf-bo1) and read under SWITCH_ROM(1) (see
-# src/nes/nes_display.c).  Everything else links into the fixed bank.
+# switchable bank 1 (GBDK -Wf-bo1) and read under SWITCH_ROM(1) (see
+# src/nes/nes_display.c).  The title boat/wake art families and their
+# runtime (gfx_titlefams.c, title_fams.c: ~1.3 KiB) live in bank 2
+# (-Wf-bo2), read under SWITCH_ROM(2) in the title frame path.  Everything
+# else links into the fixed bank.
+$bank2Names = @('gfx_titlefams.c', 'title_fams.c')
 $allSrcs = Get-ChildItem (Join-Path $root 'src') -Recurse -Filter '*.c' |
            Sort-Object FullName
 $bankSrcs = @($allSrcs | Where-Object { $_.Name -like 'gfx_display_*' })
-$srcs = @($allSrcs | Where-Object { $_.Name -notlike 'gfx_display_*' } |
+$bank2Srcs = @($allSrcs | Where-Object { $bank2Names -contains $_.Name })
+$srcs = @($allSrcs | Where-Object { $_.Name -notlike 'gfx_display_*' -and
+                                   $bank2Names -notcontains $_.Name } |
           ForEach-Object { $_.FullName })
 $bankRels = @()
+$nbank1 = 0
 if ($bankSrcs.Count -gt 0) {
     $bankDir = Join-Path $root 'build\bank1'
     New-Item -ItemType Directory -Force -Path $bankDir | Out-Null
@@ -43,11 +50,25 @@ if ($bankSrcs.Count -gt 0) {
         & $lcc -mmos6502:nes -Wf-bo1 -c -o $rel $f.FullName
         if ($LASTEXITCODE -ne 0) { throw "lcc bank1 failed for $($f.Name)" }
         $bankRels += $rel
+        $nbank1++
+    }
+}
+if ($bank2Srcs.Count -gt 0) {
+    $bank2Dir = Join-Path $root 'build\bank2'
+    New-Item -ItemType Directory -Force -Path $bank2Dir | Out-Null
+    Get-ChildItem $bank2Dir -Filter '*.rel' -ErrorAction SilentlyContinue |
+        Remove-Item -Force
+    foreach ($f in $bank2Srcs) {
+        $rel = Join-Path $bank2Dir ($f.BaseName + '.rel')
+        Write-Host ("bank2: {0}" -f $f.Name)
+        & $lcc -mmos6502:nes -Wf-bo2 -c -o $rel $f.FullName
+        if ($LASTEXITCODE -ne 0) { throw "lcc bank2 failed for $($f.Name)" }
+        $bankRels += $rel
     }
 }
 if (-not $srcs) { throw 'no .c sources under src/' }
 Write-Host ("lcc: {0}" -f $lcc)
-Write-Host ("sources: {0} (+{1} bank1)" -f $srcs.Count, $bankRels.Count)
+Write-Host ("sources: {0} (+{1} bank1, +{2} bank2)" -f $srcs.Count, $nbank1, $bank2Srcs.Count)
 
 # ---- Stage 5: own NMI handler (hand-written asm, assembled with sdas6500)
 # Installed at the NMI vector after linking (see below).  -g makes undefined
@@ -120,6 +141,13 @@ $cs = $code[0]; $ce = $code[0] + $code[1]
 Write-Host ('_CODE {0:X4}-{1:X4} ({2} bytes)' -f $cs, ($ce - 1), $code[1])
 # fixed-bank guard: unbanked code must stay inside the $C000-$FFFF bank
 if ($ce -gt 0x10000) { throw ('fixed-bank overflow: _CODE end {0:X4} > 10000' -f $ce) }
+# switchable-bank guards: each 16 KiB bank area must fit its window
+foreach ($n in '_CODE_1', '_CODE_2') {
+    $r = MapRange $n
+    if (-not $r) { throw "could not parse $n from .map" }
+    Write-Host ('{0} {1:X8} ({2} bytes, free {3})' -f $n, $r[0], $r[1], (0x4000 - $r[1]))
+    if ($r[1] -gt 0x4000) { throw ('{0} overflow: {1} bytes > 16384' -f $n, $r[1]) }
+}
 
 $ramEnd = 0
 foreach ($n in '_DATA', '_BSS') {

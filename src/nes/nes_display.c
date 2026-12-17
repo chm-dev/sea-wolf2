@@ -48,6 +48,7 @@
 #include "gfx_display_play.h"
 #include "gfx_sprites.h"
 #include "gfx_title_boats.h"
+#include "title_fams.h"
 #include "gfx_display_playobj.h"
 #include "gfx_display_collide.h"
 
@@ -100,17 +101,13 @@ static void oam_clear_all(void) {
 }
 
 /* ---- title attract boat animation + sprite overlay (gfx_title_boats.c) ---
- * One-way traffic, from the verified Atari title rows (TITLE_ANIMATION_PLAN
- * §1.2: HSCROL counters/LMS show visible row-pairs 6-7 and 8-9 scrolling
- * LEFT and row-pairs 10-11 scrolling RIGHT):
- *   boat 0 (rows 6-7,  y0 55): moves RIGHT-to-LEFT  (x--, re-enters right)
- *   boat 1 (rows 8-9,  y0 71): moves RIGHT-to-LEFT  (x--, re-enters right)
- *   boat 2 (rows 10-11,y0 87): moves LEFT-to-RIGHT  (x++, re-enters left)
- * There is no direction change, no pause and no re-entry from the other
- * side: a boat that leaves the screen wraps to its own entry edge (fully
- * off-screen) and keeps going the same way, so traffic is continuous.
- * Each boat moves 1 NES px on 4 of every 5 frames = 0.8 NES px/frame (the
- * 0.8x horizontal fit of the Atari's 1 px/frame = 8 px per 10 frames).
+ * The three moving boats' positions, direction changes and pauses now come
+ * from the Atari title trace (see title_fams.c, bank 2): the old one-way
+ * 0.8-px/frame approximation put them at different x than the Atari, so the
+ * Atari art-family rewrite events fired while a boat was mid-screen and the
+ * motorboat families then appeared to scroll backwards.  tf_step() applies
+ * the per-frame S deltas to title_boat_x (1/5-px units); the art events
+ * therefore happen off-screen and C/D face the direction of travel.
  * x is the sprite origin; the art spans [x+artmin, x+artmax].
  * The same OAM pass also draws the fixed right-hand gold submarine (image
  * rows 22..23, 14 sprites at entries 38..51, see gfx_title_boats.c) which
@@ -118,43 +115,18 @@ static void oam_clear_all(void) {
  * cannot hold gold+grey together (engine must keep 07/2D for the left sub
  * and HUD ink), so the gold sub uses the 3-colour sprite palette 2
  * [21,2D,07,27].  It is static; the sub builder runs for title and play. */
-#define TITLE_LEFT  0u
-#define TITLE_RIGHT 1u
-/* direction per boat: pairs 6-9 move right-to-left, pair 10-11 left-to-right */
-static const uint8_t title_boat_dir[GD_TBOAT_N] = {
-    TITLE_LEFT, TITLE_LEFT, TITLE_RIGHT
-};
+/* descriptor slot base per boat in title_desc_ram[] (42-byte stride; read
+ * by the title_build_oam asm below). */
+static const uint8_t title_desc_off[GD_TBOAT_N] = { 0, 42, 84 };
 
-static uint8_t title_tick;      /* 0..4: move on 4 of every 5 frames */
-static int16_t title_boat_x[GD_TBOAT_N];
+int16_t title_boat_x[GD_TBOAT_N];   /* updated by tf_step (bank 2) */
 static uint8_t title_started;   /* 0 = first title frame not built yet */
 
 static void title_anim_reset(void) {
     uint8_t b;
-    title_tick = 0;
     title_started = 0;
     for (b = 0; b < GD_TBOAT_N; b++)
         title_boat_x[b] = (int16_t)gd_tboat_x0[b];
-}
-
-static void title_anim_step(void) {
-    uint8_t b;
-    title_tick++;
-    if (title_tick >= 5u) title_tick = 0;
-    if (title_tick == 4u) return;           /* hold on 1 of every 5 frames */
-    for (b = 0; b < GD_TBOAT_N; b++) {
-        int16_t x = title_boat_x[b];
-        if (title_boat_dir[b] == TITLE_LEFT) {
-            x--;
-            if (x + (int16_t)gd_tboat_artmax[b] < 0)
-                x = (int16_t)(256u - (uint16_t)gd_tboat_artmin[b]);
-        } else {
-            x++;
-            if (x + (int16_t)gd_tboat_artmin[b] > 255)
-                x = -(int16_t)(gd_tboat_artmax[b] + 1u);
-        }
-        title_boat_x[b] = x;
-    }
 }
 
 /* OAM pass for the three moving title boats: entries 0..37 (38 8x8 sprites),
@@ -169,13 +141,14 @@ static void title_anim_step(void) {
  * frames (stepped frames: 24 game_frames per 32 PPU frames; real-time
  * occasional overruns).  This version walks the linear descriptor table,
  * holds X = OAM byte offset, Y = descriptor offset, and needs no zero-page
- * scratch (scratch is title_oam_s[]).  The C reference is the same
- * algorithm: for each boat b (0..2): x = title_boat_x[b] + dx;
- * visible iff 0 <= x <= 255 (x_hi == 0); y = y0[b] + dy; tile =
- * GFX_SPR_TILES + tile; prop 0x02; otherwise hide (y=248,t=0,p=0x20,x=0);
- * entries 38..63 hidden (the gold sub overwrites 38..51 afterwards).
- * The tile constant is checked at compile time against the asm literal. */
-typedef char title_asm_assert_gfx_spr_tiles[(GFX_SPR_TILES == 15) ? 1 : -1];
+ * scratch (scratch is title_oam_s[]).  Descriptors come from
+ * title_desc_ram[] (the current art family's RAM copy, 42-byte stride per
+ * boat; title_fams.c fills it, tiles already absolute), so the three
+ * boats can show different title boat/wake art families.  The C reference:
+ * for each boat b (0..2): x = title_boat_x[b] + dx;
+ * visible iff 0 <= x <= 255 (x_hi == 0); y = y0[b] + dy; tile = absolute
+ * tile byte; prop 0x02; otherwise hide (y=248,t=0,p=0x20,x=0);
+ * entries 38..63 hidden (the gold sub overwrites 38..51 afterwards). */
 static uint8_t title_oam_s[8];   /* asm scratch: 0=OAM off, 1=boat, 2=desc off,
                                     3=sprites left, 4=y0, 5/6=boat x, 7=sprite x */
 
@@ -189,7 +162,7 @@ static void title_build_oam(void) {
         jmp Ltbo_boat
 Ltbo_sprite:
         ldy _title_oam_s+2
-        lda _gd_tboat_desc,y
+        lda _title_desc_ram,y
         clc
         adc _title_oam_s+5
         sta _title_oam_s+7
@@ -198,16 +171,14 @@ Ltbo_sprite:
         bne Ltbo_hide
         ; visible sprite: y = y0 + dy
         iny
-        lda _gd_tboat_desc,y
+        lda _title_desc_ram,y
         clc
         adc _title_oam_s+4
         ldx _title_oam_s+0
         sta 0x0200,x
-        ; tile = 15 + tile
+        ; absolute tile number (RAM copy already added the family base)
         iny
-        lda _gd_tboat_desc,y
-        clc
-        adc #0x0F
+        lda _title_desc_ram,y
         inx
         sta 0x0200,x
         ; prop = 0x02, x = sprite x
@@ -255,8 +226,10 @@ Ltbo_boat:
         sta _title_oam_s+6
         lda _title_oam_s+1
         tay
-        lda _gd_tboat_count,y
+        lda _title_desc_count,y
         sta _title_oam_s+3
+        lda _title_desc_off,y
+        sta _title_oam_s+2
         lda _gd_tboat_y0,y
         sta _title_oam_s+4
         jmp Ltbo_sprite
@@ -468,6 +441,14 @@ static void banner_sync(void) {
 static void banner_plan_done(void) {
     up_done = 0;
     play_banner_draining = 0;
+    /* The banner's 16px art covers NT rows 19-20 cols 9..23, i.e. the middle
+     * of the bonus-message row (NT row 20 cols 4..28).  Hiding it restores
+     * the plain play tiles, not the runtime message, so invalidate the HUD
+     * shadows: otherwise the message text under the banner stayed erased
+     * while the HUD shadow still claimed it was on screen (user report:
+     * "second bonus info is cut off, middle part not visible").  On SHOW do
+     * not invalidate: the banner must keep covering the message row. */
+    if (!play_banner_shown) hud_invalidate();
     if (up_pending != 2) {
         uint8_t sc = up_pending;
         up_pending = 2;
@@ -519,8 +500,13 @@ void game_render(void) {
          * OAM entries stay hidden.  First title frame = f1 art. */
         if (!title_started) {
             title_started = 1;
+            SWITCH_ROM(2);
+            tf_reset();                 /* family A descriptors + schedule f1 */
+            SWITCH_ROM(0);
         } else {
-            title_anim_step();
+            SWITCH_ROM(2);
+            tf_step();                  /* Atari motion + art-family events */
+            SWITCH_ROM(0);
         }
         title_build_oam();
         /* attract: the right-hand gold submarine is fixed (the left one is
