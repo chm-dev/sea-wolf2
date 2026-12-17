@@ -1,0 +1,604 @@
+{
+ "tool": "tools/play_collision_analysis.py",
+ "source": "golden traces tests/data/atari_trace_*.json, extracted image assets/atari/extracted/mem_0400_3BFF.bin, charset assets/atari/extracted/charset_mode4.bin",
+ "coordinates": "320x216 frame coordinates (raw screenshot x 8..327); y=8*(visible row)+line; shot PMG y = offset-16",
+ "latch": {
+  "copy": "$D000-$D007 -> $3095-$309C in the deferred VBI at $09B8-$09BD (Y=7..0), then HITCLR $D01E at $09C3",
+  "semantics": "latch[n] ($3095-$309C of state record n) is the GTIA PF-collision latch accumulated during the display of frame n-1 (state record n-1), cleared after the copy",
+  "byte_map": {
+   "slots 0-3 ($3095-$3098)": "M0PF..M3PF readback for missiles M0-M3 = P0 shot slots 0-3",
+   "slots 4-7 ($3099-$309C)": "P0PF..P3PF readback for players P0-P3 = P1 shot slots 4-7"
+  },
+  "bits": {
+   "$01": "PF0 collision (mode-4 pattern 1, normal/inverse)",
+   "$02": "PF1 collision (mode-4 pattern 2)",
+   "$04": "PF2 collision (mode-4 pattern 3, normal code)",
+   "$08": "PF3 collision (mode-4 pattern 3, inverse code bit 7 = 1: mines B5/B6/B7, super-sub type 7/9/A, sub art, type-7 banner codes C0..)"
+  },
+  "condition": "PMG pixel on (shape bit 1 -> 2 physical pixels) AND playfield pattern != 0 at the same (x, y) scanline; OR-ed over the frame. Hidden PMG pixels (PRIOR $11 bit 4 = PMG behind playfield) still latch.",
+  "verified": "predicted == observed on every play frame of 7 scenarios (see validation.json)"
+ },
+ "shot_slots": {
+  "0-3": {
+   "pmg": "missile M0-M3",
+   "hpos_source": "$302B-$302E written to HPOSM0-3 at $0A2C-$0A33 every VBI",
+   "x_px_left": "(X-48)*2",
+   "width_px": 4,
+   "shape": "page $3300 (pmgmem[0..255]); at offset=shadow life ($3013+s) write shape & mask[$1F76+s] OR-ed into the 2-bit M_s field; clear old glyph with mask $1F7E+s",
+   "y": "offset-16; rows 5 (life>= $68) or 4 (life< $68); FF x5 when life>= $90 else AA x5 / AA x4",
+   "colour": "observed black ($00) - draw as observed"
+  },
+  "4-7": {
+   "pmg": "player P0-P3",
+   "hpos_source": "$302F-$3032, written to HPOSP0-3 by DLI band 3 (y~41/42) during the display (VBI writes cloud HPOS $303B-$303E first)",
+   "x_px_left": "(X-48)*2",
+   "width_px": "2 or 4 (glyph byte = shape & $C0, only bits 7/6 -> leftmost 4 px of the 16-px player)",
+   "shape": "pages $34-$37 at offset=shadow life ($3017+s, the P1 life shadow); bytes = shape & $C0; FF->C0 (4 px), AA->80 (2 px)",
+   "y": "offset-16; same band shapes",
+   "colour": "observed gold ($2A) - draw as observed"
+  },
+  "timing": "VBI n: HPOSP<-$303B-$303E ($0992); copy latches + HITCLR; HPOSM<-$302B-$302E ($0A2C); P1 glyph block ($0A3E) and P0 glyph block ($0A8C) clear the old glyph and store shadow_n <- life_{n-1}, writing the new glyph at offset shadow_n; later the scan reads shadow_n + 4.  A shot fired in VBI n therefore shows first on display n+1."
+ },
+ "playfield": {
+  "rows": "visible row v shows DL row v+1 (row 26 = DL row 0); targets DL 7-12 (y48..95), wave rows 13-18 (y96..143), type-7 banner/message 19-20 (y144..159), subs 21-24 (y160..191); sky DL 3-6",
+  "mode4": "44 code bytes per row from LMS; x fetch = x + (32 - 2*c) for HSCROL rows; glyph = (code & $7F) in CH4 ($3800) or CH2 ($2000) when CHBASE=$20 (rows 19-20 banner, line y=191); 4 2-bit patterns MSB first, each 2 px; code bit 7 inverse (pattern 3 -> PF3)",
+  "mode2": "40 code bytes, CH2 glyph bitmap, lit pixel = PF1 ($02) [hypothesis; rows 19-20/25-26 blank in play]",
+  "sky_clouds": "players 0-3 are the sky clouds at y12..23 before the DLI band; the sky rows under them are BK (pattern 0) so clouds never latch (play_idle/move latch = 0 all frames)",
+  "banner": "type-7 banner rows 19-20 are mode-4 inverse codes $C0..$C6 (PF3): a shot passing at y<=159 latches $08 but scan v=shadow+4 >= $9E skips it - observed play_fire f365-f372 latch $3096=$08, cleared f373, no hit; predicted exactly"
+ },
+ "scan": {
+  "entry": "$0CC7-$0D76, slots 7..0",
+  "inputs": "latch[x] ($3095+x), shadow[x] ($3013+x, copied from life at the start of this VBI), bucket table $1F5A = 40 50 60 70 80 90, target type $3048+Y, record pointer source word at $051F+$15D4[Y], shot X $302B+x",
+  "steps": [
+   "if latch[x]==0 skip",
+   "v = shadow[x]+4; if v >= $9E skip (shot too young)",
+   "Y = largest index with v >= bucket[Y]; none -> skip",
+   "Y<3 (hit path): if target[Y].type >= 8 skip; else type->8, dir->0, timer->8, BCD score add SCORE_TABLE[type] ($11D5) into $04C2+ (x>>2) with carry into $04C0+; shot x/life -> 0; $3085=0x20",
+   "Y>=3 (record path): requires latch[x] & $08; record ptr = word at $051F+$15D4[Y] + ((shotX-$20)&$FF)>>2; bucket=Y; life=0x10; shot x/life -> 0; $3085=0x20"
+  ],
+  "bucket_vs_display": "scan v = shadow_n+4; the displayed glyph of frame n-1 sits at offset shadow_{n-1} = life_{n-2}, y = shadow-16, so bucket Y means the displayed shot y was in [44+16Y, 60+16Y) (target Y art: 48+16Y..63+16Y)",
+  "note": "the scan's target choice uses the life bucket, not the pixel row; the latch only says 'some PF pixel of shot slot x was hit during the previous display'"
+ },
+ "records": {
+  "pointer": "rec = word at $051F+ROW_OFF[Y] + ((shotX-$20)&$FF)>>2; ROW_OFF = 0A 10 16 1C 22 28 32 32 (top row of the bucket's DL row pair; Y=3,4,5 -> wave pairs 0,1,2)",
+  "blit": "$0D7E-$0DC3: for slot 7..0 with rec pointer non-zero: $12E3(C4=rec-2) then $12E3(C4 + $28 if bucket==4 else C4 - $28)",
+  "draw": "$12E3: if rec_life==0 -> write five 0 bytes at C4..C4+4 and at C4+$A0..C4+$A4, clear rec pointer pair (bucket kept); else rec_life-- and write codes 00 4F 50 00 00 at C4..C4+4 and 00 51 52 00 00 at C4+$A0..C4+$A4",
+  "lifetime": "created with life $10 and drawn twice in the same VBI -> $0E; two calls per frame -> life reaches 0 after 8 VBI frames, cells are zeroed on the 9th VBI (clear_frame = creation + 8): observed play_fire f607 creation -> f614 cells still burst -> f615 zeroed; p2_fire f435 -> f443 zeroed",
+  "cells": "top row: rec-2=0, rec-1=4F, rec=50, rec+1=0, rec+2=0; bottom row (rec+$A0): 0, 51, 52, 0, 0; the cells are NOT restored: that part of the mine strip is destroyed",
+  "burst_glyphs": {
+   "$4F": {
+    "code": "$4F",
+    "rows_hex": [
+     "$30",
+     "$30",
+     "$0C",
+     "$0C",
+     "$00",
+     "$3C",
+     "$00",
+     "$0C"
+    ],
+    "rows_binary": [
+     "00110000",
+     "00110000",
+     "00001100",
+     "00001100",
+     "00000000",
+     "00111100",
+     "00000000",
+     "00001100"
+    ]
+   },
+   "$50": {
+    "code": "$50",
+    "rows_hex": [
+     "$C3",
+     "$C3",
+     "$0C",
+     "$0C",
+     "$C0",
+     "$CF",
+     "$C0",
+     "$0C"
+    ],
+    "rows_binary": [
+     "11000011",
+     "11000011",
+     "00001100",
+     "00001100",
+     "11000000",
+     "11001111",
+     "11000000",
+     "00001100"
+    ]
+   },
+   "$51": {
+    "code": "$51",
+    "rows_hex": [
+     "$0C",
+     "$30",
+     "$30",
+     "$00",
+     "$00",
+     "$00",
+     "$00",
+     "$00"
+    ],
+    "rows_binary": [
+     "00001100",
+     "00110000",
+     "00110000",
+     "00000000",
+     "00000000",
+     "00000000",
+     "00000000",
+     "00000000"
+    ]
+   },
+   "$52": {
+    "code": "$52",
+    "rows_hex": [
+     "$0C",
+     "$C3",
+     "$C3",
+     "$C0",
+     "$00",
+     "$00",
+     "$00",
+     "$00"
+    ],
+    "rows_binary": [
+     "00001100",
+     "11000011",
+     "11000011",
+     "11000000",
+     "00000000",
+     "00000000",
+     "00000000",
+     "00000000"
+    ]
+   }
+  },
+  "burst_colour": "codes 4F/50/51/52 are normal (bit7=0): pattern 3 -> PF2. Rendered with the wave-row palette this is gold $2A over water $96 on rows 13-16; at rows 17-18 PF2=BK=$98 after the DLI at 130+X, so the burst is invisible there (Atari quirk; cells are still written)"
+ },
+ "mine": {
+  "glyphs": {
+   "$35": {
+    "code": "$35",
+    "rows_hex": [
+     "$0F",
+     "$3F",
+     "$3F",
+     "$3F",
+     "$0F",
+     "$03",
+     "$0C",
+     "$03"
+    ],
+    "rows_binary": [
+     "00001111",
+     "00111111",
+     "00111111",
+     "00111111",
+     "00001111",
+     "00000011",
+     "00001100",
+     "00000011"
+    ]
+   },
+   "$36": {
+    "code": "$36",
+    "rows_hex": [
+     "$C0",
+     "$F0",
+     "$F0",
+     "$F0",
+     "$C0",
+     "$00",
+     "$00",
+     "$00"
+    ],
+    "rows_binary": [
+     "11000000",
+     "11110000",
+     "11110000",
+     "11110000",
+     "11000000",
+     "00000000",
+     "00000000",
+     "00000000"
+    ]
+   },
+   "$37": {
+    "code": "$37",
+    "rows_hex": [
+     "$C0",
+     "$30",
+     "$30",
+     "$C0",
+     "$00",
+     "$00",
+     "$00",
+     "$00"
+    ],
+    "rows_binary": [
+     "11000000",
+     "00110000",
+     "00110000",
+     "11000000",
+     "00000000",
+     "00000000",
+     "00000000",
+     "00000000"
+    ]
+   }
+  },
+  "codes": "row A = B5 B6 (inverse -> PF3 black), row B at x+8 = B7 (inverse); 16x12 composite"
+ },
+ "spurious_latch": "banner/inverse subs/sky can set latch bits with no target hit: banner at y>=144 always has v>= $9E (skipped); sub-row hits at y>=160 (v>= $9E) skipped; banner example play_fire f365-f372",
+ "title_input": {
+  "gates": [
+   {
+    "site": "$0DFD-$0E02 player move / stick gate",
+    "bytes": "ad c6 04 d0 3e ad",
+    "code": "LDA $04C6 / BNE $0E40 (skip player move when mode!=0)",
+    "verified": "extracted image bytes == ad c6 04 d0 3e; $0E40 is the fire block entry (so attract jumps straight to fire, which itself skips to decay)"
+   },
+   {
+    "site": "$0E40-$0E45 fire gate",
+    "bytes": "ad c6 04 f0 03 4c ad 0e",
+    "code": "LDA $04C6 / BEQ $0E48 / JMP $0EAD (skip fire when mode!=0; decay still runs)",
+    "verified": "extracted image bytes == ad c6 04 f0 03 4c ad 0e"
+   }
+  ],
+  "stick_read_sites": [
+   "$0E08 LDA $0278,Y (player move, behind gate)",
+   "$0E18 LDA $0278,Y (player move, behind gate)"
+  ],
+  "fire_read_sites": [
+   "$0E66 LDA $0284,X (fire path, behind gate)"
+  ],
+  "image_scan": "whole-image scan for the LDA $0278/$0284 absolute forms finds only these three sites",
+  "console_keys": "START/SELECT/OPTION are read from $D01F in the VBI ($09D6..) / foreground and work in attract (goldens title_option f60 -> $04CE, title_select f60 -> $04C7)",
+  "trace_check": "title_attract/title_option/title_select: ammo, reload, cooldown, shot life, boat X, latch stay at their attract values (no fire/stick input in those runs); the gates above are the input proof",
+  "port_difference": "src/objects.c ob_players_move (lines 273-285) and ob_fire (lines 288-305) lack the mode gate; src/game.c calls both every frame (lines 101/102); src/nes/nes_hud.c streams ammo pips in the title scene too (lines 157-166, comment 288-292), so title fire decrements ST_AMMO and changes HUD pips"
+ },
+ "validation": {
+  "totals": {
+   "play_frames": 16303,
+   "latch_compared": 16289,
+   "latch_match": 16289,
+   "latch_mismatch": 0,
+   "nonzero_latch_frames_pred": 128,
+   "nonzero_latch_frames_obs": 128,
+   "hit_events_pred": 48,
+   "hit_events_obs": 48,
+   "record_events_pred": 74,
+   "record_events_obs": 74,
+   "rec_array_mismatch": 0,
+   "cell_bytes_compared": 13260,
+   "cell_bytes_mismatch": 0,
+   "score_hit_mismatch": 0,
+   "init_frames_excluded": 14,
+   "init_latch_compared": 14,
+   "init_latch_match": 14
+  },
+  "per_scenario": {
+   "play_idle": {
+    "scenario": "play_idle",
+    "frames_total": 413,
+    "play_frames": 412,
+    "init_frames_excluded": [
+     2
+    ],
+    "init_latch_compared": 1,
+    "init_latch_match": 1,
+    "latch_compared": 411,
+    "latch_match": 411,
+    "latch_mismatch": 0,
+    "latch_mismatch_examples": [],
+    "nonzero_latch_frames_pred": 0,
+    "nonzero_latch_frames_obs": 0,
+    "hit_events_pred": 0,
+    "hit_events_obs": 0,
+    "hit_event_sets_match": 411,
+    "hit_mismatch_examples": [],
+    "record_events_pred": 0,
+    "record_events_obs": 0,
+    "record_event_sets_match": 411,
+    "record_mismatch_examples": [],
+    "rec_array_compared": 411,
+    "rec_array_mismatch": 0,
+    "rec_array_mismatch_examples": [],
+    "cell_write_frames": 0,
+    "cell_bytes_compared": 0,
+    "cell_bytes_mismatch": 0,
+    "cell_mismatch_examples": [],
+    "score_frames_with_hits": 0,
+    "score_frames_with_any_change": 0,
+    "score_hit_mismatch": 0,
+    "score_other_change_frames": [],
+    "event_shot_consume_mismatch": 0,
+    "event_examples": [],
+    "seconds": 0.11
+   },
+   "play_move": {
+    "scenario": "play_move",
+    "frames_total": 613,
+    "play_frames": 612,
+    "init_frames_excluded": [
+     2
+    ],
+    "init_latch_compared": 1,
+    "init_latch_match": 1,
+    "latch_compared": 611,
+    "latch_match": 611,
+    "latch_mismatch": 0,
+    "latch_mismatch_examples": [],
+    "nonzero_latch_frames_pred": 0,
+    "nonzero_latch_frames_obs": 0,
+    "hit_events_pred": 0,
+    "hit_events_obs": 0,
+    "hit_event_sets_match": 611,
+    "hit_mismatch_examples": [],
+    "record_events_pred": 0,
+    "record_events_obs": 0,
+    "record_event_sets_match": 611,
+    "record_mismatch_examples": [],
+    "rec_array_compared": 611,
+    "rec_array_mismatch": 0,
+    "rec_array_mismatch_examples": [],
+    "cell_write_frames": 0,
+    "cell_bytes_compared": 0,
+    "cell_bytes_mismatch": 0,
+    "cell_mismatch_examples": [],
+    "score_frames_with_hits": 0,
+    "score_frames_with_any_change": 0,
+    "score_hit_mismatch": 0,
+    "score_other_change_frames": [],
+    "event_shot_consume_mismatch": 0,
+    "event_examples": [],
+    "seconds": 0.16
+   },
+   "play_fire": {
+    "scenario": "play_fire",
+    "frames_total": 713,
+    "play_frames": 712,
+    "init_frames_excluded": [
+     2
+    ],
+    "init_latch_compared": 1,
+    "init_latch_match": 1,
+    "latch_compared": 711,
+    "latch_match": 711,
+    "latch_mismatch": 0,
+    "latch_mismatch_examples": [],
+    "nonzero_latch_frames_pred": 12,
+    "nonzero_latch_frames_obs": 12,
+    "hit_events_pred": 1,
+    "hit_events_obs": 1,
+    "hit_event_sets_match": 711,
+    "hit_mismatch_examples": [],
+    "record_events_pred": 3,
+    "record_events_obs": 3,
+    "record_event_sets_match": 711,
+    "record_mismatch_examples": [],
+    "rec_array_compared": 711,
+    "rec_array_mismatch": 0,
+    "rec_array_mismatch_examples": [],
+    "cell_write_frames": 20,
+    "cell_bytes_compared": 540,
+    "cell_bytes_mismatch": 0,
+    "cell_mismatch_examples": [],
+    "score_frames_with_hits": 1,
+    "score_frames_with_any_change": 0,
+    "score_hit_mismatch": 0,
+    "score_other_change_frames": [],
+    "event_shot_consume_mismatch": 0,
+    "event_examples": [],
+    "seconds": 0.2
+   },
+   "p2_fire": {
+    "scenario": "p2_fire",
+    "frames_total": 641,
+    "play_frames": 613,
+    "init_frames_excluded": [
+     28,
+     30
+    ],
+    "init_latch_compared": 2,
+    "init_latch_match": 2,
+    "latch_compared": 611,
+    "latch_match": 611,
+    "latch_mismatch": 0,
+    "latch_mismatch_examples": [],
+    "nonzero_latch_frames_pred": 6,
+    "nonzero_latch_frames_obs": 6,
+    "hit_events_pred": 3,
+    "hit_events_obs": 3,
+    "hit_event_sets_match": 611,
+    "hit_mismatch_examples": [],
+    "record_events_pred": 3,
+    "record_events_obs": 3,
+    "record_event_sets_match": 611,
+    "record_mismatch_examples": [],
+    "rec_array_compared": 611,
+    "rec_array_mismatch": 0,
+    "rec_array_mismatch_examples": [],
+    "cell_write_frames": 16,
+    "cell_bytes_compared": 480,
+    "cell_bytes_mismatch": 0,
+    "cell_mismatch_examples": [],
+    "score_frames_with_hits": 3,
+    "score_frames_with_any_change": 0,
+    "score_hit_mismatch": 0,
+    "score_other_change_frames": [],
+    "event_shot_consume_mismatch": 0,
+    "event_examples": [],
+    "seconds": 0.18
+   },
+   "round_idle_expiry": {
+    "scenario": "round_idle_expiry",
+    "frames_total": 6004,
+    "play_frames": 5942,
+    "init_frames_excluded": [
+     2
+    ],
+    "init_latch_compared": 1,
+    "init_latch_match": 1,
+    "latch_compared": 5941,
+    "latch_match": 5941,
+    "latch_mismatch": 0,
+    "latch_mismatch_examples": [],
+    "nonzero_latch_frames_pred": 0,
+    "nonzero_latch_frames_obs": 0,
+    "hit_events_pred": 0,
+    "hit_events_obs": 0,
+    "hit_event_sets_match": 5941,
+    "hit_mismatch_examples": [],
+    "record_events_pred": 0,
+    "record_events_obs": 0,
+    "record_event_sets_match": 5941,
+    "record_mismatch_examples": [],
+    "rec_array_compared": 5941,
+    "rec_array_mismatch": 0,
+    "rec_array_mismatch_examples": [],
+    "cell_write_frames": 0,
+    "cell_bytes_compared": 0,
+    "cell_bytes_mismatch": 0,
+    "cell_mismatch_examples": [],
+    "score_frames_with_hits": 0,
+    "score_frames_with_any_change": 0,
+    "score_hit_mismatch": 0,
+    "score_other_change_frames": [],
+    "event_shot_consume_mismatch": 0,
+    "event_examples": [],
+    "seconds": 1.56
+   },
+   "start_during_play": {
+    "scenario": "start_during_play",
+    "frames_total": 232,
+    "play_frames": 231,
+    "init_frames_excluded": [
+     1,
+     3,
+     188,
+     190
+    ],
+    "init_latch_compared": 4,
+    "init_latch_match": 4,
+    "latch_compared": 227,
+    "latch_match": 227,
+    "latch_mismatch": 0,
+    "latch_mismatch_examples": [],
+    "nonzero_latch_frames_pred": 0,
+    "nonzero_latch_frames_obs": 0,
+    "hit_events_pred": 0,
+    "hit_events_obs": 0,
+    "hit_event_sets_match": 227,
+    "hit_mismatch_examples": [],
+    "record_events_pred": 0,
+    "record_events_obs": 0,
+    "record_event_sets_match": 227,
+    "record_mismatch_examples": [],
+    "rec_array_compared": 227,
+    "rec_array_mismatch": 0,
+    "rec_array_mismatch_examples": [],
+    "cell_write_frames": 0,
+    "cell_bytes_compared": 0,
+    "cell_bytes_mismatch": 0,
+    "cell_mismatch_examples": [],
+    "score_frames_with_hits": 0,
+    "score_frames_with_any_change": 0,
+    "score_hit_mismatch": 0,
+    "score_other_change_frames": [],
+    "event_shot_consume_mismatch": 0,
+    "event_examples": [],
+    "seconds": 0.07
+   },
+   "bonus_two_player_highscore": {
+    "scenario": "bonus_two_player_highscore",
+    "frames_total": 7855,
+    "play_frames": 7781,
+    "init_frames_excluded": [
+     28,
+     30,
+     7818,
+     7820
+    ],
+    "init_latch_compared": 4,
+    "init_latch_match": 4,
+    "latch_compared": 7777,
+    "latch_match": 7777,
+    "latch_mismatch": 0,
+    "latch_mismatch_examples": [],
+    "nonzero_latch_frames_pred": 110,
+    "nonzero_latch_frames_obs": 110,
+    "hit_events_pred": 44,
+    "hit_events_obs": 44,
+    "hit_event_sets_match": 7777,
+    "hit_mismatch_examples": [],
+    "record_events_pred": 68,
+    "record_events_obs": 68,
+    "record_event_sets_match": 7777,
+    "record_mismatch_examples": [],
+    "rec_array_compared": 7777,
+    "rec_array_mismatch": 0,
+    "rec_array_mismatch_examples": [],
+    "cell_write_frames": 508,
+    "cell_bytes_compared": 12240,
+    "cell_bytes_mismatch": 0,
+    "cell_mismatch_examples": [],
+    "score_frames_with_hits": 44,
+    "score_frames_with_any_change": 0,
+    "score_hit_mismatch": 0,
+    "score_other_change_frames": [],
+    "event_shot_consume_mismatch": 0,
+    "event_examples": [],
+    "seconds": 2.25
+   },
+   "_totals": {
+    "play_frames": 16303,
+    "latch_compared": 16289,
+    "latch_match": 16289,
+    "latch_mismatch": 0,
+    "nonzero_latch_frames_pred": 128,
+    "nonzero_latch_frames_obs": 128,
+    "hit_events_pred": 48,
+    "hit_events_obs": 48,
+    "record_events_pred": 74,
+    "record_events_obs": 74,
+    "rec_array_mismatch": 0,
+    "cell_bytes_compared": 13260,
+    "cell_bytes_mismatch": 0,
+    "score_hit_mismatch": 0,
+    "init_frames_excluded": 14,
+    "init_latch_compared": 14,
+    "init_latch_match": 14
+   }
+  }
+ },
+ "title_trace_check": {
+  "title_attract": {
+   "frames": 400,
+   "attract_frames": 400,
+   "gun_state_first": "00000000",
+   "frames_violating_attract_no_input_state": [],
+   "violations": 0
+  },
+  "title_option": {
+   "frames": 400,
+   "attract_frames": 400,
+   "gun_state_first": "00000000",
+   "frames_violating_attract_no_input_state": [],
+   "violations": 0
+  },
+  "title_select": {
+   "frames": 400,
+   "attract_frames": 400,
+   "gun_state_first": "00000000",
+   "frames_violating_attract_no_input_state": [],
+   "violations": 0
+  }
+ }
+}

@@ -202,9 +202,22 @@ def decode_frame(regions: dict, row_table, frame_state):
             info["colours"] = cols
             meta.append(info)
             continue
-        # HSCROL applies to the graphics (mode 4) rows only; the title's text
-        # rows are centred and must not shift.
-        hscrol_px = 2 * counters[src] if kind == "mode4" else 0
+        # DL bit 4 = HSCROL enable on a mode line (the title rows 7-12 and
+        # 21-24 are $54/$D4, the mode-2 text rows are $42/$C2 -> bit clear,
+        # rows 3-6 are $C4/$84/$04 -> bit clear).  With bit 4 set ANTIC
+        # prefetches 4 glyph bytes (32 physical px) and HSCROL delays the
+        # display by 2 px per counter unit, so the visible source window
+        # starts at 8*LMS + 32 - 2*counter (px from the LMS byte; a 44-byte
+        # fetch, not 40).  Verified live 2026-12-16 against real Altirra end
+        # frames: title rows 6-11 15360/15360 px at title_attract frame 399
+        # with this rule (old +2c rule 91.5%), play rows 20-23 exact at +32 px
+        # with counter 0.  Bit-4-clear mode-4 rows have no shift/prefetch.
+        dl = live_rows[src].get("dl")
+        op = 0
+        if dl is not None and 0x0500 <= dl < 0x0500 + len(regions["disp"]):
+            op = regions["disp"][dl - 0x0500]
+        hscrol_on = kind == "mode4" and bool(op & 0x10)
+        hscrol_px = (32 - 2 * counters[src]) if hscrol_on else 0
         buf, off = row_buffer(regions, l)
         if buf is None:
             for ly in range(8):
@@ -215,11 +228,12 @@ def decode_frame(regions: dict, row_table, frame_state):
             meta.append(info)
             continue
         strip = []
+        nlen = 44 if kind == "mode4" else 40   # 44: HSCROL rows fetch 4 extra glyph bytes
         for ly in range(8):
             b0 = off + ly * 40
-            line = list(buf[b0:b0 + 40])
-            if len(line) < 40:
-                line += [0] * (40 - len(line))
+            line = list(buf[b0:b0 + nlen])
+            if len(line) < nlen:
+                line += [0] * (nlen - len(line))
             strip.append(line)
         cols = {}
         line0 = strip[0]

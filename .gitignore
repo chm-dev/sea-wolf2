@@ -16,3 +16,6 @@ tools/__pycache__/
 __pycache__/
 *.pyc
 tests/chrprobe/*.nes
+
+# local scratch/evidence (not part of the source tree)
+lead_probe_out/

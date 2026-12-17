@@ -69,6 +69,7 @@ static void init_shared(void)
     for (i = 1; i < 6; i++) sw_os[OS_SCORE + i] = 0;
     sw_os[OS_TOUT_LO] = 0; sw_os[OS_TOUT_LO + 1] = 0;
     sw_os[0x0B] = 0x0F;                            /* $04CB=$0F ($0667) */
+    ob_track_reset();                              /* round 3: xb/wave-k/mines */
 }
 
 void gs_init_attract(void)

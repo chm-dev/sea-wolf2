@@ -9,6 +9,10 @@
 #   - missing .noi symbols the smoke test needs
 # Prints ROM size, free RAM and the key symbol addresses.
 $ErrorActionPreference = 'Stop'
+# Cross-process build lock: parallel subagents may invoke this script at the
+# same time.  The mutex is released when the process exits (also on error).
+$buildMutex = New-Object System.Threading.Mutex($false, 'Seawolf2Build')
+[void]$buildMutex.WaitOne()
 $root = Resolve-Path (Join-Path $PSScriptRoot '.')
 $lcc  = Join-Path $root 'gbdk\bin\lcc.exe'
 $out  = Join-Path $root 'roms'
@@ -141,4 +145,5 @@ foreach ($s in '_main', '_game_frames', '_platform_boot', '_game_render', '_game
 foreach ($k in ($syms.Keys | Sort-Object)) { Write-Host ('  {0} = 0x{1:X4}' -f $k, $syms[$k]) }
 Write-Host ".noi: $noiPath"
 Write-Host ".map: $mapPath"
+$buildMutex.ReleaseMutex()
 Write-Host 'BUILD OK'

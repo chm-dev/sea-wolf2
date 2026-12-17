@@ -1,73 +1,92 @@
-/* Seawolf II NES port - 2A03 sound driver (Stage 6).
+/* Seawolf II NES port - 2A03 sound driver (Stage 6; rewritten 2026-12-16,
+ * audible-path fixes 2026-12-17 "listen2").
  *
- * The Atari drives four POKEY channels from the deferred VBI
- * (docs/atari_sound_inventory.md = SND; docs/ATARI_RE_SPEC.md section 7;
- * state machine docs/atari_models.md 4e).  This file reproduces that
- * schedule on the 2A03.  It is pure output: it reads the mirrored game
- * state (sw_st/sw_os, gs_sound_ch3/ch4, game_frames) and writes
- * $4000-$4017; nothing here feeds back into the game logic.
+ * The Atari drives four POKEY channels from the deferred VBI; the live
+ * POKEY captures (tests/data/atari_sound_*.json, docs/atari_sound_inventory.md)
+ * are the reference.  This file reproduces that schedule on the 2A03 with the
+ * corrected POKEY waveform semantics:
  *
- * Channel allocation (G4 design decision, docs/STAGE6_SOUND.md):
+ *   AUDC bits 7-5 select the distortion (Mapping the Atari, Altirra HW ref):
+ *     $00..$0F  distortion 000 = 5-bit poly THEN 17-bit poly  -> NOISE
+ *               (ch1 shot sweep, ch2 explosion)
+ *     $22..$25  distortion 001 = 5-bit poly only              -> periodic buzz
+ *               (ch3 while a type 5/6 target is live)
+ *     $A0..$A7  distortion 101 = no poly (pure tone)          -> square tone
+ *               (title voices 1-3, title voice 4, ch4 type-7 special)
+ *   AUDC bits 3-0 = 4-bit volume; bit 4 (volume-only) is never written.
+ *   AUDCTL = $00 all session -> 64 kHz clock, pure tone
+ *     f = 63920 / (2 * (AUDF + 1)); noise clock = 63920 / (AUDF + 1).
  *
- *   NES channel   attract (title)          play
- *   ------------  ----------------------   ------------------------------
- *   pulse 1       title voice 1 ($A6)     ch1 shot SFX ($3084 envelope)
- *   pulse 2       title voice 2 ($A4)     ch2 boom SFX ($3085 envelope)
- *   triangle      title voice 3 ($A4)     ch4 type-7 presence tone
- *   noise         (silent - voice 4       ch3 type-5/6 periodic noise
- *                  dropped, see G4)
+ * Channel plan (see docs/STAGE6_SOUND.md):
  *
- * Title voice 4 ($0921 table, $A7..$A0 volume cycle) has no 2A03
- * equivalent: the four POKEY voices need four tonal channels but the
- * 2A03 has two pulses + one triangle.  It is dropped rather than
- * re-voiced as noise (a tonal 3.5-6 kHz line as broadband hiss would be
- * a worse lie than silence); the three tonal voices keep their exact
- * pitch tables.  PORTING_PLAN gate G4 / section 2.5.
+ *   NES        attract (title tune)              play
+ *   --------   -------------------------------   ---------------------------------
+ *   pulse 1    voice 4 BASS (ch4, $A7..$A0)      ch4 type-7 tone ($A0|vol, vol fade)
+ *   pulse 2    voice 3 (ch3, $A4, vol 4)         unused
+ *   triangle   voice 1 (ch1, $A6, vol 6)         unused
+ *   noise      silent (voice 4 no longer noisy)  ch2 boom > ch1 shot > ch3 buzz
  *
- * POKEY -> 2A03 conversion (documented in info/LESSONS.md "Sound",
- * River Raid; re-stated in docs/atari_sound_inventory.md section 5 and
- * docs/ATARI_RE_SPEC.md section 7): with AUDCTL = $00 the game's
- * channels run on the ~64 kHz clock, so
+ * Round 3 (user listen 2026-12-17): the title bass "plunks" were on the NES
+ * noise channel (short-LFSR pitched buzz) and the user rejected the timbre
+ * ("should be a regular sine wave but is some sort of noise").  The POKEY
+ * voice 4 is distortion 101 = a pure square tone with a 7..0 volume cycle, so
+ * it now runs on pulse 1 at 50% duty with the REAL AUDF4 pitch (pulse_period of
+ * mus_p4) and the scaled volume vol6(v4) - a clean periodic wave with the exact
+ * pitch, timing and 7->0 pluck envelope.  The 3 upper voices always overlap
+ * (real capture: 4 voices sound on 112/128 active steps, 3 on the other 16) and
+ * the 2A03 has only 2 pulses + triangle for clean tones, so one upper voice has
+ * to fold: voice 2 (the middle harmony, no chord-third) is dropped, voice 1
+ * stays on the triangle and voice 3 stays on pulse 2.  (DMC was evaluated and
+ * rejected: 1-bit delta loops are ~-20 dB SNR at the needed quiet voice level
+ * and their loop-end reload lags pitch changes; see STAGE6_SOUND.md 0c.)
+ * In play ch1/ch2 are noise, so the two pulse channels are free; ch4 moves to
+ * pulse 1 and keeps its exact volume fade ($A6..$A1), and the one noise
+ * channel is shared by ch2 (loudest), ch1, then ch3.
  *
- *   f_pokey = 63920 / (2 * (AUDF + 1))          [Hz]
- *   pulse period  P = 111861/f - 1 = 7*(A+1)/2 - 1   (rounded)
- *   triangle period T = 1789773/(32*f) - 1
- *                   = 7*(A+1)/4 - 1                    (rounded)
+ * AUDIBLE-PATH BUGS FIXED 2026-12-17 (the old gate compared register images
+ * only and missed both):
+ *  1. The noise length counter was never loaded: the boot wrote $400F while
+ *     the channel was still disabled in $4015 (length load is ignored), and
+ *     $4015 enable does not load a length counter.  Real APU state showed
+ *     noise envelope.volume > 0 with lengthCounter == 0 -> the noise channel
+ *     was completely silent, which killed the title bass AND the play shot,
+ *     boom and ch3 buzz.  Boot now enables $4015 and then loads $400F
+ *     (halt bit set -> the length counter stays loaded).
+ *  2. Every title music step rewrote $4003/$4007 (and $4000) for both pulses
+ *     and $400A/$400B/$4008 for the triangle every frame.  A $4003/$4007
+ *     write RESETS the pulse sequencer (and restarts the envelope), so the
+ *     two square voices were retriggered 20 times a second even on repeated
+ *     notes: the user's "jagged, notes rapidly retriggered" title.  The
+ *     driver now keeps a shadow of each APU register it owns and writes a
+ *     register only when its value actually changes.  $4003/$4007 (length
+ *     load + sequencer reset) is written only when the period's upper 3 bits
+ *     change or after the channel was switched off; the pulse length counter
+ *     stays loaded through the title's silent block (halt set), so the notes
+ *     resume without a retrigger.  Triangle and bass are phase-continuous.
  *
- * (The 1.7897725 MHz "fast clock" reading of the same registers would
- * put every tone of this game above ~8 kHz and the shot sweep above
- * audibility; the 63920 conversion is the one the workspace validated
- * on River Raid and the one that yields the musical ranges below.)
+ * Volume normalisation: the triangle has no volume control.  It carries
+ * voice 1 (POKEY volume 6) and the other title voices are scaled by 15/6 so
+ * the title balance is kept with the triangle at full level; play volumes are
+ * 1:1 with the POKEY low nibble.
  *
- * AUDC decode (SND section 0): bits 7-5 = poly/distortion mask, bits
- * 3-0 = volume.  $00..$0F (ch1/ch2) = undistorted divider = square ->
- * pulse channels at 50% duty; $22..$25 (ch3) = poly 001 -> noise
- * channel; $A0..$A7 family = pure tones -> pulse (title v1/v2) or
- * triangle (title v3, ch4).  Volume nibbles map 1:1 onto the NES
- * constant-volume registers.
+ * SFX timing (verified against the captures): the SFX block runs on odd-$14
+ * frames only; the envelope table index is the PRE-decrement counter value
+ * (live: 267/267 shot, 92/92 boom; the old sound_model.py indexed the wrong
+ * way).  The first boom write indexes 32 -> the contiguous-table quirk
+ * (AUDF2 = $22, AUDC2 = $40 = volume 0).  This driver latches the register
+ * values the Atari would have written (shot/boom) and selects the audible
+ * noise voice from them each frame.
  *
- * Timing contract: nes_sound_step() runs once per frame right after
- * game_frame(), so
- *   - the SFX envelopes fire on the same odd-$14 frames the ported
- *     ob_sfx_tick() decrements $3084/$3085 (game_frames parity),
- *   - the title tune steps on the same frames game.c advances $30B2
- *     (every 3rd frame in attract),
- *   - ch3/ch4 follow gs_sound_ch3/gs_sound_ch4 every play frame,
- * exactly like the Atari VBI blocks ($0EE9/$0F1E/$0F4A).
+ * Timing contract: nes_sound_step() runs after game_frame().  It does nothing
+ * when game_frames did not advance (the main loop can skip a display frame;
+ * the sound must still advance once per GAME frame, never compensate inside
+ * this driver).
  *
- * The SFX envelope index is the PRE-decrement counter value (SND
- * section 3 correction): the write for a frame uses table[counter]
- * with counter the value before ob_sfx_tick() decremented it.  The
- * driver detects "a write happened this frame" by comparing
- * $3084/$3085 against their previous-frame values, which also covers
- * the fire-on-an-odd-frame case (set $1F then decremented to $1E in
- * the same VBI -> index $1F) and the re-fire case.
- *
- * Boom envelope index-32 edge (SND E3): the first boom write uses
- * counter $20, one past the 32-byte tables; the tables are contiguous
- * in the original image, so AUDF reads $1F22[0] = $22 and AUDC reads
- * $1EE2[32] = $1F02[0] = $40 (volume 0 - the original's first boom
- * frame is silent).  Reproduced exactly, not corrected.
+ * INIT: the Atari INIT_SHARED writes AUDCTL=0 and AUDC1-4=0 (then $D20F=3).
+ * Detected here on the START edge (game_start_edge), a mode change, and the
+ * attract-timeout re-init (music step reset to 0 / timeout re-armed to $8F00
+ * from the $01-$7F window).  Console-hold mute is not portable (the port has
+ * no $02FC hold state); documented, not faked.
  */
 
 #include "../platform.h"          /* first: pulls <nes/nes.h> (sdcpp quirk) */
@@ -78,183 +97,267 @@
 #define APU(a)  (*(volatile unsigned char *)(unsigned int)(a))
 
 #define APU_DMC        0x4010u
-#define APU_CTRL1      0x4000u   /* +0 pulse1, +4 pulse2 (ctrl/sweep/lo/hi) */
 #define APU_STATUS     0x4015u
 #define APU_FRAME      0x4017u
 
-/* 2A03 control layout (nesdev APU page, verified against Mesen state
- * readbacks 2026-12-16):
- *   $4000/$4004 = DDLC VVVV  duty (bits 7-6: 2 = 50%), length-halt (bit 5),
- *                              constant volume (bit 4), volume (bits 3-0)
- *   $400C       = --LC VVVV  same halt/const/volume fields for noise
+/* 2A03 control layout (nesdev APU page):
+ *   $4000/$4004 = DDLC VVVV  duty(7-6) halt(5) constant-volume(4) volume(3-0)
+ *   $400C       = --LC VVVV
  * P_CTRL_BASE 0xB0 = 50% duty + halt + constant volume; N_CTRL_BASE 0x30 =
- * halt + constant volume.  Halt freezes the length counters, so no period
- * write can ever be cut short by them. */
+ * halt + constant volume.  Halt freezes the length counters. */
 #define P_CTRL_BASE    0xB0u
 #define N_CTRL_BASE    0x30u
-/* noise period index for the ch3 periodic buzz: the darkest (largest
- * period) entry of the 2A03 table - closest available rate to the
- * low POKEY burr.  Ear-tuning knob, see docs/STAGE6_SOUND.md. */
-#define NOISE_IDX      0x02u
+#define EN_PULSES      0x03u   /* $4015 bits 0,1 */
+#define EN_TRI         0x04u   /* $4015 bit 2 */
+#define EN_NOISE       0x08u   /* $4015 bit 3 */
+#define EN_BASE        (EN_PULSES | EN_NOISE)
+#define TITLE_PVOL     10u     /* POKEY voice 2/3 volume 4 * 15/6 -> 10 */
 
-/* ---- POKEY tables (tools/sound_model.py; re-checked against the image
- * bytes by sound_model.tables_from_image(); live-verified by
- * tests/data/atari_sound_*.json) ---- */
+/* ---- POKEY tables (tools/sound_model.py; re-checked against the image by
+ * tables_from_image() and against the live POKEY captures by
+ * tools/sound_validate.py --captures) ---- */
 
-/* $1EA2 - shot AUDF1 envelope (divider $06 -> $00, pitch rises) */
-static const unsigned char shot_freq[32] = {
-    0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06,
-    0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05, 0x05,
-    0x04, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04,
-    0x03, 0x03, 0x02, 0x02, 0x01, 0x01, 0x00, 0x00
-};
-/* $1EC2 - shot AUDC1 envelope (volume 8 -> 0) */
+/* $1EC2 - shot AUDC1 envelope (distortion 000, volume 8 -> 0) */
 static const unsigned char shot_ctrl[32] = {
     0x00, 0x00, 0x01, 0x01, 0x02, 0x02, 0x02, 0x03,
     0x03, 0x03, 0x04, 0x04, 0x04, 0x05, 0x05, 0x05,
     0x06, 0x06, 0x06, 0x07, 0x07, 0x07, 0x08, 0x08,
     0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08, 0x08
 };
-/* $1F02 - boom AUDF2 envelope (divider $40 -> $5F, pitch falls) */
-static const unsigned char boom_freq[32] = {
-    0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47,
-    0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x4F,
-    0x50, 0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57,
-    0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x5D, 0x5E, 0x5F
+/* $1EA2 AUDF1 envelope ($06 -> $00) mapped to the NES noise index: this is
+ * shot_noise[shot_freq[pre]] precomputed (saves 7 bytes of ROM in the full
+ * fixed bank).  AUDF 6->idx8, 5->7, 4->6, 3->6, 2->5, 1->4, 0->3. */
+static const unsigned char shot_nidx_tab[32] = {
+    8, 8, 8, 8, 8, 8, 8, 8,
+    7, 7, 7, 7, 7, 7, 7, 7,
+    6, 6, 6, 6, 6, 6, 6, 6,
+    6, 6, 5, 5, 4, 4, 3, 3
 };
-/* $1EE2 - boom AUDC2 envelope (volume 15 -> 0) */
+/* $1EE2 - boom AUDC2 envelope (distortion 000, volume 0 -> 15) */
 static const unsigned char boom_ctrl[32] = {
     0x00, 0x00, 0x01, 0x01, 0x01, 0x01, 0x01, 0x02,
     0x02, 0x02, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
     0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0C, 0x0C, 0x0D,
     0x0D, 0x0D, 0x0E, 0x0E, 0x0E, 0x0F, 0x0F, 0x0F
 };
-/* $1F22 - ch3 periodic volume pattern, indexed $14 & $0F */
-static const unsigned char periodic3[16] = {
-    0x22, 0x22, 0x23, 0x24, 0x25, 0x24, 0x23, 0x22,
+/* $1F22 - ch3 periodic (5-bit poly) volume pattern, indexed $14 & $0F; the
+ * table is the same 8 values twice -> only 8 bytes stored, index & 7. */
+static const unsigned char periodic3[8] = {
     0x22, 0x22, 0x23, 0x24, 0x25, 0x24, 0x23, 0x22
 };
+/* $1F32 - ch4 type-7 tone volume pattern, indexed ($14 >> 2) & $0F */
+static const unsigned char periodic4[16] = {
+    0xA6, 0xA6, 0xA5, 0xA5, 0xA4, 0xA4, 0xA3, 0xA3,
+    0xA2, 0xA2, 0xA2, 0xA2, 0xA1, 0xA1, 0xA1, 0xA1
+};
 /* title pitch tables (X = $30B2 >> 2, active half only) */
-static const unsigned char mus_p1[32] = {    /* $08C1 -> voice 1 */
+static const unsigned char mus_p1[32] = {    /* $08C1 -> voice 1 (triangle) */
     0x6C, 0x6C, 0x6C, 0x6C, 0x55, 0x55, 0x48, 0x48,
     0x40, 0x40, 0x40, 0x55, 0x40, 0x40, 0x40, 0x40,
     0x35, 0x35, 0x35, 0x35, 0x2F, 0x2F, 0x48, 0x48,
     0x35, 0x35, 0x35, 0x35, 0x35, 0x35, 0x35, 0x35
 };
-static const unsigned char mus_p2[32] = {    /* $08E1 -> voice 2 */
-    0x90, 0x90, 0x90, 0x90, 0x6C, 0x6C, 0x55, 0x55,
-    0x55, 0x55, 0x55, 0x6C, 0x55, 0x55, 0x55, 0x55,
-    0x48, 0x48, 0x48, 0x48, 0x39, 0x39, 0x51, 0x51,
-    0x48, 0x48, 0x48, 0x48, 0x48, 0x48, 0x48, 0x48
-};
-static const unsigned char mus_p3[32] = {    /* $0901 -> voice 3 */
+/* voice 2's table ($08E1) is not used: voice 2 (middle harmony) is folded
+ * (round 3, see the top comment) so the bass can take pulse 1. */
+static const unsigned char mus_p3[32] = {    /* $0901 -> voice 3 (pulse 2) */
     0xAD, 0xAD, 0xAD, 0xAD, 0x90, 0x90, 0x6C, 0x6C,
     0x6C, 0x6C, 0x6C, 0x80, 0x6C, 0x6C, 0x6C, 0x6C,
     0x55, 0x55, 0x55, 0x55, 0x48, 0x48, 0x72, 0x72,
     0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55, 0x55
 };
-/* $0921 (voice 4) is intentionally absent - see the G4 note above. */
+/* $0921 = voice 4 BASS AUDF4 (POKEY pitch 63920/(2*(AUDF4+1)) = 124.8..220.4 Hz).
+ * Round 3: kept on a clean pulse waveform (50% square = POKEY pure tone) with
+ * the real AUDF4 pitch; the old table mapped these to noise-channel indices. */
+static const unsigned char mus_p4[32] = {
+    0xD9, 0xD9, 0x90, 0x90, 0xD9, 0xD9, 0x90, 0x90,
+    0xFF, 0xFF, 0xAD, 0xAD, 0xFF, 0xFF, 0xAD, 0xAD,
+    0xD9, 0xD9, 0xAD, 0xAD, 0xC1, 0xC1, 0x90, 0x90,
+    0xD9, 0xD9, 0x90, 0x90, 0xD9, 0xD9, 0xD9, 0xD9
+};
+/* POKEY noise clock 63920/(AUDF+1) -> NES noise period index (long mode,
+ * 1789773/period nearest; shot AUDF 0..6 in shot_nidx above):
+ *   AUDF 6->idx8(8860 Hz), 5->7(11186), 4->6(13983), 3->6, 2->5(18643),
+ *   1->4(27965), 0->3(55930).  Boom AUDF $40..$5F (983..666 Hz) -> idx14
+ *   (880 Hz) throughout.  ch3 AUDF $2C (1420 Hz) -> idx13 (1762 Hz bit
+ *   clock) in short mode. */
+#define BOOM_NOISE_IDX   14u
+#define CH3_NOISE_IDX    13u
 
 /* ---- conversions ---- */
 
-/* p = 111861/f - 1 with f = 63920/(2*(A+1))  =>  3.5*(A+1) - 1 */
+/* pure tone: p = 111861/f - 1 with f = 63920/(2*(A+1)) => 3.5*(A+1) - 1 */
 static unsigned pulse_period(unsigned a)
 {
-    unsigned p = (7u * (a + 1u) + 1u) / 2u - 1u;   /* rounds 3.5*(A+1) */
+    unsigned p = (7u * (a + 1u) + 1u) / 2u - 1u;
     if (p > 2047u) p = 2047u;
     return p;
 }
 
-/* T = 1789773/(32*f) - 1  =>  1.75*(A+1) - 1 */
+/* triangle: T = 1789773/(32*f) - 1 => 1.75*(A+1) - 1 */
 static unsigned tri_period(unsigned a)
 {
-    unsigned p = (7u * (a + 1u) + 2u) / 4u - 1u;   /* rounds 1.75*(A+1) */
+    unsigned p = (7u * (a + 1u) + 2u) / 4u - 1u;
     if (p > 2047u) p = 2047u;
     return p;
 }
 
-/* ---- driver state (5 bytes; the APU registers are the source of truth
- * for what was last written, these only track the input-side diff) ---- */
-static unsigned char prev_shot84;    /* $3084 as seen last nes_sound_step */
-static unsigned char prev_boom85;    /* $3085 as seen last nes_sound_step */
-static unsigned char prev_music;     /* $30B2 as seen last nes_sound_step */
-static unsigned char en_mask;        /* shadow of $4015 */
+/* title volumes: v1 (POKEY 6) sits on the volume-less triangle at full level;
+ * scale the other voices by 15/6 so the title balance is kept. */
+static unsigned char vol6(unsigned char v)
+{
+    unsigned t = (unsigned)v * 15u + 3u;
+    t /= 6u;
+    if (t > 15u) t = 15u;
+    return (unsigned char)t;
+}
+
+/* ---- driver state ---- */
+static unsigned char prev_shot84, prev_boom85, prev_music;
+static unsigned char prev_mode, prev_tout_hi;
+static unsigned char shot_vol, shot_nidx;   /* latched ch1 register image */
+static unsigned char boom_vol;              /* latched ch2 register image */
+/* shadow of the registers the driver owns; 0xFF = value unknown / must write */
+static unsigned char pulse_ctrl[2], pulse_lo[2], pulse_hi[2];
+static unsigned char tri_on;                /* triangle voice enabled */
+static unsigned char tri_lo, tri_hi;
+static unsigned char ch4_on, ch4_vol;       /* pulse 1 currently the ch4 tone */
+static unsigned char nz_per, nz_vol;        /* noise $400E / $400C held */
+static unsigned char en_mask;               /* shadow of $4015 */
 static unsigned char inited;
+static unsigned int  prev_gf;               /* game_frames last processed */
 
-static void pulse_write(unsigned char ch, unsigned period, unsigned char vol)
+static void set_en(unsigned char mask)
 {
-    if (period > 2047u) period = 2047u;
-    if (period == 0u)   period = 1u;
-    APU(0x4000u + 4u * (unsigned)ch) = (unsigned char)(P_CTRL_BASE | (vol & 0x0Fu));
-    APU(0x4002u + 4u * (unsigned)ch) = (unsigned char)(period & 0xFFu);
-    /* $4003 D2-D0 = period high bits (D7-D3 length load is irrelevant:
-     * the halt bit freezes the length counter).  Note: a $4003 write also
-     * restarts the pulse phase - the POKEY channels retriggered per write
-     * too, so this matches the original's behaviour. */
-    APU(0x4003u + 4u * (unsigned)ch) = (unsigned char)(0xF8u | ((period >> 8) & 0x07u));
+    if (mask == en_mask) return;
+    en_mask = mask;
+    APU(APU_STATUS) = mask;
 }
 
-static void tri_write(unsigned period)
+/* title pulse note: write only what changed.  $4003/$4007 loads the length
+ * counter but also RESETS the pulse sequencer (phase), so it is written only
+ * when the period's upper 3 bits change (or the shadow was invalidated after
+ * a mute) - never once per music step.  $4000/$4004 is written only when the
+ * volume differs from the wanted one (the bass changes it every step; voice 3
+ * keeps TITLE_PVOL).  A volume write does not reset the sequencer. */
+static void pulse_note(unsigned char ch, unsigned period, unsigned char vol)
 {
-    if (period > 2047u) period = 2047u;
-    APU(0x400Au) = (unsigned char)(period & 0x07u);
-    APU(0x400Bu) = (unsigned char)((period >> 3) & 0xFFu);
-    /* Linear-counter control + max load: rewritten every frame while the
-     * tone is present, which keeps the triangle sustained (standard
-     * sustain technique; the length counter never gates it). */
-    APU(0x4008u) = 0xFFu;
-}
-
-static void set_en(unsigned char mask, unsigned char force)
-{
-    if (mask != en_mask || force) {
-        en_mask = mask;
-        APU(APU_STATUS) = en_mask;
+    unsigned int base = 0x4000u + 4u * (unsigned)ch;  /* 16-bit: $4000/$4004 */
+    unsigned char lo = (unsigned char)period;
+    unsigned char hi = (unsigned char)((period >> 8) & 7u);
+    if (pulse_ctrl[ch] != (unsigned char)(P_CTRL_BASE | vol)) {
+        pulse_ctrl[ch] = (unsigned char)(P_CTRL_BASE | vol);
+        APU(base) = pulse_ctrl[ch];
+    }
+    if (lo != pulse_lo[ch]) {
+        pulse_lo[ch] = lo;
+        APU(base + 2u) = lo;
+    }
+    if (hi != pulse_hi[ch]) {
+        pulse_hi[ch] = hi;
+        APU(base + 3u) = (unsigned char)(0xF8u | hi);
     }
 }
 
-/* INIT_SHARED ($0628) equivalent: AUDCTL + AUDC1..4 <- 0.  On the NES
- * that is volume 0 on every channel + triangle/noise disabled.  Trigger
- * detection lives in nes_sound_step (the port has no INIT call site on
- * the NES side; gs_init_attract/gs_init_game both Zero the sound state
- * bytes first, so re-syncing the diff trackers here is exact). */
-static void sound_init_mute(void)
+/* title triangle note: phase-continuous (no sequencer reset on writes).
+ * $400B loads the length counter and also sets the linear reload flag; with
+ * the control flag set ($4008=$FF) both counters stay alive without being
+ * rewritten every frame.  Enable the channel first so $400B loads length. */
+static void tri_note(unsigned period)
 {
-    APU(0x4000u) = P_CTRL_BASE;        /* pulse 1 volume 0 */
-    APU(0x4004u) = P_CTRL_BASE;        /* pulse 2 volume 0 (ctrl is $4004,
-                                        * not $4001 - that is the sweep reg) */
-    APU(0x400Cu) = N_CTRL_BASE;        /* noise volume 0 */
-    set_en(0x03u, 0);                  /* pulses stay enabled (silent),
-                                        * triangle + noise off */
+    unsigned char lo = (unsigned char)period;
+    unsigned char hi = (unsigned char)((period >> 8) & 7u);
+    if (!tri_on) {
+        tri_on = 1;
+        set_en(EN_BASE | EN_TRI);
+        tri_lo = lo; tri_hi = hi;
+        APU(0x400Au) = lo;
+        APU(0x400Bu) = (unsigned char)(0xF8u | hi);
+        APU(0x4008u) = 0xFFu;
+    } else {
+        if (lo != tri_lo) { tri_lo = lo; APU(0x400Au) = lo; }
+        if (hi != tri_hi) {
+            tri_hi = hi;
+            APU(0x400Bu) = (unsigned char)(0xF8u | hi);
+        }
+    }
+}
+
+/* noise channel update: $400E (mode/period) and $400C (volume).  Neither
+ * resets the LFSR, so pitch/volume changes are phase-continuous.  A zero
+ * volume only closes the gate (period left alone). */
+static void noise_set(unsigned char per, unsigned char vol)
+{
+    if (vol && per != nz_per) {
+        nz_per = per;
+        APU(0x400Eu) = per;
+    }
+    if (vol != nz_vol) {
+        nz_vol = vol;
+        APU(0x400Cu) = (unsigned char)(N_CTRL_BASE | vol);
+    }
+}
+
+/* silence the audible state the way INIT does: AUDC1..4 <- 0 / noise off. */
+static void apu_silence(unsigned char step)
+{
+    APU(0x4000u) = P_CTRL_BASE;
+    APU(0x4004u) = P_CTRL_BASE;
+    APU(0x400Cu) = N_CTRL_BASE;
+    APU(0x4008u) = 0x00u;
+    pulse_ctrl[0] = P_CTRL_BASE; pulse_ctrl[1] = P_CTRL_BASE;
+    /* the pulse/triangle register shadows are stale after play (ch4 owned
+     * pulse 1, $4008 was cleared); force the next title note to reload */
+    pulse_lo[0] = 0xFFu; pulse_hi[0] = 0xFFu;
+    pulse_lo[1] = 0xFFu; pulse_hi[1] = 0xFFu;
+    tri_on = 0;
+    ch4_on = 0;
+    nz_vol = 0; nz_per = 0xFFu;     /* $400C already 0; period unknown */
+    shot_vol = 0; shot_nidx = 0;
+    boom_vol = 0;
+    set_en(EN_BASE);              /* triangle off; pulses + noise stay enabled */
+    prev_music = step;
     prev_shot84 = sw_st[ST_SFX_SHOT];
     prev_boom85 = sw_st[ST_SFX_BOOM];
-    prev_music  = sw_st[0xB2];
 }
 
 void nes_sound_boot(void)
 {
-    APU(APU_DMC)   = 0x80u;    /* DMC off, IRQ inhibit */
-    APU(APU_STATUS)= 0x00u;    /* all channels off, counters reset */
-    APU(APU_FRAME) = 0x40u;    /* frame counter: IRQ inhibit (Stage 6 brief) */
-    APU(0x4000u) = P_CTRL_BASE;        /* pulse 1: 50% duty, halt, const vol 0 */
-    APU(0x4001u) = 0x00u;              /* pulse 1 sweep off */
+    APU(APU_DMC)    = 0x80u;   /* DMC off, IRQ inhibit */
+    APU(APU_STATUS) = 0x00u;   /* all channels off, counters reset */
+    APU(APU_FRAME)  = 0x40u;   /* frame counter: IRQ inhibit, 4-step */
+    APU(0x4000u) = P_CTRL_BASE;
+    APU(0x4001u) = 0x00u;      /* sweep off */
     APU(0x4002u) = 0x01u;
-    APU(0x4003u) = 0xF8u;      /* length load index 31 (halt freezes it) */
-    APU(0x4004u) = P_CTRL_BASE;        /* pulse 2 control register */
-    APU(0x4005u) = 0x00u;              /* pulse 2 sweep off */
+    APU(0x4003u) = 0xF8u;
+    APU(0x4004u) = P_CTRL_BASE;
+    APU(0x4005u) = 0x00u;
     APU(0x4006u) = 0x01u;
     APU(0x4007u) = 0xF8u;
     APU(0x4008u) = 0x00u;
     APU(0x400Au) = 0x00u;
     APU(0x400Bu) = 0x00u;
     APU(0x400Cu) = N_CTRL_BASE;
-    APU(0x400Eu) = NOISE_IDX;
-    APU(0x400Fu) = 0xF8u;      /* noise length load (halt freezes it) */
-    en_mask = 0x03u;           /* pulses enabled but at volume 0 */
-    APU(APU_STATUS) = en_mask;
-    prev_shot84 = 0;
-    prev_boom85 = 0;
-    prev_music  = 0;
+    APU(0x400Eu) = 0x00u;
+    prev_shot84 = 0; prev_boom85 = 0; prev_music = 0;
+    prev_mode = 0xFFu;         /* force mode-entry handling on frame 1 */
+    prev_tout_hi = 0;
+    shot_vol = 0; shot_nidx = 0;
+    boom_vol = 0;
+    pulse_ctrl[0] = P_CTRL_BASE; pulse_ctrl[1] = P_CTRL_BASE;
+    pulse_lo[0] = 0xFFu; pulse_lo[1] = 0xFFu;   /* force $4002/$4006 */
+    pulse_hi[0] = 0xFFu; pulse_hi[1] = 0xFFu;   /* force $4003/$4007 (length) */
+    tri_on = 0;
+    tri_lo = 0; tri_hi = 0xFFu;
+    ch4_on = 0; ch4_vol = 0;
+    nz_per = 0xFFu; nz_vol = 0;
+    en_mask = 0;
+    set_en(EN_BASE);           /* pulses + noise enabled, lengths 0 */
+    /* The $400F above was ignored (noise disabled) and $4015 enable does not
+     * load a length counter.  Load it now that the channel is enabled; halt
+     * is set in $400C so it stays loaded.  WITHOUT THIS LINE the noise
+     * channel (title bass, shot, boom, ch3) is silent. */
+    APU(0x400Fu) = 0xF8u;
+    prev_gf = 0;
     inited = 1;
 }
 
@@ -262,93 +365,146 @@ void nes_sound_step(void)
 {
     unsigned char mode;
     unsigned char f14;
+    unsigned char step;
     unsigned char cur, cur2;
-    unsigned char en;
+    unsigned char init_event;
+    unsigned char cur_tout_hi;
 
     if (!inited) nes_sound_boot();
 
-    mode = sw_os[OS_MODE];
-    f14  = (unsigned char)game_frames;   /* == the port's $14 this frame */
+    /* Advance once per GAME frame (the main loop may skip display frames;
+     * the game's sound schedule is per simulation frame, never per skipped
+     * display frame). */
+    if ((unsigned int)game_frames == prev_gf) return;
+    prev_gf = (unsigned int)game_frames;
 
-    /* INIT-shared mute equivalents (SND E6).  The two NES-observable init
-     * paths: the START frame (game_start_edge is still set - the input
-     * sampler re-arms it next frame) and the attract-timeout re-init
-     * frame (the countdown wrapped $01xx -> hi byte just became $7F with
-     * lo $FF, the one frame gs_init_attract() runs on). */
-    if (game_start_edge ||
-        (sw_os[OS_TOUT_LO + 1] == 0x7Fu && sw_os[OS_TOUT_LO] == 0xFFu)) {
-        sound_init_mute();
+    mode = sw_os[OS_MODE];
+    f14  = (unsigned char)game_frames;    /* the port's $14 (parity/phase)  */
+    step = sw_st[0xB2];
+    cur_tout_hi = sw_os[OS_TOUT_LO + 1];
+
+    /* ---- INIT detection (Atari INIT_SHARED: AUDCTL=0, AUDC1-4=0) ----
+     *  - START edge (INIT_GAME; the game_start_edge frame)
+     *  - mode change (attract->play is START; play->attract is round end)
+     *  - attract timeout re-init: music step reset NON-sequential to 0, or
+     *    the timeout re-armed to $8F00 from the $01-$7F window. */
+    init_event = 0;
+    if (game_start_edge) init_event = 1;
+    if (mode == 1 && prev_mode == 1) {
+        if (step == 0 && prev_music != 0 && prev_music != 0xFF) init_event = 1;
+        if (cur_tout_hi == 0x8Fu && sw_os[OS_TOUT_LO] == 0x00u &&
+            prev_tout_hi >= 0x01u && prev_tout_hi <= 0x7Fu) init_event = 1;
+    }
+    prev_tout_hi = cur_tout_hi;
+
+    if (mode != prev_mode || init_event) {
+        apu_silence(step);
+        prev_mode = mode;
+        if (init_event) {
+            /* INIT mutes for this frame; this is also the frame on which the
+             * START early-exit leaves gs_sound_ch3/ch4 stale, so do not
+             * program the play blocks until the next frame. */
+            return;
+        }
     }
 
     if (mode == 1) {
-        /* ---- attract: title tune, edge-triggered on $30B2 ---- */
-        unsigned char step = sw_st[0xB2];
-        en = 0x03u;                       /* noise never sounds in attract */
+        /* ---- attract: title tune (4 voices) ---- */
         if (step != prev_music) {
             prev_music = step;
             if (step >= 0x80u) {
-                /* silent half of the 128/128 block: mute v1/v2/v3 */
-                APU(0x4000u) = P_CTRL_BASE;
-                APU(0x4004u) = P_CTRL_BASE;
+                /* silent half of the 128/128 block: AUDC1-4 <- 0 */
+                if (pulse_ctrl[0] != P_CTRL_BASE) {
+                    pulse_ctrl[0] = P_CTRL_BASE;
+                    APU(0x4000u) = P_CTRL_BASE;
+                }
+                if (pulse_ctrl[1] != P_CTRL_BASE) {
+                    pulse_ctrl[1] = P_CTRL_BASE;
+                    APU(0x4004u) = P_CTRL_BASE;
+                }
+                if (tri_on) { tri_on = 0; set_en(EN_BASE); }
+                noise_set(0, 0);
             } else {
                 unsigned idx = (unsigned)(step >> 2) & 31u;
-                pulse_write(0, pulse_period(mus_p1[idx]), 6);  /* AUDC1 $A6 */
-                pulse_write(1, pulse_period(mus_p2[idx]), 4);  /* AUDC2 $A4 */
-                tri_write(tri_period(mus_p3[idx]));            /* AUDC3 $A4 */
-                en |= 0x04u;
+                unsigned char v4 = (unsigned char)((((step & 0x07u) ^ 0xA7u)) & 0x0Fu);
+                /* voice 4 (BASS, AUDF4, vol 7..0) -> pulse 1, clean 50% square,
+                 * real POKEY pitch and scaled volume (round 3; was noise) */
+                pulse_note(0, pulse_period(mus_p4[idx]), vol6(v4));
+                /* voice 3 -> pulse 2 (vol 4 -> 10) */
+                pulse_note(1, pulse_period(mus_p3[idx]), TITLE_PVOL);
+                /* voice 1 -> triangle (period exact, fixed full level) */
+                tri_note(tri_period(mus_p1[idx]));
+                /* voice 2 folded; noise channel silent in the title tune */
             }
         }
-        set_en(en, 0);
         return;
     }
 
     /* ---- play ---- */
 
-    /* SFX envelopes: odd-$14 frames only, keyed on the counter change
-     * (pre-decrement index = current value + 1; see file header). */
+    /* ch1/ch2 envelope writes: the Atari SFX block runs on odd-$14 frames and
+     * writes table[PRE-decrement counter].  The port's ob_sfx_tick ran before
+     * this call, so current+1 is the index the Atari used; the write happens
+     * when the pre-decrement counter was nonzero. */
     if (f14 & 1u) {
         cur = sw_st[ST_SFX_SHOT];
-        if (cur != prev_shot84) {
-            unsigned idx = (unsigned)((unsigned)cur + 1u) & 31u;
-            pulse_write(0, pulse_period(shot_freq[idx]),
-                        (unsigned char)(shot_ctrl[idx] & 0x0Fu));
+        if (prev_shot84 || cur) {
+            unsigned pre = (unsigned)cur + 1u;
+            if (pre > 31u) pre = 31u;      /* safety; shot max pre = 31 */
+            shot_vol = (unsigned char)(shot_ctrl[pre] & 0x0Fu);
+            shot_nidx = shot_nidx_tab[pre];
         }
         cur2 = sw_st[ST_SFX_BOOM];
-        if (cur2 != prev_boom85) {
+        if (prev_boom85 || cur2) {
             unsigned pre = (unsigned)cur2 + 1u;
-            unsigned char freq, ctrl;
-            if (pre >= 32u) {            /* index-32 table edge (SND E3) */
-                freq = 0x22u;           /* $1F02[32] = $1F22[0] */
-                ctrl = 0x40u;           /* $1EE2[32] = $1F02[0] (vol 0) */
-            } else {
-                freq = boom_freq[pre];
-                ctrl = boom_ctrl[pre];
-            }
-            pulse_write(1, pulse_period(freq),
-                        (unsigned char)(ctrl & 0x0Fu));
+            if (pre >= 32u)                /* contiguous-table edge */
+                boom_vol = 0u;             /* AUDC2 = $40 -> volume 0 */
+            else
+                boom_vol = (unsigned char)(boom_ctrl[pre] & 0x0Fu);
         }
     }
     prev_shot84 = sw_st[ST_SFX_SHOT];
     prev_boom85 = sw_st[ST_SFX_BOOM];
 
-    /* ch3: periodic noise while a type-5/6 target lives ($0F1E block).
-     * The $22..$25 volume pattern is carried faithfully; the POKEY bit
-     * rate has no exact 2A03 equivalent (darkest noise index, above). */
-    if (gs_sound_ch3) {
-        APU(0x400Cu) = (unsigned char)(N_CTRL_BASE |
-                      (periodic3[f14 & 0x0Fu] & 0x0Fu));
-    } else {
-        APU(0x400Cu) = N_CTRL_BASE;
+    /* ch4 (type-7 special): pure tone AUDF4=$60, volume $A6..$A1 steps every
+     * 4 frames -> pulse 1 with the exact volume and pitch.  Only changed
+     * registers are written; the sequencer restarts once when the tone
+     * starts after silence. */
+    if (gs_sound_ch4) {
+        unsigned char v = (unsigned char)(periodic4[(f14 >> 2) & 0x0Fu] & 0x0Fu);
+        if (!ch4_on) {
+            ch4_on = 1;
+            ch4_vol = 0xFFu;
+            APU(0x4002u) = (unsigned char)(pulse_period(0x60u) & 0xFFu);
+            APU(0x4003u) = (unsigned char)(0xF8u | ((pulse_period(0x60u) >> 8) & 0x07u));
+        }
+        if (v != ch4_vol) {
+            ch4_vol = v;
+            pulse_ctrl[0] = (unsigned char)(P_CTRL_BASE | v);
+            APU(0x4000u) = pulse_ctrl[0];
+        }
+    } else if (ch4_on) {
+        ch4_on = 0;
+        pulse_ctrl[0] = P_CTRL_BASE;
+        APU(0x4000u) = P_CTRL_BASE;
     }
 
-    /* ch4: presence tone while slot-1 type 7 lives ($0F4A block).
-     * Triangle carries the exact $60 divider pitch; the $A6..$A1 volume
-     * descent has no triangle equivalent (fixed amplitude - G4 note). */
-    en = 0x03u;
-    if (gs_sound_ch4) {
-        tri_write(tri_period(0x60u));
-        en |= 0x04u;
+    /* ch3 (type 5/6): 5-bit-poly buzz, AUDF3=$2C, volume $1F22[$14 & 0F];
+     * one NES noise channel for three POKEY noise voices: ch2 boom
+     * (loudest) > ch1 shot > ch3 presence buzz. */
+    {
+        unsigned char v3 = gs_sound_ch3 ?
+            (unsigned char)(periodic3[f14 & 0x07u] & 0x0Fu) : 0u;
+        if (boom_vol)
+            noise_set(BOOM_NOISE_IDX, boom_vol);
+        else if (shot_vol)
+            noise_set((unsigned char)(shot_nidx & 0x0Fu), shot_vol);
+        else if (v3)
+            noise_set((unsigned char)(0x80u | CH3_NOISE_IDX), v3);  /* short mode */
+        else
+            noise_set(0, 0);
     }
-    if (gs_sound_ch3) en |= 0x08u;   /* halt bit in $400C holds the length */
-    set_en(en, 0);
+
+    /* play never uses the triangle; pulses 1/2 + noise stay enabled */
+    set_en(EN_BASE);
 }

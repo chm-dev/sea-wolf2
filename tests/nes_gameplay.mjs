@@ -14,7 +14,9 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { init, callTool, readBytes, writeBytes, sleep, symbolsFromNoi, requireSymbol } from './mcp_client.mjs';
+import { writeJsonFileRobust } from './robust_json.mjs';
 
 const ROM = path.resolve(process.env.NES_ROM ?? 'roms/seawolf2.nes');
 const NOI = path.resolve(process.env.NES_NOI ?? 'roms/seawolf2.noi');
@@ -152,8 +154,15 @@ await step(1);   /* divider wraps -> timer hits $00 -> round-end runs here */
 check('expiry: $3087 reaches $00', (await rd(ST + 0x87)) === 0x00);
 const modeAfter = await rd(OS + 6);
 check('expiry without qualification -> attract ($04C6=1)', modeAfter === 1, `mode=${modeAfter}`);
-check('timeout re-armed $8F00', (await rd(OS + 13)) === 0x8f && (await rd(OS + 12)) === 0x00,
-    `tout=${(await rd(OS + 13)).toString(16)}${(await rd(OS + 12)).toString(16)}`);
+/* The round-end frame re-arms the attract timeout to $8F00.  The mode is now
+ * attract and its loop keeps counting it down: depending on where the
+ * PpuFrame step lands relative to the NMI, one (or a few) attract frames may
+ * already have decremented it by the time the test reads it (observed
+ * $8F00 and $8EFF - a 1-frame difference, not a state bug), so accept the
+ * re-armed value or its first few countdown ticks. */
+const tout = ((await rd(OS + 13)) << 8) | (await rd(OS + 12));
+check('timeout re-armed $8F00 (+countdown)', tout <= 0x8f00 && tout >= 0x8ef8,
+    `tout=$${tout.toString(16)}`);
 const best = await readBytes(OS + 8, 3);
 const cur = [score[4], score[2], score[0]];   /* best = lo,mid,hi of P0 */
 check('best score copied (X=1 pass)', best[0] === cur[0] && best[1] === cur[1] && best[2] === cur[2],
@@ -169,10 +178,38 @@ await callTool('mesen_take_screenshot', { outputFile: path.resolve('shots/stage4
 await pad('');
 await stepBatched(5);
 
+/* ---- 9. golden-backed check (not self-derived) ----
+ * The checks above compare the port against the documented Atari models.
+ * This one replays the REAL Atari input timeline (tests/data/atari_trace_play_idle.json)
+ * frame-for-frame through the shared input-override harness and requires the
+ * RNG-independent state bytes (game bucket: initflag, wave counters,
+ * player-row counters, reload/ammo/cooldown, timer/div/elapsed, px, boats,
+ * OS mode/$04CB/timeout/level) to equal the reconstructed Atari state.
+ * requires: the trace file, the replay harness, and the same Mesen. */
+{
+    const golden = path.resolve('tests/data/atari_trace_play_idle.json');
+    if (!fs.existsSync(golden)) {
+        check('golden replay play_idle 120 frames (RNG-independent state == Atari)', false,
+            'tests/data/atari_trace_play_idle.json missing');
+    } else {
+        const r = spawnSync(process.execPath,
+            ['tests/nes_replay.mjs', 'play_idle', '--max-frames', '120',
+             '--json', path.resolve('tests/data')],
+            { env: process.env, encoding: 'utf8', timeout: 240000 });
+        const lines = ((r.stdout || '') + (r.stderr || '')).trim().split(/\r?\n/);
+        check('golden replay play_idle 120 frames (RNG-independent state == Atari)',
+            r.status === 0, lines[lines.length - 1]);
+    }
+}
+
 fs.mkdirSync('tests/data', { recursive: true });
-fs.writeFileSync(path.resolve('tests/data/nes_gameplay.json'),
-    JSON.stringify({ rom: ROM, check_count: results.length,
-        results: results.map(r => ({ name: r.name, ok: r.ok, detail: r.detail })) }, null, 1) + '\n');
+/* The results file can be mapped open by an external process on this host
+ * (writeFileSync -> UNKNOWN "user-mapped section open"); writeJsonFileRobust
+ * retries, then swaps a temp file in, and only WARNs if even that fails, so a
+ * results-file lock can no longer throw away a completed test run. */
+writeJsonFileRobust(path.resolve('tests/data/nes_gameplay.json'),
+    { rom: ROM, check_count: results.length,
+      results: results.map(r => ({ name: r.name, ok: r.ok, detail: r.detail })) });
 
 const failed = results.filter(r => !r.ok);
 console.log(failed.length ? `GAMEPLAY FAIL (${failed.length})` : 'GAMEPLAY PASS');

@@ -19,6 +19,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { init, callTool, readBytes, writeBytes, sleep, symbolsFromNoi, requireSymbol } from './mcp_client.mjs';
+import { writeJsonFileRobust } from './robust_json.mjs';
 
 const FRAMES = Number(process.argv[2] ?? 30);
 const ROM = path.resolve(process.env.NES_ROM ?? 'roms/seawolf2.nes');
@@ -90,13 +91,22 @@ check('vblank counter advances (sys_time $22)', st1 !== st0, `$22: ${st0} -> ${s
 check('frame pacing ~1:1', (gf1 - gf0) >= FRAMES - 8 && (gf1 - gf0) <= FRAMES + 2,
     `delta ${gf1 - gf0} vs ${FRAMES}`);
 
-/* 2. title nametable */
+/* 2. title nametable.  The HUD streaming owns NT rows 20/25/26 in every
+ * scene (nes_hud.c hud_row/hud_col, 32-column re-layout 2026-12-16) and
+ * writes the generated text blank glyph there while in attract, so those
+ * rows cannot equal the generated title map; they are blank on the real
+ * title frame and the text pipeline is covered by tests/nes_flow.mjs.
+ * NT row 16 (rank / high score) is title-only baked art, not HUD. */
+const HUD_ROWS = new Set([20, 25, 26]);
 const titleMap = cArray('src/nes/gfx_display_title.c', 'gd_title_map');
 const ntTitle = await readBytes(0x0000, titleMap.length, 'NesNametableRam');
 let bad = -1;
-for (let i = 0; i < titleMap.length; i++) if (ntTitle[i] !== titleMap[i]) { bad = i; break; }
-check('title nametable == gd_title_map', bad < 0,
-    bad < 0 ? `${titleMap.length} bytes` : `mismatch @${bad}: got ${ntTitle[bad]} want ${titleMap[bad]}`);
+for (let i = 0; i < titleMap.length; i++) {
+    if (HUD_ROWS.has((i / 32) | 0)) continue;
+    if (ntTitle[i] !== titleMap[i]) { bad = i; break; }
+}
+check('title nametable == gd_title_map (non-HUD rows)', bad < 0,
+    bad < 0 ? `${titleMap.length} bytes (HUD rows 20/25/26 skipped)` : `mismatch @${bad}: got ${ntTitle[bad]} want ${titleMap[bad]}`);
 const dtb = await readBytes(S('disp_tiles'), 2);   /* 16-bit: 256 tiles max */
 const dispTiles = dtb[0] | (dtb[1] << 8);
 check('title CHR tile count <= 256', dispTiles <= 256, `disp_tiles=${dispTiles}`);
@@ -111,11 +121,11 @@ check('play scene upload completes', upWait >= 0,
     upWait >= 0 ? `drained in ~${upWait} frames` : 'up_active never cleared');
 const playMap = cArray('src/nes/gfx_display_play.c', 'gd_play_map');
 const ntPlay = await readBytes(0x0000, playMap.length, 'NesNametableRam');
-/* The HUD owns cells on NT rows 16/21/26/27 and rewrites them after the
- * scene flood (nes_display.c: finish_scene_upload -> hud_invalidate), so
- * compare every other row strictly; those four rows are covered by the
- * dedicated HUD checks in nes_flow.mjs. */
-const HUD_ROWS = new Set([16, 21, 26, 27]);
+/* The HUD owns cells on NT rows 20/25/26 (final 32-column re-layout; see
+ * nes_hud.c hud_row/hud_col) and rewrites them after the scene flood
+ * (nes_display.c: finish_scene_upload -> hud_invalidate), so compare every
+ * other row strictly; those three rows are covered by the dedicated HUD
+ * checks in tests/nes_flow.mjs. */
 bad = -1;
 for (let i = 0; i < playMap.length; i++) {
     if (HUD_ROWS.has((i / 32) | 0)) continue;
@@ -169,9 +179,10 @@ check('title screenshot 256x240', pngT.readUInt32BE(16) === 256 && pngT.readUInt
 check('play screenshot 256x240', pngP.readUInt32BE(16) === 256 && pngP.readUInt32BE(20) === 240);
 
 fs.mkdirSync('tests/data', { recursive: true });
-fs.writeFileSync(path.resolve('tests/data/nes_display.json'),
-    JSON.stringify({ rom: ROM, frames: FRAMES, game_frames: [gf0, gf1],
-        dispTiles, max_sprite_line: maxLine, results }, null, 1) + '\n');
+/* retry/rename fallback: a mapped-open results file must not fail the run */
+writeJsonFileRobust(path.resolve('tests/data/nes_display.json'),
+    { rom: ROM, frames: FRAMES, game_frames: [gf0, gf1],
+      dispTiles, max_sprite_line: maxLine, results });
 
 const failed = results.filter(r => !r.ok);
 console.log(failed.length ? `DISPLAY FAIL (${failed.length})` : 'DISPLAY PASS');

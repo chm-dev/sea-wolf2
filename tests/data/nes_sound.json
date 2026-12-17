@@ -1,81 +1,162 @@
 {
- "rom": "C:\\dev\\AI\\!ATARI_PORTS\\sea-wolf2\\roms\\seawolf2.nes",
+ "rom": "C:\\dev\\AI\\!ATARI_PORTS\\sea-wolf2\\lead_probe_out\\lead_verify2\\final2.nes",
+ "sha256": "4D981DD5B04D8795F37C5E42595E547A836DA836A7EE4248648823AFF61DD29C",
+ "tag": "lead_listen2_final",
  "ring": {
-  "base": 1536,
-  "entries": 14,
-  "es": 18
+  "base": 1560,
+  "ne": 17,
+  "es": 28
  },
- "sampled_frames": 1682,
+ "renderer_validation": {
+  "states": 13,
+  "mismatches": 0,
+  "writes": 3
+ },
+ "title": {
+  "matched": 850,
+  "rows": 0,
+  "traceFrames": 852,
+  "dropped": 0,
+  "activeFrames": 468,
+  "audFail": 0
+ },
+ "titleStream": {
+  "stats": {
+   "records": 109,
+   "done": 0,
+   "frames": 252.2794110239922,
+   "writesPerFrame": 0.43206062499342807,
+   "hist": {
+    "0": 1,
+    "2": 6,
+    "3": 3,
+    "4": 1,
+    "6": 6,
+    "7": 2,
+    "10": 6,
+    "12": 74,
+    "14": 9,
+    "21": 1
+   },
+   "retrig": 5,
+   "soundingRetrig": 5,
+   "avoidable": 0,
+   "triangleWrites": 6,
+   "retriggerRate": 0.019819294724469177
+  },
+  "rms": [
+   7.073435616959766,
+   7.073550168070319,
+   8.803828435585057,
+   6.93235071345677
+  ],
+  "samples": 185122
+ },
+ "play": {
+  "matched": 1113,
+  "rows": 0,
+  "uncovered": 0,
+  "traceFrames": 1114,
+  "ch3Obs": 78,
+  "ch4Obs": 24,
+  "holdFrames": 0,
+  "audFrames": 1113,
+  "audFail": 0,
+  "stream": {
+   "records": 233,
+   "done": 0,
+   "frames": 1005.2791927603633,
+   "writesPerFrame": 0.23177640766662333,
+   "hist": {
+    "0": 5,
+    "2": 1,
+    "3": 1,
+    "12": 172,
+    "14": 54
+   },
+   "retrig": 1,
+   "soundingRetrig": 0,
+   "avoidable": 0,
+   "triangleWrites": 0,
+   "retriggerRate": 0
+  },
+  "rms": [
+   0.4097704338342773,
+   0,
+   0,
+   6.558528629147722
+  ]
+ },
  "results": [
   {
-   "name": "frame loop running",
+   "name": "software 2A03 renderer timing validated against Mesen APU state (paused frame steps, fresh reads)",
    "ok": true,
-   "detail": "game_frames=7"
+   "detail": "13/13 frame states match (pulse dutyPos/timer/volume/length, triangle seq/timer/linear/length, noise shift/timer/mode/volume/length), 3 APU writes replayed"
   },
   {
-   "name": "pulse control encoding (50% duty + constant volume on both pulses)",
+   "name": "title reference: real capture active steps are AUDC $A6/$A4/$A4/$A0|vol (4 pure-tone voices)",
    "ok": true,
-   "detail": "duty1=2 const1=true duty2=2 const2=true"
+   "detail": "333 step edges, 0 snapshot conflicts"
   },
   {
-   "name": "title active block: pulse1/2 = $08C1/$08E1 table periods, volumes 6/4, noise silent",
+   "name": "title tune vs real POKEY capture: all 4 voices/periods/volumes/mute blocks match",
    "ok": true,
-   "detail": "533 frames sampled, 0 bad"
+   "detail": "850 frames compared, 0 mismatches, steps seen active=128 silent=128 (want 128/128)"
   },
   {
-   "name": "title silent block (steps $80+): pulses + noise muted",
+   "name": "title audibility (real APU state): all 4 voices enabled, length counters loaded, volumes > 0 on every active frame",
    "ok": true,
-   "detail": "382 frames sampled, 0 bad"
+   "detail": "468 active frames checked, 0 frames with a silent voice"
   },
   {
-   "name": "title triangle: linear counter held at 127, sequencer advancing",
+   "name": "title write stream: no avoidable pulse retrigger ($4003/$4007 only on upper-period changes / after silence)",
    "ok": true,
-   "detail": "tlc==127 on all 533 active frames: true; distinct sequencer positions: 7"
+   "detail": "5 retriggers while sounding in 252.3 frames (0.020/frame), 0 avoidable; limit <= 7"
   },
   {
-   "name": "START -> INIT mute: pulse1/2 + noise volume 0 from the mode-change frame",
+   "name": "title write stream: no per-frame register churn (writes/frame <= 1.0, triangle not rewritten every frame)",
    "ok": true,
-   "detail": "21 play-mode frames from gf 1073; first: v1=0 v2=0 nz=0"
+   "detail": "0.43 writes/frame, triangle 6 writes (0.02/frame); registers $4000:1 $4002:6 $4003:3 $4004:1 $4006:6 $4007:2 $400A:6 $400C:74 $400E:9 $4015:1"
   },
   {
-   "name": "shot SFX: pulse1 follows $1EC2/$1EA2 at the pre-decrement index on odd frames",
+   "name": "title audible render (real APU write stream through the validated 2A03 renderer): all 4 voices audible",
    "ok": true,
-   "detail": "31 envelope writes, 0 bad, first pre=31"
+   "detail": "RMS raw channel output: pulse1=7.07 pulse2=7.07 triangle=8.80 noise/bass=6.93 (0 = silent); mixer RMS 0.1062"
   },
   {
-   "name": "shot SFX: ends silent (volume-0 tail)",
+   "name": "play reference: real capture $14 phase/patterns for ch3/ch4 derived (all 16 entries filled)",
    "ok": true,
-   "detail": "97 tail frames, all v1=0: true"
+   "detail": "phase mod 64=2; ch3 pattern=22 22 23 24 25 24 23 22 22 22 23 24 25 24 23 22; ch4=a1 a1 a6 a6 a5 a5 a4 a4 a3 a3 a2 a2 a2 a2 a1 a1"
   },
   {
-   "name": "boom SFX: pulse2 follows $1EE2/$1F02 incl. the index-32 edge write",
+   "name": "START -> INIT mute: first play frame all volumes 0, triangle off",
    "ok": true,
-   "detail": "48 writes, 0 bad, first pre=32 (edge32 observed: true; firstBoom gf=1622 p2=230 v2=0)"
+   "detail": "gf 32: p1=0 p2=0 nz=0 tri.lc=0"
   },
   {
-   "name": "boom SFX: ends silent (volume-0 tail)",
+   "name": "play SFX/tone vs real POKEY capture: shot, boom, ch3/ch4 patterns, priority, periods, volumes",
    "ok": true,
-   "detail": "25 tail frames, all v2=0: true"
+   "detail": "1113 play frames compared vs captured register variants, 0 mismatches, 0 uncovered states, 87 distinct (sfx84,sfx85) states, 0 history-hold re-arm frames; phase delta=8 (mod 64); first shot gf=44, first boom gf=95"
   },
   {
-   "name": "ch3 noise: volume follows $1F22[$14 & $0F] while type 5/6 present",
+   "name": "play audibility (real APU state): noise and ch4-pulse voices enabled with length counters loaded whenever expected non-zero",
    "ok": true,
-   "detail": "22 ch3 frames, 0 bad"
+   "detail": "1113 frames with a noise/ch4 voice expected, 0 frames with the channel silent (length counter 0 or disabled)"
   },
   {
-   "name": "ch3 noise: silent again once no type 5/6 target is present",
+   "name": "ch3/ch4 supplement: planted type-5/type-7 presence observed (real-capture patterns checked)",
    "ok": true,
-   "detail": "nz=0 ch3=0 nz=0 ch3=0 nz=0 ch3=0"
+   "detail": "ch3 flag frames=78 (vol>0=78), ch4 flag frames=24 (vol>0=24), plant at n=1004"
   },
   {
-   "name": "ch4: triangle sequencer running + linear counter held while slot-1 type 7 present",
+   "name": "play audible render (real APU write stream through the validated 2A03 renderer): noise SFX audible",
    "ok": true,
-   "detail": "30 frames, 12 distinct sequencer positions, tlc127=true"
+   "detail": "noise channel RMS=6.56 over 289619 non-zero samples of 737667; 172 $400C volume writes, 54 $400E period writes; header noise length=30"
   },
   {
-   "name": "ch4: presence flag clears when the target goes",
+   "name": "pulse control encoding (50% duty, constant volume) on real APU state",
    "ok": true,
-   "detail": "24 post-clear frames"
+   "detail": "duty1=2 const1=true duty2=2 const2=true noiseLen=30"
   }
  ]
 }

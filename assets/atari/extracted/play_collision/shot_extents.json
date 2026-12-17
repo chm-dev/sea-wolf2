@@ -1,0 +1,72 @@
+{
+ "source": "golden traces (state) + extracted image/charset",
+ "slots": {
+  "0-3": {
+   "player": 0,
+   "pmg": "missile M0-M3",
+   "hpos_register": "HPOSM0-3 ($D004-$D007 writes) <- $302B-$302E at $0A2C",
+   "x_px_left": "(shotX-48)*2",
+   "width_px": 4,
+   "shape_source": "CH4-independent shape tables $1F42/$1F4A/$1F52 masked per slot with $1F76+s (set: 03 0C 30 C0) / $1F7E+s (clear: FC F3 CF 3F), stored in PMG page $33 at offset=shadow",
+   "y_top": "shadow-16 (shadow=$3013+s)",
+   "rows": "5 for shadow>= $68 (FF FF FF FF FF), 4 below (AA AA AA AA); shadow>= $90 -> FF otherwise AA",
+   "on_screen_width": "4 px when shadow>= $90 (FF -> bits 11), 2 px otherwise (AA -> bits 10)",
+   "colour": "$00 black (observed)",
+   "occlusion": "behind the playfield (PRIOR $11): visible only where PF=0"
+  },
+  "4-7": {
+   "player": 1,
+   "pmg": "player P0-P3",
+   "hpos_register": "HPOSP0-3 ($D000-$D003 writes) <- $302F-$3032 by the DLI (after the VBI writes cloud HPOS $303B-$303E)",
+   "x_px_left": "(shotX-48)*2",
+   "width_px": "4 (C0) / 2 (80) = leftmost 2 bits of the 16-px player",
+   "shape_source": "shape table $1F42/$1F4A/$1F52 AND $C0, stored in PMG pages $34-$37 at offset=shadow",
+   "y_top": "shadow-16 (shadow=$3017+s)",
+   "rows": "5/4 as above",
+   "colour": "$2A gold (observed)",
+   "occlusion": "behind the playfield"
+  }
+ },
+ "timing": "shadow <- life happens in the glyph blocks ($0A3E/$0A8C) before the scan, so the scan reads life_{n-1}+4 and the glyph of display n sits at life_{n-1}-16. The glyph shape band (FF>= $90, AA>= $68) is chosen from the same value.",
+ "shapes": {
+  "$1F42": {
+   "life_band": ">= $90",
+   "bytes": [
+    "$FF",
+    "$FF",
+    "$FF",
+    "$FF",
+    "$FF",
+    "$00",
+    "$00",
+    "$00"
+   ]
+  },
+  "$1F4A": {
+   "life_band": ">= $68",
+   "bytes": [
+    "$AA",
+    "$AA",
+    "$AA",
+    "$AA",
+    "$AA",
+    "$00",
+    "$00",
+    "$00"
+   ]
+  },
+  "$1F52": {
+   "life_band": "< $68",
+   "bytes": [
+    "$AA",
+    "$AA",
+    "$AA",
+    "$AA",
+    "$00",
+    "$00",
+    "$00",
+    "$00"
+   ]
+  }
+ }
+}

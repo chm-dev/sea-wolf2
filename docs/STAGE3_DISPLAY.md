@@ -286,3 +286,212 @@ picture — they live outside the mode-2/4 screen rows the row model covers
 classic PMG players either); the NES scene therefore shows hills/sea/text/
 HUD without them. Native Mesen screenshots remain unusable on this host;
 the PPU-readback renders (`build/diag/ppu_render_*.png`) are the evidence.
+
+## 12. Palette / universal-backdrop fix (2026-12-16, palette-fix task)
+
+Supersedes the greedy set-cover description in §1 item 4 and the palette
+tables / expected colours in §8-§11. Scope: `tools/gen_nes_display.py`, the
+independent renderers, both generated scenes; no gameplay/runtime source
+change (the 16-byte scene palette still uploads byte-identically through
+`gd_*_pal`).
+
+### Root cause
+NES PPU rule: a BG cell's colour index 0 ALWAYS displays the universal
+backdrop `$3F00`, whatever the drawing palette's own entry 0 holds. The old
+generator put per-cell colours at entry 0 of every palette, and
+`tools/render_scene.py` read `pram[p*4+ci]` for ci=0, so the static render
+looked right while the real Mesen title lost the flat sky band and the hills
+(they rendered as backdrop sea) and the water gradient collapsed (0x96/0x98
+both NES 0x11). The old GTIA->NES table was the FCEUX-ish "common 64-entry"
+palette, not Mesen's.
+
+### Measured palette + approved allocation
+`MESEN_PAL` is the 64-entry Mesen default master palette measured with
+`mesen_get_palette` after writing 0x00..0x3F to palette RAM (2026-12-16);
+the same table is in `tools/render_scene.py`, `tools/check_palette_fit.py`,
+`tools/lead_offline_render.py`, `tools/ppu_composite.mjs` and
+`tests/nes_title_pixels.mjs`. Explicit GTIA->NES mapping (`GTIA_TO_NES`,
+user-approved 2026-12-16 20:55, sky collapsed to one orange):
+
+| GTIA | meaning | NES | Mesen RGB |
+|---|---|---|---|
+| 0x94 / 0x96 / 0x98 | water dark / mid / light | 0x01 / 0x11 / 0x21 | (0,42,136) / (21,95,217) / (100,176,255) |
+| 0x36 / 0x38 / 0x3A / 0x3C | sky (all four bands) | 0x17 | (153,78,0) |
+| 0xC4 | hills | 0x0A | (0,82,0) |
+| 0x2E | sun | 0x38 | (228,229,148) |
+| 0x0C | clouds / snow caps | 0x3D | (184,184,184) |
+| 0x2A | gold | 0x27 | (234,158,34) |
+| 0x04 | grey / title text ink | 0x2D | (173,173,173) |
+| 0x24 | brown trim | 0x07 | (86,29,0) (kept distinct) |
+| 0x00 | black / HUD ink | 0x0D | (0,0,0) |
+
+Other GTIA values fall back to the nearest entry in `MESEN_PAL`. This is
+**11 distinct NES colours including the backdrop** (10 non-backdrop). The
+initial proposal kept four sky bands and merged brown into 0x17 (13 distinct
+colours); the user approved collapsing the sky to a single orange so the water
+triple and grey/brown/black keep distinct slots.
+
+### Four palettes (PPU-legal)
+Every palette is `[backdrop 0x21, c1, c2, c3]`; entry 0 is the universal
+backdrop, so a cell may use only the backdrop + 3 non-backdrop colours.
+Slots 0-2 are picture palettes, slot 3 is the HUD engine palette:
+
+- slot 0 `[21, 01, 0A, 38]` - water / hills / sun
+- slot 1 `[21, 01, 11, 2D]` - water boundary + title-text ink
+- slot 2 `[21, 0A, 17, 3D]` - hills / sky / cloud caps
+- slot 3 `[21, 0D, 07, 27]` - engine = `[backdrop, ink 0x0D, e1=0x07 brown, e2=0x27 gold]`
+
+HUD row fill = 0x21 (masked HUD cells flattened to the backdrop; the engine
+palette's entry 0 is the fill, entry 1 the streamed glyph ink 0x0D). Title
+engine palette + 3 picture palettes = 4 total; the engine palette is reserved
+for HUD-owned cells on both scenes. Why these triples: 12 non-backdrop slots
+for 10 colours leaves 2 duplicates, while the cell layout needs 0x2D with 0x11
+(title text), 0x01 with 0x11 (water boundary), 0x01 with 0x0A (hills over
+water), and 0x0A with 0x17/0x3D (sky/hills/cloud caps). A 13-colour
+allocation (0x2D in both the engine and text palettes plus all four sky
+colours) needs 13 non-backdrop slots and does not fit. The design was chosen
+by an exact search over engine triples x three picture triples (fold cost =
+recoloured pixels; a picture cell may use a palette only if it keeps >=25% of
+the cell and one of its dominant colours). Engine `[21,0D,07,27]` beat
+`[21,0D,2D,27]` because it avoids duplicating 0x2D; the search picked the same
+design for title and play.
+
+### Folding (in-cell only)
+`quantize_cells()` (rewritten; the old global >4-colour fold is gone) assigns
+each 16x16 cell and folds only colours outside the assigned palette, inside
+that cell: recoloured to the nearest kept non-backdrop colour (CIELAB; never
+the backdrop, never globally). Play's pre-shifted scroll strips fold the same
+way into the destination cell's palette (`scroll_folded_pixels`). Residual
+folds (complete list in `build/stage3/*_report.json`):
+
+- title: folded_pixels 07:131 17:140 27:21 2D:343 38:5 (total 640 px), 24 cells
+- play: 07:60 17:140 27:6 2D:241 38:5 (total 452 px), 22 cells; scroll strips 2D:268
+
+All 11 colours remain displayed. Visible trade-offs: grey 0x2D folds inside
+HUD-adjacent sub/boat cells assigned the engine palette (0x2D stays in the
+title text and sub cells assigned slot 1); brown/gold trim folds in the surface
+boat cells over water/hills (e.g. cells (3,4..6), (4,9), (4,10); the boats keep
+their grey hulls); the few 0x17 sky corner pixels in cells (3,0), (3,7), (3,8)
+and (3,15) fold into hills/cream; 5 sun pixels in cells (2,7), (2,8) fold.
+Hills, cloud caps, sun, the three water blues, sky, title text and all HUD
+colours are preserved (0x0A folded = 0).
+
+### New expected values (real Mesen frame; bands unaffected by animation shift)
+Title and play real frames (256x240, scene at y=8), modal RGB per row:
+y 8-41 `#994E00` (0x17 sky); y 42-52 modal `#005200` (hills 0x0A; sun 0x38
+`#E4E594` at y 48-52, cloud caps 0x3D `#B8B8B8` at y 33-39, sky 0x17 still
+534 px in 42-52); y 53-89 `#002A88` (0x01 dark water); y 90-137 `#155FD9`
+(0x11 mid water); y 138-199 `#64B0FF` (0x21 light water / backdrop), aggregate
+y 138-223 modal `#64B0FF`. HUD streamed rows y 200-215 have black modal at
+207 and 215 (text). All 11 colours are present; title text ink 0x2D 3027 px.
+Report values: both scenes `distinct_nes_colours=11`, `backdrop=33`,
+`attr_merges=0`, `tile_conflicts=0`, `palette_fallbacks=0`,
+`fold_fallbacks=0`, palettes `[[33,1,10,56],[33,1,17,45],[33,10,23,61],
+[33,13,7,39]]`. Title: unique_tiles 195, gt_base 146, CHR 3120 B,
+scroll_variants 0. Play: unique_tiles 115, gt_base 66, CHR 1840 B,
+scroll_variants 4. (Counts from the pre-decode-fix title f1 / play f1 frames;
+a later HSCROL-window decode fix shifts rows horizontally, not the palette
+design.)
+
+### Evidence + reproduction
+All under `shots/gates/title_palette/` (git-ignored): `nes_title.png`,
+`nes_play.png` (real Mesen frames via `tests/lead_gate_shot.mjs` 2500 9320 /
+`tests/lead_gate_play.mjs` 2000 9320 on our own Mesen, port 9320, stopped
+afterwards), `title_side_by_side.png`, `play_side_by_side.png` (Atari crop
+x8..327 | NES active 256x216), `bands_title.json`, `bands_play.json` (per-row
+modal RGB + checks + palette-normalised label-match diff stats: title 83.61%,
+play 89.75% - diagnostic only), `ppu_readback.json` (live `NesPpuMemory`:
+`$3F00=0x21` and `$3F04/08/0C=0x21`; BG palette 16/16 =
+`21 01 0a 38 21 01 11 2d 21 0a 17 3d 21 0d 07 27`; attributes 64/64; CHR
+3120 B; nametable 887/960 outside the streamed HUD rows 20/25/26; frame
+stable at 151), `old_render_title.png`/`old_render_play.png` (pre-fix
+renderer/tables), `new_render_title.png`/`new_render_play.png` (fixed
+renderer), and `negative_control.txt`.
+
+Negative control: pre-fix real frame `shots/remediation/gate_title_v9.png`
+modal bands: y0-25 `#155FD9` sea (0x36 sky band missing), y26-33 `#994E00`,
+y34-41 `#FE8170`, y42-52 `#155FD9` sea (green hills missing), y53-89
+`#007C8D` (0x1C teal) and y90+ `#155FD9` (0x96/0x98 merged at 0x11). Old
+render_scene bands on the old tables: y0-25 `#AC7C00`, y26-33 `#E45C10`,
+y34-41 `#F87858`, y42-47 `#005800`, y48-52 `#0078F8`, y53-89 `#008888`,
+y90+ `#0078F8`; new render: y8-41 `#994E00`, y42-52 `#005200`, y53-89
+`#002A88`, y90-137 `#155FD9`, y138+ `#64B0FF`.
+
+Re-run:
+`node tests/lead_palette_readback.mjs <abs rom> <abs ppu_readback.json> 2500 9320`;
+`python tools/check_palette_gate.py --name title --nes <png> --atari shots/recon/atari_title_attract.png`;
+`python tools/check_palette_gate.py --name play --nes <png> --atari shots/recon/atari_play_idle.png`.
+Checks re-run green: check_decode_structure (STRUCTURE PASS), check_text_ink
+(TEXT-INK CHECK: PASS), check_scene_decode (CHECK PASS), check_palette_fit
+(FEASIBLE; `palette_fit.json` regenerated with the measured Mesen table),
+`tests/host_gameplay.ps1` (340 frames, 0 mismatching, HOST PARITY PASS),
+`./build.ps1` BUILD OK (ROM 65,552 B, free RAM 664 B), and
+`node tests/nes_title_pixels.mjs` (TITLE-PIXELS PASS: live PPU palette /
+attribute / nametable / CHR == generated; live render == generated render).
+
+### Title attract boat sprites (2026-12-16 evening, before session close)
+
+- Title background rows 6..11 (image rows 48..95) now bake flat water only; the three f1 boats
+  are extracted by `tools/gen_nes_display.py` into `src/nes/gfx_title_boats.{c,h}` (19 8x8 sprite
+  tiles, 38 sprites, palette [0x21,0x2D,0x07,0x27]) and animated as OAM entries 0..37 in
+  `src/nes/nes_display.c` (raw attribute 0x02 = front + sprite palette 2 at $3F18; boot plan
+  uploads the tiles at sprite PPU $00F0, bank 0).  Motion: 1 NES px on 4 of every 5 frames;
+  schedule per 400-frame period: boat0 LEFT->RIGHT at t=115, boat1 LEFT->PAUSE at 204->RIGHT at
+  273, boat2 RIGHT->PAUSE at 158->LEFT at 279 (t = scene frame, 0 = title_attract f1).  Play
+  branch hides OAM 17..63.  Title scene report: `GD_TITLE_CHR_TILES` 173 = 124 scene + 49
+  glyphs, `GD_TITLE_GT_BASE` 124, tile_conflicts 0, folded_px_total 192.
+- Real-frame evidence: `shots/gates/title_anim/nes_title_boats_settle.png` (three boats visible);
+  `python tools/check_palette_gate.py --name title ...` -> PALETTE-GATE title PASS.
+  Motion schedule / OAM / play-leak / negative control remain to be verified (see
+  `docs/TITLE_ANIMATION_PLAN.md` section 7).
+
+## 13. Session 3 (2026-12-16 evening): HSCROL decode fix, user skyline edit, 10-colour re-allocation, title boat sprites
+
+Supersedes §12 where they conflict (11 colours / 0x38 / the §12 palette tables and expected
+values). Authoritative state at session end:
+
+- **HSCROL decode** (see `docs/ATARI_RE_SPEC.md` §3.3): mode-4 DL bit-4 rows (`$54/$D4`, rows
+  7-12/21-24) show source window `8*LMS + 32 - 2*counter` px, 44-byte fetch. Verified live:
+  title rows 6-11 15360/15360 px, play rows 20-23 10240/10240 vs the real Altirra end shots.
+  `tools/analyse_display.py`, `tools/atari_dlkit.py::mode4_pixel/mode2_pixel`,
+  `tools/count_display_variants.py`. Both scenes regenerated; this moved rows 6-11 and 20-23
+  by 25.6 NES px (the old play scene was wrong there too). Decode checks now pass on the fixed
+  decoder; `compare_display.py` title frame 1 vs the phase-unknown capture is diagnostic only.
+- **User skyline edit** (their marked-up NES reference image, 2026-12-16): flat orange sky (one
+  colour), **gold horizon band** (`0x27`) in place of the old yellow/sun band, rightmost hill
+  sloping down to the water mirroring the left side. Encoded as `SKYLINE_PATCH` in
+  `tools/gen_nes_display.py` (149 px in active rows 36..44; 124 sky->gold, 20 hill-slope swaps,
+  5 sun->sky), applied to BOTH scenes (their background rows 0..44 are identical). The Atari
+  sun GTIA 0x2E now maps to NES 0x27; NES 0x38 yellow is no longer used. Intentional
+  differences from the Atari: single sky colour, full-width gold horizon band, hill slope.
+  The title real frame equals the user's image in rows 32-49 (`nes_title_final.png`).
+- **Colours + palettes** (10 NES colours incl. backdrop; 9 non-backdrop): backdrop 0x21,
+  water 0x01/0x11/0x21, sky 0x17 (0x36/0x38/0x3A/0x3C), hills 0x0A (0xC4), horizon+sun+gold
+  0x27 (0x2E/0x2A), clouds 0x3D (0x0C), grey 0x2D (0x04), brown 0x07 (0x24), black 0x0D
+  (0x00, shared HUD ink). Re-derived on the corrected art: slots 0-2 `[21,01,0A,27]`
+  `[21,01,11,2D]` `[21,0A,17,3D]`, slot 3 engine `[21,0D,07,2D]`. The horizon cells (row band
+  y 40-55) hold exactly {01,0A,27}, the sky/hills cells {0A,17,3D}; all 9 colours are kept.
+  `quantize_cells` now folds engine cells whose picture half holds none of the engine triple's
+  colours to the nearest engine colour (cell (12,9) gold -> 2D), so `palette_fallbacks=0`.
+  Reports: title/play distinct_nes_colours 10, backdrop 33, attr_merges 0, tile_conflicts 0,
+  palette_fallbacks 0, folded_px_total 227 (folds 07:7, 27:106, 2D:114: semi-transmitted gold
+  boat pixels/HUD cells; 2D folded in text/boat cells). Title unique_tiles 173 = 124 scene +
+  49 glyphs (gt_base 124), CHR 2768 B; play 119 = 70+49 (gt_base 70), CHR 1904 B, 4 scroll
+  variants. Title scene report includes `title_boats` (19 tiles, 38 sprites, palette
+  [33,45,7,39], x0 40/112/136, y0 55/71/87, art 6..50/6..50/0..44).
+- **Title boat sprites**: see the "Title attract boat sprites" note in §12 and
+  `docs/TITLE_ANIMATION_PLAN.md` §7. Boot plan uploads 304 B of boat CHR at sprite PPU $00F0
+  and the 4-byte palette at $3F18 (sprite palette 2); OAM 0..37 raw attr 0x02 (front, palette 2),
+  GBDK y = screen y - 1; play hides OAM 17..63. 400-frame direction schedule; 0.8 px/frame
+  intended (1 px on 4 of 5).
+- **Verification at session end** (real Mesen, own PIDs stopped): BUILD OK 65,552 B, free RAM
+  628 B, SHA-256 3311D041...; check_decode_structure/check_text_ink/check_scene_decode PASS;
+  host parity 340/0; palette gates title+play PASS on the final frames
+  (`shots/gates/title_anim/nes_title_final.png`, `nes_play_final.png`,
+  `shots/gates/title_anim/palette_title/`, `palette_play/`); lead OAM check: title boats y
+  55/71/87 props 0x02, x 5/69/179 -> 1/65/183 over 9 frames, play OAM 17..63 y=248.
+- **Open (user-reported at session end; see BUGS&FEATS + HANDOFF, do not assume fixed):** right
+  (gold) sub tile off; title ships must move only one way through the screen (currently
+  reverse/pause/re-enter); title animation moved only ~0.44-0.5 px/frame in the lead capture
+  (possible 30 Hz title loop); play sprite prop 0x20 vs palette $3F14 suspicion. Gameplay and
+  sound rewrites are the next session's main tasks.

@@ -7,7 +7,12 @@
  *   2. SELECT / OPTION edges drive $04C7 (last player) / $04CE (level);
  *   3. START enters play mode and the play scene;
  *   4. the runtime text engine mirrors state: score rows (both players),
- *      timer, ammo/RELOAD, rank word, high-score digits, bonus message row;
+ *      timer, ammo/RELOAD, labels, bonus message row.  FINAL layout
+ *      (32-column re-layout, 2026-12-16; nes_hud.c hud_row/hud_col):
+ *      NT row 20 = bonus message + threshold, NT row 25 = labels,
+ *      NT row 26 = values.  The rank word / high-score row is title-only
+ *      (baked in the title map) and is no longer shown in play, so it is
+ *      not checked here (nes_smoke/nes_display cover the title nametable);
  *   5. mode back to attract returns the title scene;
  *   6. START during play re-inits (round counter cleared).
  * State is poked through CPU RAM (mesen_write_memory) where the original
@@ -18,14 +23,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { init, callTool, readBytes, writeBytes, sleep, symbolsFromNoi, requireSymbol } from './mcp_client.mjs';
+import { writeJsonFileRobust } from './robust_json.mjs';
 
 const ROM = path.resolve(process.env.NES_ROM ?? 'roms/seawolf2.nes');
 const SYM = symbolsFromNoi(path.resolve(process.env.NES_NOI ?? 'roms/seawolf2.noi'));
 const S = n => requireSymbol(SYM, n);
 const OS = S('sw_os'), ST = S('sw_st');
 
-/* engine row -> nametable row, and the generated glyph map */
-const NT_ROW = { 15: 16, 20: 21, 25: 26, 26: 27 };
+/* HUD cells are addressed by NT row directly (nes_hud.c hud_row/hud_col):
+ * row 20 = bonus message (cols 0..22), row 25 = labels, row 26 = values. */
 function cArray(file, name) {
     const src = fs.readFileSync(file, 'utf8');
     const m = src.match(new RegExp(`const (?:unsigned )?char ${name}\\[[^\\]]*\\] = \\{([\\s\\S]*?)\\};`));
@@ -90,10 +96,16 @@ check('START enters play mode ($04C6=0)', (await u8(OS + 6)) === 0);
 check('play scene loaded', (await u8(S('disp_scene'))) === 1);
 
 /* 4. engine mirrors state: the pokes below drive the real engine path and
- * the nametable readback verifies what the Stage 5 NMI uploader wrote
- * (the Stage 4 GBDK-queue corruption that forced these SKIPs is gone -
- * see docs/STAGE5_FIX_NOTES.md).  HUD rows drain at <=6 tiles/vblank;
- * 20 frames is ample for the ~45 changed cells. */
+ * the nametable readback verifies what the HUD/NMI uploader wrote (see
+ * docs/STAGE5_FIX_NOTES.md).  FINAL HUD layout (nes_hud.c hud_row/hud_col,
+ * 32-column re-layout):
+ *   NT row 20 cols 0..18 = "NEXT BONUS TIME AT " (the trailing blank is a
+ *     cell too), cols 19..22 = threshold digits (hi $30AF first);
+ *   NT row 25 = labels: P0 [SCORE] 0..6, [TIME] 13..18, P1 [SCORE] 25..31;
+ *   NT row 26 = values: P0 score 0..7, P0 pips/RELOAD 8..13, timer 15..16,
+ *     P1 pips/RELOAD 18..23, P1 score 24..31.
+ * The incremental HUD sweep queues 12 cells/frame and the NMI drains 6
+ * tiles/vblank, so 40 frames is ample for the ~50 changed cells. */
 await poke(OS + 0, 0x12, 0x00, 0x34, 0x00, 0x56, 0x00);   /* p0 12/34/56 */
 await poke(OS + 1, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00);   /* p1 zeroed   */
 await poke(OS + 8, 0x01, 0x00, 0x00);                     /* best = 000001 */
@@ -103,7 +115,7 @@ await poke(ST + 0x42, 0);                                 /* p1 ammo 0 */
 await poke(ST + 0x3F, 1);                                 /* p0 RELOAD */
 await poke(S('gs_msg'), 1);                              /* message latch */
 await poke(ST + 0xAE, 0x25); await poke(ST + 0xAF, 0x34);
-await step(20);
+await step(40);
 
 const rowOf = async r => (await readBytes(r * 32, 32, 'NesNametableRam'));
 const cells = (row, from, to) => row.slice(from, to + 1);
@@ -113,61 +125,65 @@ function checkCells(name, got, want) {
         eq(got, want) ? `${got.length} cells @row`
             : `got ${got.map(b => '0x' + b.toString(16))} want ${want.map(b => '0x' + b.toString(16))}`);
 }
+const INV = 0x80;                          /* inverse blank (block) */
+const digits6 = (b0, b1, b2) => {
+    const out = [];
+    for (const v of [b0, b1, b2]) out.push(want(0x90 + ((v >> 4) & 0x0f)), want(0x90 + (v & 0x0f)));
+    return out;
+};
+const scoreCells = (b0, b1, b2) => [want(INV), ...digits6(b0, b1, b2), want(INV)];
+const RELOAD = [0x32, 0x25, 0x2C, 0x2F, 0x21, 0x24].map(want);
+const pips6 = (reload, ammo) => reload ? RELOAD
+    : [0, 1, 2, 3].map(c => want(c < (ammo > 4 ? 4 : ammo) ? 0x01 : 0x00)).concat([want(0), want(0)]);
+const SCORE_LBL = [INV, 0xB3, 0xA3, 0xAF, 0xB2, 0xA5, INV].map(want);
+const TIME_LBL = [INV, 0xB4, 0xA9, 0xAD, 0xA5, INV].map(want);
+const MSG = [0x2E, 0x25, 0x38, 0x34, 0x00, 0x22, 0x2F, 0x2E, 0x35, 0x33, 0x00,
+             0x34, 0x29, 0x2D, 0x25, 0x00, 0x21, 0x34, 0x00].map(want);
 
-/* row 27 (Atari 26): inverse-video digits (code 0x90+n), pips, RELOAD */
-const r27 = await rowOf(NT_ROW[26]);
-/* The game logic re-derives some display fields every frame: the poked
- * score bytes OS+2/OS+4 and the reload flag were observed back at their
- * internal values right after the poke (2026-12-16).  Expectations for
- * those cells are therefore computed from the live state read back after
- * settling - the check still verifies the state->tile->PPU pipeline. */
+/* row 26 (values) */
+const r26 = await rowOf(26);
 const osLive = await readBytes(OS, 6);
-const scoreCells = [];
-for (let k = 0; k < 3; k++) {
-    scoreCells.push(want(0x90 + ((osLive[2 * k] >> 4) & 0x0f)),
-                    want(0x90 + (osLive[2 * k] & 0x0f)));
-}
-checkCells('HUD row26: p0 score digits (live state)', cells(r27, 0, 5), scoreCells);
-/* timer is LIVE: the round countdown ticks during the settle window
- * (observed 0x75 -> 0x74 once mid-test), so accept the digits of the
- * value read now or of one tick earlier */
+checkCells('HUD row26: p0 score + inverse pads (live state)', cells(r26, 0, 7),
+    scoreCells(osLive[0], osLive[1], osLive[2]));
+checkCells('HUD row26: p1 score + inverse pads (live state)', cells(r26, 24, 31),
+    scoreCells(osLive[3], osLive[4], osLive[5]));
+/* timer is LIVE: the round countdown ticks during the settle window, so
+ * accept the digits of the value read now or of one tick earlier */
 const tv = (await readBytes(ST + 0x87, 1))[0];
 const texp = v => [want(0x90 + ((v >> 4) & 0x0f)), want(0x90 + (v & 0x0f))];
-const tgot = cells(r27, 14, 15);
+const tgot = cells(r26, 15, 16);
 check('HUD row26: round timer (live)', eq(tgot, texp(tv)) || eq(tgot, texp((tv - 1) & 0xff)),
     `got ${tgot.map(b => '0x' + b.toString(16))} timer=0x${tv.toString(16)}`);
-checkCells('HUD row26: p0 ammo pips (2 of 4)', cells(r27, 17, 20),
-    [want(0x01), want(0x01), want(0x00), want(0x00)]);
-/* reload flag: the game clears it when it processes the state, so check
- * against the live flag (letters when set, blanks when clear) */
+/* pips/RELOAD: the game clears the reload flag and refills ammo as it
+ * processes the state, so compute the expected cells from the live flags
+ * read immediately after the nametable (letters when reload, else pips) */
 const rlA = (await readBytes(ST + 0x3F, 1))[0];
 const rlB = (await readBytes(ST + 0x40, 1))[0];
-checkCells('HUD row26: RELOAD word (live flag)', cells(r27, 26, 31),
-    (rlA || rlB) ? [0x32, 0x25, 0x2C, 0x2F, 0x21, 0x24].map(want)
-                 : [0, 0, 0, 0, 0, 0].map(want));
+const amA = (await readBytes(ST + 0x41, 1))[0];
+const amB = (await readBytes(ST + 0x42, 1))[0];
+checkCells('HUD row26: p0 pips / RELOAD (live)', cells(r26, 8, 13), pips6(rlA, amA));
+checkCells('HUD row26: p1 pips / RELOAD (live)', cells(r26, 18, 23), pips6(rlB, amB));
 
-/* row 26 (Atari 25): inverse-video labels */
-const r26 = await rowOf(NT_ROW[25]);
-checkCells('HUD row25: SCORE label', cells(r26, 1, 5),
-    [0xB3, 0xA3, 0xAF, 0xB2, 0xA5].map(want));
-checkCells('HUD row25: TIME label', cells(r26, 12, 15),
-    [0xB4, 0xA9, 0xAD, 0xA5].map(want));
+/* row 25 (labels) */
+const r25 = await rowOf(25);
+checkCells('HUD row25: p0 [SCORE] label', cells(r25, 0, 6), SCORE_LBL);
+checkCells('HUD row25: [TIME] label', cells(r25, 13, 18), TIME_LBL);
+checkCells('HUD row25: p1 [SCORE] label', cells(r25, 25, 31), SCORE_LBL);
 
-/* row 16 (Atari 15): rank word (level=1 -> ENSIGN from the OPTION above)
- * + high-score digits (normal video, 000001) */
-const r16 = await rowOf(NT_ROW[15]);
-checkCells('row15: rank word ENSIGN', cells(r16, 1, 7),
-    [0x25, 0x2E, 0x33, 0x29, 0x27, 0x2E, 0x00].map(want));
-checkCells('row15: high score 000001', cells(r16, 25, 30),
-    [0x10, 0x10, 0x10, 0x10, 0x10, 0x11].map(want));
+/* row 20 (Atari 20): bonus message text + threshold (live ST $30AE/$30AF) */
+const r20 = await rowOf(20);
+checkCells('HUD row20: NEXT BONUS TIME AT', cells(r20, 0, 18), MSG);
+const thrLo = await readBytes(ST + 0xAE, 2);           /* [AE, AF] */
+const thrNib = [thrLo[1] >> 4, thrLo[1] & 15, thrLo[0] >> 4, thrLo[0] & 15];
+checkCells('HUD row20: threshold digits (live state)', cells(r20, 19, 22),
+    thrNib.map(n => want(0x10 + (n > 9 ? 9 : n))));
 
-/* row 21 (Atari 20): bonus message + threshold 3425 (hi byte first) */
-const r21 = await rowOf(NT_ROW[20]);
-checkCells('row20: NEXT BONUS TIME AT', cells(r21, 5, 22),
-    [0x2E, 0x25, 0x38, 0x34, 0x00, 0x22, 0x2F, 0x2E, 0x35, 0x33, 0x00,
-     0x34, 0x29, 0x2D, 0x25, 0x00, 0x21, 0x34].map(want));
-checkCells('row20: threshold 3425', cells(r21, 23, 26),
-    [0x13, 0x14, 0x12, 0x15].map(want));
+/* message latch: gs_msg=0 blanks the whole message row (23 cells) */
+await poke(S('gs_msg'), 0);
+await step(30);
+const r20b = await rowOf(20);
+checkCells('HUD row20: message latch cleared -> blanks', cells(r20b, 0, 22),
+    new Array(23).fill(0).map(want));
 
 /* 5. back to attract -> title scene */
 await poke(OS + 6, 1);
@@ -187,8 +203,8 @@ await step(4);
 check('START re-init clears rounds $30A6', (await u8(ST + 0xA6)) === 0);
 
 fs.mkdirSync('tests/data', { recursive: true });
-fs.writeFileSync('tests/data/nes_flow.json',
-    JSON.stringify({ rom: ROM, results }, null, 1) + '\n');
+/* retry/rename fallback: a mapped-open results file must not fail the run */
+writeJsonFileRobust('tests/data/nes_flow.json', { rom: ROM, results });
 const failed = results.filter(r => !r.ok);
 console.log(failed.length ? `FLOW FAIL (${failed.length})` : 'FLOW PASS');
 process.exit(failed.length ? 1 : 0);

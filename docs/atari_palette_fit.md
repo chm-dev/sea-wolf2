@@ -1,5 +1,12 @@
 # Seawolf II — palette / attribute fit check (Stage 1 step 5, G4 evidence)
 
+> **Superseded for the NES mapping (2026-12-16):** this Stage-1 note used the old
+> "common 64-entry NES palette" and did not apply the PPU universal-backdrop rule
+> (BG colour index 0 always shows `$3F00`). The generator now uses the measured
+> Mesen master palette, an explicit 11-colour GTIA->NES allocation and a PPU-legal
+> 4-palette design; see `docs/STAGE3_DISPLAY.md` §12. The Atari colour measurements
+> below are unchanged.
+
 Produced by `tools/check_palette_fit.py` → `assets/atari/extracted/palette_fit.json`.
 Everything below is measured from the 27 golden screenshots referenced by the
 11 traces (states reconstructed from the traces; geometry measured: screen

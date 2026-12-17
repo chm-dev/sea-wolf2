@@ -34,6 +34,8 @@
 #define ST_T_DIR          0x51          /* $3051..$3053 direction byte    */
 #define ST_T_CTR          0x54          /* $3054..$3056 move counter      */
 #define ST_T_TIM          0x57          /* $3057..$3059 explosion timer   */
+#define ST_REC_PTRLO      0x5A          /* $305A..$3061 record ptr low    */
+#define ST_REC_PTRHI      0x62          /* $3062..$3069 record ptr high   */
 #define ST_REC_BKT        0x6A          /* $306A..$3071 explosion bucket  */
 #define ST_REC_LIFE       0x72          /* $3072..$3079 explosion life    */
 #define ST_PRES_TOGGLE    0x7A          /* $307A presentation toggle      */
@@ -102,6 +104,9 @@ extern unsigned char game_option_edge;  /* pad0 B (OPTION) this frame     */
 /* per-platform hooks (NES: src/nes/, host parity harness: tools/) */
 void game_input_sample(void);           /* refresh game_stick/edges     */
 void game_render(void);                 /* draw current state           */
+void game_latch_compute(void);          /* round 3: fill sw_st[$3095-$309C]
+                                         * from the previous displayed frame
+                                         * (NES: bank-1 po_collide_latch) */
 
 /* src/rng.c - G3 equivalent generator (call-site odds preserved) */
 void rng_seed(unsigned long seed);
@@ -121,8 +126,16 @@ void ob_move(void);                     /* $0AD7 move/despawn, slots 2-0 */
 void ob_presentation(unsigned char frame14, unsigned char mode,
                      unsigned char level);   /* $0B19 gate + block       */
 void ob_spawn(unsigned char mode, unsigned char timer_sec);  /* $0C00    */
-void ob_collision_scan(void);           /* $0CC7 software latch + scan   */
+/* round 3: true GTIA P/M-vs-playfield collision (docs/PLAY_COLLISION_SPEC.md) */
+void ob_track_reset(void);              /* INIT: xb/wave-k/dead masks    */
+extern const unsigned int sw_wave_templ[3];   /* wave-row top LMS templates */
+void ob_collision_scan(void);           /* $0CC7 scan (true latch)       */
 void ob_records_blit(void);             /* $0D7E/$12E3 x2 per frame      */
+extern int gs_ship_xb[3];               /* target art box x (Atari px)   */
+extern signed char gs_wave_k[3];        /* wave row LMS - template       */
+extern unsigned char gs_wave_dead[3];   /* bit n: mine copy n destroyed  */
+extern unsigned char gs_rec_active;     /* bit x: record slot x live      */
+extern unsigned char gs_ship_dirty;     /* display: target art dirty      */
 void ob_explosion_timers(void);         /* $0DC6                         */
 void ob_players_move(void);             /* $0E06 stick, clamps $37/$C8   */
 void ob_fire(void);                     /* $0E40                         */

@@ -61,8 +61,9 @@ def tile_compact(key: tuple) -> bytes:
 def row_strip(blob: bytes, base: int, lms: int, kind: str) -> list:
     off = lms - base
     if kind == "mode4":
-        return [list(blob[off + ly * 40: off + (ly + 1) * 40]) for ly in range(8)]
-    return [list(blob[off + ly * 40: off + (ly + 1) * 40]) for ly in range(8)]
+        # HSCROL bit-4 rows prefetch 4 extra glyph bytes (32 px): fetch 44.
+        return [list(blob[off + ly * 40: off + ly * 40 + 44]) for ly in range(8)]
+    return [list(blob[off + ly * 40: off + ly * 40 + 40]) for ly in range(8)]
 
 
 def render_row(strip: list, counter: int, kind: str) -> tuple[bytes, bytes]:
@@ -76,7 +77,8 @@ def render_row(strip: list, counter: int, kind: str) -> tuple[bytes, bytes]:
             for lx in range(8):
                 x_src = K.src_x_for_nes(8 * t + lx)
                 if kind == "mode4":
-                    ci, inv = K.mode4_pixel(strip[ly], x_src, counter * 2, ly)
+                    # DL bit 4 rows: window = 8*LMS + 32 - 2*counter (px).
+                    ci, inv = K.mode4_pixel(strip[ly], x_src, 32 - counter * 2, ly)
                 else:
                     ci, inv = K.mode2_pixel(strip[ly], x_src, counter)
                 tiles.append(ci * 2 + inv)

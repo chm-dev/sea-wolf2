@@ -34,6 +34,53 @@ from flow_model import FlowModel                        # noqa: E402
 
 BUILD = ROOT / "build" / "parity"
 
+# ---------------------------------------------------------------- round 3
+# True GTIA P/M-vs-playfield latch reference (docs/PLAY_COLLISION_SPEC.md):
+# the C port computes sw_st[$3095-$309C] from the state of the previous
+# displayed frame in src/nes/gfx_display_collide.c; this independent Python
+# implementation uses the extracted Atari art and the reference's own
+# trackers, so the host parity run checks the C collision code too.
+_AIMG = (ROOT / "assets" / "atari" / "extracted" / "mem_0400_3BFF.bin").read_bytes()
+_CH4 = (ROOT / "assets" / "atari" / "extracted" / "charset_mode4.bin").read_bytes()
+
+
+def _aimg(addr, n):
+    return _AIMG[addr - 0x0400:addr - 0x0400 + n]
+
+
+_SHIP_ART_SRC = (0x2556, 0x2566, 0x2576, 0x2586, 0x2596, 0x25A6, 0x25B6,
+                 0x25C6, 0x25E6, 0x25D6)
+_SHIP_CODES = [_aimg(s, 16) for s in _SHIP_ART_SRC]      # 10 arts x 16 codes
+_TYPE_ART = (0xFF, 0, 0, 1, 1, 2, 3, 4, 7, 8, 9)          # gfx_type_art
+_WAVE_TEMPL = (0x287A, 0x2A32, 0x2AFA)                   # wave row 13/15/17 LMS
+_MINE_CODE = (0xB5, 0xB6, 0xB7)
+
+
+def _col_glyph(code, line):
+    g = code & 0x7F
+    return 0 if g == 0 else _CH4[g * 8 + line]
+
+
+def _col_pix(gb, code, pat):
+    v = (gb >> (6 - 2 * pat)) & 3
+    if v == 0:
+        return 0
+    if (code & 0x80) and v == 3:
+        return 0x08
+    return 1 << (v - 1)
+
+
+def _col_rowbits(codes, rowofst, line, d, w):
+    bits = 0
+    dd = d
+    while True:
+        code = codes[rowofst + (dd >> 2)]
+        bits |= _col_pix(_col_glyph(code, line), code, dd & 3)
+        if w == 2 and d < 31 and dd == d:
+            dd = d + 1
+            continue
+        return bits
+
 # ---------------------------------------------------------------- scenario
 # 9 fields per frame: p0l p0r p0f p1l p1r p1f start select option
 def build_timeline():
@@ -87,6 +134,125 @@ class Reference:
         self.flow = FlowModel(seed)
         self.b2 = 0
         self.latch = [0] * 8
+        self.reset_collision_trackers()
+
+    # ---------------------------------------------------- round 3 collision
+    def reset_collision_trackers(self):
+        self.trk_ctr = [0, 0, 0]
+        self.ship_xb = [0, 0, 0]
+        self.wc = [0, 0, 0]
+        self.wave_k = [0, 0, 0]
+        self.mine_dead = [0, 0, 0]
+        self.trk_toggle = self.sm.t307a
+        self.trk_phase = self.sm.t307b
+
+    def update_trackers(self):
+        """Mirror of ob_track_update() at the scan point (after move/spawn):
+        target art box x from the slot's dir/ctr, wave k + counters from the
+        presentation toggle/phase change."""
+        sm = self.sm
+        for i in range(3):
+            sl = sm.slots[i]
+            if sl.occ:
+                if sl.ctr == 0 and sl.dir != 0:
+                    self.ship_xb[i] = -64 if sl.dir == 1 else 320
+                elif sl.ctr != self.trk_ctr[i] and sl.dir != 0:
+                    self.ship_xb[i] += 2 if sl.dir == 1 else -2
+            self.trk_ctr[i] = sl.ctr
+        if sm.t307a != self.trk_toggle or sm.t307b != self.trk_phase:
+            for i, step in ((0, -1), (1, 1), (2, -1)):
+                prev = self.wc[i]
+                if i == 1:
+                    if prev == 3:
+                        self.wave_k[i] -= 1
+                else:
+                    if prev == 0:
+                        self.wave_k[i] += 1
+                self.wc[i] = (prev + step) & 3
+            if sm.t307b > self.trk_phase:
+                self.wave_k[0] -= 40
+                self.wave_k[1] += 40
+                self.wave_k[2] -= 40
+            self.trk_toggle = sm.t307a
+            self.trk_phase = sm.t307b
+
+    def true_latch(self):
+        """Latch bytes of the previous displayed frame (same rules as
+        src/nes/gfx_display_collide.c)."""
+        cm, sm = self.cm, self.sm
+        out = [0] * 8
+        for s in range(8):
+            sh = cm.shadow[s]
+            if sh < 0x10 or sh >= 0x9A:
+                continue
+            nr = 5 if sh >= 0x68 else 4
+            w = 2 if sh >= 0x90 else 1
+            x0 = (cm.shot_x[s] - 48) & 0xFF
+            acc = 0
+            for r in range(nr):
+                y = sh - 16 + r
+                if y < 48:
+                    continue
+                if y < 96:
+                    sl = (y - 48) >> 4
+                    row = (y - 48) & 15
+                    t = sm.slots[sl]
+                    if not t.occ or t.type == 0 or t.type > 10:
+                        continue
+                    if t.type == 7:
+                        art = 4 if t.ctr < 0x40 else 5 if t.ctr < 0x80 else 6
+                    else:
+                        art = _TYPE_ART[t.type]
+                        if art == 0xFF:
+                            continue
+                        if t.type in (9, 10) and t.timer == 8:
+                            art -= 1
+                    xb = self.ship_xb[sl]
+                    d = (x0 - ((xb >> 1) & 0xFF)) & 0xFF
+                    if d >= 32:
+                        continue
+                    acc |= _col_rowbits(_SHIP_CODES[art], 8 if row >= 8 else 0,
+                                        row & 7, d, w)
+                else:
+                    pair = (y - 96) >> 4
+                    lrow = (y - 96) & 15
+                    if lrow >= 12:
+                        continue
+                    off = -73 if pair == 1 else 47
+                    u0 = 4 * (off - self.wave_k[pair]) - 16 + self.wc[pair]
+                    rel = x0 - u0
+                    if rel < 0 or rel >= 320:
+                        continue
+                    n = 0
+                    while rel >= 40:
+                        rel -= 40
+                        n += 1
+                    # the shot's 2 units at shadow >= $90 (FF shape); the
+                    # second unit may fall in the next copy's cell 0
+                    for j in range(w):
+                        u = rel + j
+                        nn = n
+                        if u >= 40:
+                            u -= 40
+                            nn += 1
+                        if nn >= 8:
+                            continue
+                        cell = u >> 2
+                        if lrow < 8:
+                            if cell > 1:
+                                continue
+                            kind = cell
+                        elif cell == 1:
+                            kind = 2
+                        else:
+                            continue
+                        if self.mine_dead[pair] & (1 << nn):
+                            continue
+                        code = _MINE_CODE[kind]
+                        acc |= _col_pix(_col_glyph(code & 0x7F, lrow & 7), 0x80,
+                                        u & 3)
+            out[s] = acc
+        return out
 
     def resync_rng(self):
         self.rng._s = 0x5EED
@@ -97,35 +263,35 @@ class Reference:
         self.sm.reset()
         self.cm.reset()
         self.resync_rng()
-
-    def latch_bytes(self):
-        out = [0] * 8
-        cm, sm = self.cm, self.sm
-        for x in range(8):
-            if cm.shadow[x] == 0:
-                continue
-            v = cm.shadow[x] + 4
-            if v >= 0x9E:
-                continue
-            y = -1
-            for yy in range(5, -1, -1):
-                if v >= (0x40, 0x50, 0x60, 0x70, 0x80, 0x90)[yy]:
-                    y = yy
-                    break
-            if y < 0:
-                continue
-            if y < 3:
-                if sm.slots[y].type < 0x08:
-                    out[x] = 0x01
-            # record path: not latched in Stage 4 (see src/objects.c)
-        return out
+        self.reset_collision_trackers()
 
     def scan_once(self, ran):
         if ran[0]:
             return
         ran[0] = True
-        self.latch = self.latch_bytes()
+        # round 3: trackers update at the scan point (ob_track_update after
+        # ob_spawn) and the scan consumes the latch precomputed at frame start
+        self.update_trackers()
+        for i, off in enumerate((0x1C, 0x22, 0x28)):
+            base = _WAVE_TEMPL[i] + self.wave_k[i]
+            self.disp[0x1F + off] = base & 0xFF
+            self.disp[0x20 + off] = (base >> 8) & 0xFF
+        pre_shotx = list(self.cm.shot_x)
         self.cm.scan(self.latch, self.sm.slots, self.disp)
+        # a new playfield record destroys the mine copies its cell windows
+        # cover (gs_wave_dead); mirror of the record path in ob_collision_scan
+        for x in range(8):
+            y = self.cm.rec_bucket[x]
+            if self.cm.rec_life[x] == 0x10 and 3 <= y <= 5:
+                pair = y - 3
+                delta = ((pre_shotx[x] - 0x20) & 0xFF) >> 2
+                w1 = self.wave_k[pair] + delta - 2
+                w2 = w1 + (40 if y == 4 else -40)
+                off = -73 if pair == 1 else 47
+                for n in range(8):
+                    c5 = off + 10 * n
+                    if (w1 - 1 <= c5 <= w1 + 4) or (w2 - 1 <= c5 <= w2 + 4):
+                        self.mine_dead[pair] |= 1 << n
 
     def step(self, tl):
         flow, cm, sm = self.flow, self.cm, self.sm
@@ -142,6 +308,12 @@ class Reference:
         if tl[8]:
             flow.level ^= 1
 
+        # round 3: the C computes the latch at the top of game_frame from the
+        # previous displayed frame (play mode only; attract zeroes it)
+        if flow.mode == 0:
+            self.latch = self.true_latch()
+        else:
+            self.latch = [0] * 8
         cm.shadow_update()
         sm.step(mode=flow.mode, level=flow.level, timer_sec=flow.t3087,
                 vbi_active=True, frame14=fr,
@@ -280,6 +452,7 @@ def main():
            str(ROOT / "src" / "game_state.c"),
            str(ROOT / "src" / "objects.c"),
            str(ROOT / "src" / "rng.c"),
+           str(ROOT / "src" / "nes" / "gfx_display_collide.c"),
            "-o", str(exe)]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:

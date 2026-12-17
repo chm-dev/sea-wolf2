@@ -28,7 +28,7 @@
   {
    "name": "title: distinct colours >= 4",
    "ok": true,
-   "detail": "6 colours"
+   "detail": "10 colours"
   },
   {
    "name": "title: horizontal run coherence (not per-pixel noise)",
@@ -38,12 +38,37 @@
   {
    "name": "title: sky / mid / water bands distinct and coherent",
    "ok": true,
-   "detail": "sky 80% mid 54% water 88%"
+   "detail": "sky 100% mid 65% water 52%"
+  },
+  {
+   "name": "title: gold right sub = 14 OAM sprites at 38..51 (front, palette 2)",
+   "ok": true,
+   "detail": "matches gd_tsub_desc"
+  },
+  {
+   "name": "title: right-sub area of the background is plain water (sub lifted out of the BG)",
+   "ok": true,
+   "detail": "0 non-backdrop px"
+  },
+  {
+   "name": "title: composed frame right-sub colours == Atari decode (brown 7, gold 394, grey 123)",
+   "ok": true,
+   "detail": "27:394/394 07:7/7 2D:123/123"
+  },
+  {
+   "name": "title: main loop runs 60 Hz (game_frames +1 per stepped PPU frame)",
+   "ok": true,
+   "detail": "+32 game_frames over 32 PPU frames"
+  },
+  {
+   "name": "title: boats move one way only (boat0/1 left, boat2 right), no reversal/pause jump",
+   "ok": true,
+   "detail": "moves=78 wraps=0 bad=0"
   },
   {
    "name": "play scene upload completes",
    "ok": true,
-   "detail": "~21 frames"
+   "detail": "~19 frames"
   },
   {
    "name": "play: live nametable == generated map (non-HUD rows)",
@@ -69,6 +94,41 @@
    "name": "play: live render == generated render (non-HUD rows)",
    "ok": true,
    "detail": "identical"
+  },
+  {
+   "name": "play: PPUCTRL sprite size = 8x16 (BG $1000, sprite table $0000)",
+   "ok": true,
+   "detail": "PPUCTRL shadow = 0xb0"
+  },
+  {
+   "name": "play: left player sub = 7 columns at OAM 49..55 (tiles 48..60 step 2, prop 0x03, x 48..96)",
+   "ok": true,
+   "detail": "px0=$60 -> art box 64 -> origin 48"
+  },
+  {
+   "name": "play: right gold player sub = 7 columns at OAM 56..62 (tiles 62..74 step 2, prop 0x02, x 152..200)",
+   "ok": true,
+   "detail": "px1=$A0 -> art box 192 -> origin 152"
+  },
+  {
+   "name": "play: 4 clouds = 8 sprites at OAM 41..48 (tiles 166/170/174/178, prop 0x00, y 19/23)",
+   "ok": true,
+   "detail": "PMG players P0-P3 at $303B.. = 64,72,192,200"
+  },
+  {
+   "name": "play: shots 0..7, wave mines 26..40 (wave k=0, off-screen) and entry 63 hidden",
+   "ok": true,
+   "detail": "all y=248"
+  },
+  {
+   "name": "play: visible target-ship entries are 8x16 pairs in the ship art range at band y 55/71/87",
+   "ok": true,
+   "detail": "0 ship columns visible"
+  },
+  {
+   "name": "play: no title-boat art leaking (no visible sprite with tile 15..47)",
+   "ok": true,
+   "detail": "64 entries scanned, none in the title tile range"
   }
  ]
 }

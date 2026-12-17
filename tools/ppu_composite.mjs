@@ -1,5 +1,10 @@
 /* ppu_composite.mjs - render a frame from live PPU state reads.
  *
+ * SUPERSEDED (2026-12-16): the Stage-5 helper; use tools/render_scene.py (the
+ * generated tables, true PPU semantics) and real Mesen screenshots instead.
+ * Kept for history only.  Palette table + PPU rule were updated so it no
+ * longer shows the old "common NES palette" / wrong entry-0 colours.
+ *
  * The Mesen screenshot pipeline on this host returns corrupted frames
  * (aliasing/blank fills) even though PPU memory reads work.  This script
  * reads nametable+attributes, pattern RAM and palette RAM through MCP and
@@ -17,15 +22,16 @@ import { init, callTool, readBytes, writeBytes, sleep } from '../tests/mcp_clien
 const MODE = process.argv[2] === 'play' ? 'play' : 'attract';
 const OUT = process.argv[3] || 'shots/stage5/composite_play.png';
 
+/* Measured Mesen default master palette (2026-12-16). */
 const NES_PAL = [
-    0x7C7C7C, 0x0000FC, 0x0000BC, 0x4428BC, 0x940084, 0xA80020, 0xA81000, 0x881400,
-    0x503000, 0x007800, 0x006800, 0x005800, 0x004058, 0x000000, 0x000000, 0x000000,
-    0xBCBCBC, 0x0078F8, 0x0058F8, 0x6844FC, 0xD800CC, 0xE40058, 0xF83800, 0xE45C10,
-    0xAC7C00, 0x00B800, 0x00A800, 0x00A844, 0x008888, 0x000000, 0x000000, 0x000000,
-    0xF8F8F8, 0x3CBCFC, 0x6888FC, 0x9878F8, 0xF878F8, 0xF85898, 0xF87858, 0xFCA044,
-    0xF8B800, 0xB8F818, 0x58D854, 0x58F898, 0x00E8D8, 0x787878, 0x000000, 0x000000,
-    0xF8F8F8, 0xA4E4FC, 0xB8B8F8, 0xD8B8F8, 0xF8B8F8, 0xF8A4C0, 0xF0D0B0, 0xFCE0A8,
-    0xF8D878, 0xD8F878, 0xB8F8B8, 0xB8F8D8, 0x00FCFC, 0xF8D8F8, 0x000000, 0x000000,
+    0x666666, 0x002A88, 0x1412A7, 0x3B00A4, 0x5C007E, 0x6E0040, 0x6C0600, 0x561D00,
+    0x333500, 0x0B4800, 0x005200, 0x004F08, 0x00404D, 0x000000, 0x000000, 0x000000,
+    0xADADAD, 0x155FD9, 0x4240FF, 0x7527FE, 0xA01ACC, 0xB71E7B, 0xB53120, 0x994E00,
+    0x6B6D00, 0x388700, 0x0C9300, 0x008F32, 0x007C8D, 0x000000, 0x000000, 0x000000,
+    0xFFFEFF, 0x64B0FF, 0x9290FF, 0xC676FF, 0xF36AFF, 0xFE6ECC, 0xFE8170, 0xEA9E22,
+    0xBCBE00, 0x88D800, 0x5CE430, 0x45E082, 0x48CDDE, 0x4F4F4F, 0x000000, 0x000000,
+    0xFFFEFF, 0xC0DFFF, 0xD3D2FF, 0xE8C8FF, 0xFBC2FF, 0xFEC4EA, 0xFECCC5, 0xF7D8A5,
+    0xE4E594, 0xCFEF96, 0xBDF4AB, 0xB3F3CC, 0xB5EBF2, 0xB8B8B8, 0x000000, 0x000000,
 ];
 
 await init();
@@ -68,13 +74,15 @@ for (let y = 0; y < H; y++) {
         const tile = nt[ty * 32 + tileX];
         const a = ty / 4 | 0, ax = tileX / 4 | 0;
         const attrByte = attr[a * 8 + ax];
-        const quad = ((y >> 3) & 1) * 2 + ((x >> 3) & 1);
+        const quad = ((y >> 4) & 1) * 2 + ((x >> 4) & 1);
         const palBase = ((attrByte >> (quad * 2)) & 3) * 4;
         const pAddr = tile * 16 + (y & 7);
         const lo = chr[pAddr], hi = chr[pAddr + 8];
         const bit = 7 - (x & 7);
-        const ci = palBase + ((lo >> bit) & 1) | (((hi >> bit) & 1) << 1);
-        const c = NES_PAL[ci & 63];
+        const cix = ((lo >> bit) & 1) | (((hi >> bit) & 1) << 1);
+        /* True PPU rule: colour index 0 is the universal backdrop ($3F00). */
+        const idx = cix === 0 ? 0 : palBase + cix;
+        const c = NES_PAL[pal[idx] & 63];
         const o = (y * W + x) * 3;
         px[o] = (c >> 16) & 255; px[o + 1] = (c >> 8) & 255; px[o + 2] = c & 255;
     }

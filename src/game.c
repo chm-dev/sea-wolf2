@@ -90,6 +90,16 @@ void game_frame(void)
     }
 
     /* ---- the deferred VBI body ---- */
+    /* round 3: GTIA latch for the PREVIOUS displayed frame ($09B8 copies
+     * $D000-$D007 before anything else).  The playfield picture exists only
+     * in play mode; in attract the display is the title scene and no shot or
+     * target may be acted on, so the latch is zeroed there. */
+    if (sw_os[OS_MODE] == 0) {
+        game_latch_compute();                            /* gtia $D000-$D007 copy */
+    } else {
+        unsigned char li;
+        for (li = 0; li < 8u; li++) sw_st[ST_LATCH + li] = 0;
+    }
     ob_banner_tick();                                    /* $0A0C */
     shadow_update();                                    /* $0A8C */
     ob_move();                                          /* $0AD7 */

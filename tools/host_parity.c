@@ -73,6 +73,12 @@ void game_input_sample(void) {
 
 void game_render(void) { }
 
+/* round 3: the NES build calls the bank-1 latch predictor through this
+ * platform hook (src/nes/nes_display.c: game_latch_compute); the host build
+ * links src/nes/gfx_display_collide.c directly (port_parity.py). */
+void po_collide_latch(void);
+void game_latch_compute(void) { po_collide_latch(); }
+
 int main(int argc, char **argv) {
     FILE *fp;
     int f, i, n;

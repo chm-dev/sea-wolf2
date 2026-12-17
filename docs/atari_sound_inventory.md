@@ -70,19 +70,25 @@ INIT, `$062D`) — consistent with 4a §7 (`$D20A` 17-bit mode). [V-stat + V-liv
 raw AUDF divider out; `001..111` = polynomial distortion of the divider), bits
 **3-0** are the volume (0 = silent). The game's control bytes:
 
-| control | binary 7-5 | meaning | where |
+| control | binary 7-5 | meaning (Mapping the Atari / Altirra Hardware Reference) | where |
 |---|---|---|---|
-| `$A0..$A7` | `101` | low-distortion / "pure-tone" mask, volume 0-7 | title voices 1-3 (`$A6`/`$A4`), title voice 4 cycle, ch4 special tone (`$A1..$A6`) |
-| `$22..$25` | `001` | poly mode 1, volume 2-5 | ch3 periodic noise |
-| `$00..$0F` | `000` | **no distortion** (square wave at the AUDF rate), volume 0-15 | ch1 shot, ch2 explosion |
+| `$A0..$A7` | `101` | **no poly counters = pure tone**, volume 0-7 | title voices 1-3 (`$A6`/`$A4`), title voice 4 cycle, ch4 special tone (`$A1..$A6`) |
+| `$22..$25` | `001` | **5-bit poly only** (low periodic buzz), volume 2-5 | ch3 while a type-5/6 target is live |
+| `$00..$0F` | `000` | **5-bit poly THEN 17-bit poly = noise**, volume 0-15 | ch1 shot, ch2 explosion |
 
-**Noise-vs-distortion semantics [H for the audible result]:** the earlier notes
-call ch1/ch2 "shot/explosion *noise*", but their AUDC bits 7-5 are `000` — POKEY
-outputs the **undistorted divider** (a square wave at the AUDF frequency), not
-the white-noise LFSR. So ch1/ch2 are pitch-swept square waves ("zap"/"boom"
-character), not white noise; the game never uses the noise-LFSR mode for them.
-The exact audible waveform per poly value (and whether `001`/`101` read as
-"noise" vs "tone") is a Stage 6 by-ear confirmation — marked [H] throughout.
+**CORRECTED 2026-12-16 (verified from the captured AUDC bytes and the POKEY
+hardware decode):** the earlier paragraph here (and the old Stage 6 doc) said
+`000` was "no distortion / square wave". It is not. The distortion field
+(bits 7-5) selects the polynomial chain as: `000` = poly 5 then 17 (**noise**),
+`001`/`011` = poly 5 only (buzz), `010` = poly 5+4, `100` = poly 17,
+`110` = poly 4, and `101`/`111` = no poly counters (**pure tone**). Bit 4 is
+volume-only mode (never written by the game). Therefore the **shot (ch1) and
+explosion (ch2) are noise sweeps**, not square waves; ch3 is a 5-bit-poly buzz;
+the title voices and ch4 are pure tones. The POKEY noise clock is
+`63920/(AUDF+1)` (a divisor step per sample bit), while a pure tone is
+`63920/(2*(AUDF+1))`. `sound_model.py`'s AUDC low-nibble volumes and the
+tables are unaffected; the *audible waveform* of the SFX is noise, which is
+what the rewritten NES driver now maps to the 2A03 noise channel.
 
 ---
 
@@ -355,46 +361,105 @@ the pre-decrement SFX envelope index above.
 
 ---
 
-## 5. Mapping to the 2A03 (Stage 6 direction; not implemented here)
+## 5. Mapping to the 2A03 (implemented 2026-12-16; see docs/STAGE6_SOUND.md)
 
-The 2A03 has **2 pulse + 1 triangle + 1 noise**. The Atari game wants **4
-simultaneous tones** (title) and, in play, up to **2 divider-driven square
-waves (ch1/ch2) + 1 periodic-distortion voice (ch3) + 1 tone (ch4)**. This is
-the 4-voice problem already flagged at `PORTING_PLAN.md` §2.5 / gate **G4**.
-Propirectional mapping (to be tuned by ear in Stage 6, per `info/LESSONS.md`
-"Sound"):
+**CORRECTED 2026-12-16.** The 2A03 has **2 pulse + 1 triangle + 1 noise**. The
+Atari has **4 pure-tone voices** in attract and, in play, up to **3 noise
+voices (ch1 shot, ch2 boom, ch3 buzz) + 1 pure tone (ch4)**. The old table
+below (ch1/ch2 as pulse square sweeps, ch4 on the triangle, title voice 4
+dropped) was based on the wrong AUDC decode described in §0 and on a wrong
+"voice 4 is a high line" reading. The actually implemented mapping is:
 
-| Atari | AUDC | 2A03 candidate | note |
+| Atari | AUDC | 2A03 (implemented) | note |
 |---|---|---|---|
-| title v1-v3 (`$A6/$A4`) | `101` tonal | pulse 1, pulse 2, triangle | 3 tonal voices fit |
-| title v4 (`$A7..$A0` cycle) | `101` tonal | **overcapacity** | 4th tone vs 2 pulses+1 triangle → merge/drop or use noise; **G4** |
-| ch1 shot (`$00-$08`, div sweep) | `000` square | pulse (freq sweep) **or** noise | undistorted divider = square, not noise |
-| ch2 boom (`$00-$0F`, div sweep) | `000` square | pulse **or** noise | same |
-| ch3 periodic (`$22-$25`) | `001` poly | noise channel (bit-rate scaled) | distortion → noise per River Raid rule |
-| ch4 special (`$A1-$A6`) | `101` tonal | pulse | tonal |
+| title voice 1 (`$A6`, vol 6) | `101` pure tone | **triangle** | fixed full level; exact pitch; timbre is triangle, not square |
+| title voice 2 (`$A4`, vol 4) | `101` pure tone | **folded (not played)** since round 3 | the 3 upper voices always overlap; 2 pulses + triangle only |
+| title voice 3 (`$A4`, vol 4) | `101` pure tone | **pulse 2**, vol 10 | exact pitch |
+| title voice 4 (`$A7..$A0` cycle; **bass** 125-220 Hz) | `101` pure tone | **pulse 1**, 50% square, vol 10 scaled 15/6 | round 3: real AUDF4 pitch (was short-LFSR noise); volume cycle 7→0 exact (scaled); clean periodic tone |
+| ch1 shot (`$00..$08`, AUDF 6→0) | `000` **poly5+17 noise** | **noise** (long LFSR, rate `63920/(AUDF+1)`, index 8,7,6,6,5,4,3) | NOT a pulse square; volume 8→0 1:1 |
+| ch2 boom (`$00..$0F`, AUDF $40→$5F) | `000` **poly5+17 noise** | **noise** (long LFSR, index 14 = 880 Hz; POKEY 666-983 Hz) | priority above shot/ch3; volume 0→15→0 1:1 |
+| ch3 (`$22..$25`, AUDF `$2C`) | `001` poly-5 buzz (1420 Hz) | **noise** (short LFSR, index 13 = 1762 Hz) | shares the noise channel with ch1/ch2 (masked while they sound) |
+| ch4 special (`$A6..$A1`, AUDF `$60`) | `101` pure tone | **pulse 1**, exact vol fade 6→1, period 339 | no longer on the triangle; fade preserved |
 
-Conversion (from `info/LESSONS.md`, River Raid): `f = 63920/(2*(AUDF+1))`,
-pulse `p = 111861/f - 1`; poly/noise distortions → noise channel at the same bit
-rate, only pure tones (`$A0`-family) → pulse. **All audible results are [H]
-until Stage 6 listens against these captures.** The ch1/ch2 "noise" label in the
-earlier docs is an approximation — see §0 noise-vs-distortion.
+All four voices in attract and the play ch4 fade are now audibly present;
+three POKEY noise voices share one NES noise channel (priority boom > shot >
+ch3), and the title bass and ch3 timbre are approximations. Conversion
+formulas and residuals are in `docs/STAGE6_SOUND.md` §2-§4. **The final listen
+is the user's; audible results are [H] until then.**
+
+**2026-12-17 (listen2) audible-path correction.** The mapping above was
+verified on register IMAGES only; on the 8555A55E build the user heard a
+"jagged, rapidly retriggered" title and no gameplay sound except the type-7
+tone. Two audible-path bugs were found and fixed (details in
+`docs/STAGE6_SOUND.md` §0b and `tests/nes_sound.mjs`):
+- the noise length counter was never loaded (boot wrote `$400F` while the
+  channel was still disabled in `$4015`, and enabling does not load a length
+  counter) -> the **noise channel was silent**: title voice 4 plus the ch1
+  shot, ch2 boom and ch3 buzz all produced no output despite non-zero
+  envelope volumes. Boot now writes `$400F=$F8` after enabling `$4015`;
+  real APU state now shows `apu.noise.envelope.lengthCounter.counter > 0`;
+- `$4003/$4007` (pulse sequencer reset) was rewritten on every title step ->
+  both square voices retriggered 20x/s. The driver now writes only changed
+  registers; `$4003/$4007` only on upper-period-bit changes / after silence
+  (5 writes per ~250 frames instead of 75 per 113), and the noise LFSR keeps
+  its state (no retrigger).
+Audible verification: the real APU register-write stream is rendered with a
+software 2A03 (validated 13/13 frame states against Mesen's APU state);
+title channel RMS (raw) p1 7.07 / p2 7.07 / triangle 8.80 / noise bass 6.93
+(old ROM: noise 0.000), play noise RMS 6.57 over 296k non-zero samples (old
+ROM: 0.000). The 4-voice mapping and the POKEY tables are unchanged; the
+noise-rate mapping (shot/boom long LFSR, ch3 short LFSR, bass short LFSR)
+stands. Residual: title voice 4 is still short-mode noise (5 pitches ->
+3: 120.3/150.4/200.5 Hz); a DMC bass is infeasible (DMC samples must live in
+`$C000-$FFFF`; the fixed bank has ~60 bytes free).
+
+**2026-12-17 (listen3) round 3 - title bass is now a clean pulse wave.** The
+user rejected the noise-channel bass timbre ("should be regular sine wave but
+is some sort of noise"; pitch was fine). The real capture shows 4 voices
+sounding on 112/128 active steps (3 on the other 16: bass volume 0), the three
+upper voices always distinct, and the bass as 8-step notes of one AUDF4 pitch
+(D9/90/FF/AD/C1 = 146.6/220.4/124.8/183.7/164.7 Hz) with the volume cycle
+7,6,5,4,3,2,1,0 per step. New mapping: **voice 4 bass -> pulse 1** (50% square
+= POKEY pure tone, real AUDF4 pitch via `pulse_period`, volume `vol6(v4)` so
+the 7→0 envelope is exact), **voice 3 -> pulse 2** (unchanged), **voice 1 ->
+triangle** (unchanged), **voice 2 folded** (the 2A03 has only 2 pulses +
+triangle for clean tones and all 3 upper voices overlap; DMC was evaluated
+and rejected: 1-bit delta loops give ~-20 dB SNR at the quiet POKEY vol-4
+level and their loop-end reload lags pitch changes). Noise is silent in the
+title. Play mapping (shot/boom/ch3 noise, ch4 pulse tone) unchanged. Title
+gate: 850 frames, 0 mismatches; tonality HNR of the rendered pulse1 bass
+median +7.70 dB vs -6.66 dB for the round-2 noise bass (negative control
+fails 4 checks). See `docs/STAGE6_SOUND.md` §0c. **User listen pending.**
+
+---
 
 ---
 
 ## 6. Open items / [H]
 
-1. **Audible waveform per AUDC poly value** (which of `000/001/101` reads as
-   square vs noise vs tone) — Stage 6 by-ear against these captures. [H]
+1. **Audible waveform per AUDC poly value** — RESOLVED 2026-12-16 from the
+   hardware decode: `000` noise (poly5+17), `001`/`011` 5-bit poly buzz,
+   `101`/`111` pure tone; see §0. The by-ear confirmation of the NES
+   approximations remains **[H]** (user listen).
 2. **The `$19E5` legacy blob** (writes `$D200-$D207`=0) is in the no-callers
    `$19xx` region; reachability still none. [V-stat, carried from 4e]
-3. **ch1/ch2 true timbre** — captured as AUDC `000` (undistorted divider);
-   whether the original "sounds like noise" depends on the AUDF sweep rate and
-   speaker; confirm in Stage 6. [H]
-4. **`$30B2` / `$14` absolute phase** are boot-dependent; the captures pin the
-   *structure* (3-frame step, 128/128, table values) not a universal frame
-   offset. Documented per scenario.
-5. **Title 4-voice → 2A03 allocation** is a G4 design decision (Stage 6), not
-   resolved here.
+3. **ch1/ch2 true timbre** — RESOLVED: AUDC `000` distortion is **noise**
+   (poly 5 then 17), verified from the hardware decode and the captured AUDC
+   bytes; the old "undistorted divider = square" note was wrong. Shot/boom
+   are noise sweeps. [V-live + hardware decode]
+4. **`$30B2` / `$14` absolute phase** — the sound captures pin `$14 = frame +
+   58 (mod 64)` for all play scenarios (ch3 candidates [2,10], ch4 [58]); the
+   music `$30B2` seed remains boot-dependent. The sound gate aligns by step
+   and fits one even ch3/ch4 phase offset δ.
+5. **Title 4-voice → 2A03 allocation** — resolved as the G4 mapping in §5 and
+   `docs/STAGE6_SOUND.md` (triangle + 2 pulses + pitched short-LFSR noise
+   bass), with the documented approximations. **Round 3 (listen3):** the bass
+   is now a clean 50% pulse (voice 4 -> pulse 1), voice 3 -> pulse 2, voice 1
+   -> triangle, voice 2 folded, noise silent in the title (§5 round-3 note).
+6. **New 2026-12-16 finding: INIT runs twice per play entry** (START held 4
+   frames): mute writes at f0/f2 (or f28/f30), `$D20F=$03` on the following
+   frame. The old model/validator assumed one INIT event; the sound driver
+   mutes on the START edge it sees (the port game logic is edge-triggered).
 
 ---
 
@@ -448,3 +513,33 @@ scenarios were not re-run by the lead; the subagent's two fresh-server full runs
 byte-identical goldens and 15/15 self-checks. Accepted. The one systematic correction
 (SFX envelope tables indexed by the PRE-decrement counter - index `table[counter]` then
 decrement) is recorded; the RAM-level 4e validation is unaffected.
+
+---
+
+## 8. Validation against the model and the NES port (2026-12-16 remediation)
+
+**Model vs real captures** — `python tools/sound_validate.py --captures` (the
+`--captures` mode added 2026-12-16; the old validator never compared the POKEY
+schedule to the goldens):
+
+- snapshot consistency (previous snapshot + writes == this frame's snapshot):
+  **0 mismatches on all 5,283 frames** of the 6 sound scenarios;
+- title music: **335/335** step writes match `music_writes()` (values and
+  order); cadence every 3 frames; active/silent 128/128 confirmed;
+- SFX envelope tables at the **pre**-decrement index: **1710/1710** writes
+  (shot 1083, boom 627); the old post-decrement rule would match only
+  **628/1710**;
+- ch3/ch4: on every play frame the captured AUDC3/AUDC4 equal
+  `PERIODIC3[(f+58)&15]` / `PERIODIC4[((f+58)>>2)&15]` (phase `$14 = frame+58
+  mod 64`); the old `$14 = frame index` assumption mismatches 1,555 frames;
+- INIT: 2 mute events per play entry in the expected order; `$D20F=$03` on the
+  next frame; console-hold mute 39/39 frames in the `HOLD_POKEY_WRITES` order;
+- order/parity: **0** violations (shot AUDC→AUDF, boom AUDF→AUDC, ch3
+  AUDF→AUDC, ch4 AUDF→AUDC; all SFX writes on one parity).
+
+**NES port vs real captures** — `node tests/nes_sound.mjs` (real Mesen run;
+reference is the captured POKEY registers, not the C tables): title 851 game
+frames, all 256 steps, 0 mismatches; play_fire 1114 game frames, 87
+(sfx84,sfx85) states, 0 mismatches, ch3/ch4 supplement with planted presence;
+old ROM: title 1808 mismatches, play 478 mismatches (FAIL). Details and
+evidence paths are in `docs/STAGE6_SOUND.md` §5.

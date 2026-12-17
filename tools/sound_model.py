@@ -58,8 +58,11 @@ from __future__ import annotations
 SFX_SHOT = 0x1F              # $0E99 LDA #$1F  / $0E9B STA $3084
 SFX_BOOM = 0x20              # $0D73 LDA #$20  / $0D75 STA $3085
 
-# ---- in-play SFX envelopes (each 32 bytes, indexed by the *post-decrement*
-# ---- counter value; $3084 counts $1F->00, $3085 counts $20->00)
+# ---- in-play SFX envelopes (each 32 bytes, indexed by the *PRE-decrement*
+# ---- counter value: $0EEF loads A before DEC, TAX copies A; the live POKEY
+# ---- captures confirm it: first shot pre=$1F -> AUDC1=$08/AUDF1=$00, first
+# ---- boom pre=$20 -> the contiguous-table edge indexes 32.  $3084 counts
+# ---- $1F->00, $3085 counts $20->00.)
 SHOT_FREQ = (                 # $1EA2..$1EA1F -> $D200 (AUDF1), $0EFE-$0F01
     0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x06, 0x05, 0x05, 0x05, 0x05,
     0x05, 0x05, 0x05, 0x05, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04,
@@ -265,17 +268,28 @@ class SoundModel:
             self.sfx_shot = SFX_SHOT              # $0E9B
         if parity_odd:                            # $0EE9-$0EF1
             if self.sfx_shot:                     # $0EEF/$0EF2
+                pre = self.sfx_shot               # A loaded BEFORE DEC ($0EEF)
                 self.sfx_shot -= 1                # $0EF4 DEC
-                writes.append((0x0D201, SHOT_CTRL[self.sfx_shot],
+                # TAX copies A (the pre-decrement counter): tables index pre.
+                writes.append((0x0D201, SHOT_CTRL[pre],
                                "AUDC1 shot volume (8->0)"))          # $0EFB
-                writes.append((0x0D200, SHOT_FREQ[self.sfx_shot],
+                writes.append((0x0D200, SHOT_FREQ[pre],
                                "AUDF1 shot freq"))                   # $0F01
             if self.sfx_boom:                     # $0F04/$0F07
+                pre = self.sfx_boom               # pre-decrement index
                 self.sfx_boom -= 1                # $0F09 DEC
-                writes.append((0x0D202, BOOM_FREQ[self.sfx_boom],
-                               "AUDF2 explosion freq"))              # $0F10
-                writes.append((0x0D203, BOOM_CTRL[self.sfx_boom],
-                               "AUDC2 explosion volume (15->0)"))    # $0F16
+                if pre >= 32:
+                    # index-32 edge: $1F02[32]=$1F22[0]=$22,
+                    # $1EE2[32]=$1F02[0]=$40 (volume 0); contiguous tables.
+                    writes.append((0x0D202, 0x22,
+                                   "AUDF2 explosion freq (idx-32 edge)"))   # $0F10
+                    writes.append((0x0D203, 0x40,
+                                   "AUDC2 explosion volume (idx-32 edge, vol 0)"))  # $0F16
+                else:
+                    writes.append((0x0D202, BOOM_FREQ[pre],
+                                   "AUDF2 explosion freq"))              # $0F10
+                    writes.append((0x0D203, BOOM_CTRL[pre],
+                                   "AUDC2 explosion volume (15->0)"))    # $0F16
         if mode_prev == 0:                       # $0F1C/$0F2B: ch3 (type 5/6)
             if any(t in (5, 6) for t in target_types):
                 writes.append((0x0D204, CH3_FREQ, "AUDF3 periodic freq"))

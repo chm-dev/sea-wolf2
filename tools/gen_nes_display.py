@@ -31,33 +31,92 @@ CS2 = IMAGE[0x2000 - 0x0400: 0x2400 - 0x0400]     # mode-2 charset ($2000)
 # GTIA value -> RGB, shared with the decoder (single source of truth).
 from analyse_display import CMAP  # noqa: E402
 
-# Canonical NES master palette (hardware order, index = $3F-digit low 6 bits;
-# same table tools/render_scene.py uses).  NOTE: an earlier hand-typed copy of
-# this table here had shuffled entries, so every GTIA->NES mapping landed on
-# the wrong hardware colour (sky rendered green etc.) - 2026-12-16 scene fix.
-NES_PAL = [
-    (0x7C, 0x7C, 0x7C), (0x00, 0x00, 0xFC), (0x00, 0x00, 0xBC), (0x44, 0x28, 0xBC),
-    (0x94, 0x00, 0x84), (0xA8, 0x00, 0x20), (0xA8, 0x10, 0x00), (0x88, 0x14, 0x00),
-    (0x50, 0x30, 0x00), (0x00, 0x78, 0x00), (0x00, 0x68, 0x00), (0x00, 0x58, 0x00),
-    (0x00, 0x40, 0x58), (0x00, 0x00, 0x00), (0x00, 0x00, 0x00), (0x00, 0x00, 0x00),
-    (0xBC, 0xBC, 0xBC), (0x00, 0x78, 0xF8), (0x00, 0x58, 0xF8), (0x68, 0x44, 0xFC),
-    (0xD8, 0x00, 0xCC), (0xE4, 0x00, 0x58), (0xF8, 0x38, 0x00), (0xE4, 0x5C, 0x10),
-    (0xAC, 0x7C, 0x00), (0x00, 0xB8, 0x00), (0x00, 0xA8, 0x00), (0x00, 0xA8, 0x44),
-    (0x00, 0x88, 0x88), (0x00, 0x00, 0x00), (0x00, 0x00, 0x00), (0x00, 0x00, 0x00),
-    (0xF8, 0xF8, 0xF8), (0x3C, 0xBC, 0xFC), (0x68, 0x88, 0xFC), (0x98, 0x78, 0xF8),
-    (0xF8, 0x78, 0xF8), (0xF8, 0x58, 0x98), (0xF8, 0x78, 0x58), (0xFC, 0xA0, 0x44),
-    (0xF8, 0xB8, 0x00), (0xB8, 0xF8, 0x18), (0x58, 0xD8, 0x54), (0x58, 0xF8, 0x98),
-    (0x00, 0xE8, 0xD8), (0x78, 0x78, 0x78), (0x00, 0x00, 0x00), (0x00, 0x00, 0x00),
-    (0xF8, 0xF8, 0xF8), (0xA4, 0xE4, 0xFC), (0xB8, 0xB8, 0xF8), (0xD8, 0xB8, 0xF8),
-    (0xF8, 0xB8, 0xF8), (0xF8, 0xA4, 0xC0), (0xF0, 0xD0, 0xB0), (0xFC, 0xE0, 0xA8),
-    (0xF8, 0xD8, 0x78), (0xD8, 0xF8, 0x78), (0xB8, 0xF8, 0xB8), (0xB8, 0xF8, 0xD8),
-    (0x00, 0xFC, 0xFC), (0xF8, 0xD8, 0xF8), (0x00, 0x00, 0x00), (0x00, 0x00, 0x00),
+# Measured Mesen default master palette (2026-12-16, read back via
+# mesen_get_palette after writing indices 0x00..0x3F into palette RAM; index =
+# $3F-digit low 6 bits).  This is what the emulator actually renders, unlike
+# the older "common 64-entry NES palette" table this file and render_scene.py
+# used to carry (e.g. index 0x18 is (107,109,0), 0x17 is (153,78,0),
+# 0x1C is (0,124,141), 0x26 is (254,129,112)).  tools/render_scene.py and
+# tests/nes_title_pixels.mjs carry the same measured table.
+MESEN_PAL = [
+    (0x66, 0x66, 0x66), (0x00, 0x2A, 0x88), (0x14, 0x12, 0xA7), (0x3B, 0x00, 0xA4),
+    (0x5C, 0x00, 0x7E), (0x6E, 0x00, 0x40), (0x6C, 0x06, 0x00), (0x56, 0x1D, 0x00),
+    (0x33, 0x35, 0x00), (0x0B, 0x48, 0x00), (0x00, 0x52, 0x00), (0x00, 0x4F, 0x08),
+    (0x00, 0x40, 0x4D), (0x00, 0x00, 0x00), (0x00, 0x00, 0x00), (0x00, 0x00, 0x00),
+    (0xAD, 0xAD, 0xAD), (0x15, 0x5F, 0xD9), (0x42, 0x40, 0xFF), (0x75, 0x27, 0xFE),
+    (0xA0, 0x1A, 0xCC), (0xB7, 0x1E, 0x7B), (0xB5, 0x31, 0x20), (0x99, 0x4E, 0x00),
+    (0x6B, 0x6D, 0x00), (0x38, 0x87, 0x00), (0x0C, 0x93, 0x00), (0x00, 0x8F, 0x32),
+    (0x00, 0x7C, 0x8D), (0x00, 0x00, 0x00), (0x00, 0x00, 0x00), (0x00, 0x00, 0x00),
+    (0xFF, 0xFE, 0xFF), (0x64, 0xB0, 0xFF), (0x92, 0x90, 0xFF), (0xC6, 0x76, 0xFF),
+    (0xF3, 0x6A, 0xFF), (0xFE, 0x6E, 0xCC), (0xFE, 0x81, 0x70), (0xEA, 0x9E, 0x22),
+    (0xBC, 0xBE, 0x00), (0x88, 0xD8, 0x00), (0x5C, 0xE4, 0x30), (0x45, 0xE0, 0x82),
+    (0x48, 0xCD, 0xDE), (0x4F, 0x4F, 0x4F), (0x00, 0x00, 0x00), (0x00, 0x00, 0x00),
+    (0xFF, 0xFE, 0xFF), (0xC0, 0xDF, 0xFF), (0xD3, 0xD2, 0xFF), (0xE8, 0xC8, 0xFF),
+    (0xFB, 0xC2, 0xFF), (0xFE, 0xC4, 0xEA), (0xFE, 0xCC, 0xC5), (0xF7, 0xD8, 0xA5),
+    (0xE4, 0xE5, 0x94), (0xCF, 0xEF, 0x96), (0xBD, 0xF4, 0xAB), (0xB3, 0xF3, 0xCC),
+    (0xB5, 0xEB, 0xF2), (0xB8, 0xB8, 0xB8), (0x00, 0x00, 0x00), (0x00, 0x00, 0x00),
+]
+
+# Explicit GTIA -> NES palette-RAM index map (user-approved allocation,
+# 2026-12-16 20:55; lead-measured against the Mesen master palette):
+#   water 0x94/0x96/0x98 -> 0x01/0x11/0x21 (three distinct blues; 0x98 is the
+#   universal backdrop 0x21), all sky 0x36/0x38/0x3A/0x3C -> one orange 0x17
+#   (the user approved collapsing the sky to a single orange to keep the water
+#   gradient), hills 0xC4 -> 0x0A, clouds 0x0C -> 0x3D, gold 0x2A -> 0x27,
+#   grey 0x04 -> 0x2D, brown 0x24 -> 0x07 (kept distinct, NOT merged into the
+#   sky 0x17), black 0x00 -> 0x0D (shared with HUD ink).  The Atari sun/horizon
+#   0x2E now also maps to 0x27 (user 2026-12-16: the horizon yellow becomes
+#   the right boat's light orange; NES 0x38 is no longer used), leaving 10
+#   distinct NES colours incl. the backdrop (9 non-backdrop).  Any other GTIA
+#   colour falls back to the nearest entry in the measured Mesen table.
+GTIA_TO_NES = {
+    0x94: 0x01, 0x96: 0x11, 0x98: 0x21,
+    0x36: 0x17, 0x38: 0x17, 0x3A: 0x17, 0x3C: 0x17,
+    0xC4: 0x0A, 0x2E: 0x27, 0x0C: 0x3D, 0x2A: 0x27,
+    0x04: 0x2D, 0x00: 0x0D, 0x24: 0x07,
+}
+BACKDROP = 0x21                 # universal backdrop $3F00 = light water
+
+# Title/game background skyline edit (user 2026-12-16, exact pixel list taken
+# from the user's marked-up NES frame): the 4-band sky/hills/horizon strip of
+# the shared background is changed to one flat orange sky, a single orange
+# horizon band (0x27) where the folded-yellow band and the right-hand corner
+# used to be, and the rightmost hill slopes down to the water mirroring the
+# left side.  (x, y_active_row, expected, new) in the 256x216 NES picture
+# space; y_active_row is the Atari-visible row (NES y = row + 8).  Applied to
+# BOTH the title and the play scene (their rows 0..44 are the same art).
+SKYLINE_PATCH = [
+    (0xEF, 36, 0x0A, 0x17), (0xF0, 37, 0x17, 0x0A), (0x7E, 39, 0x27, 0x17), (0x7F, 39, 0x27, 0x17), (0x80, 39, 0x27, 0x17), (0x81, 39, 0x27, 0x17),
+    (0x82, 39, 0x27, 0x17), (0xF2, 39, 0x17, 0x0A), (0xF3, 39, 0x17, 0x0A), (0x00, 40, 0x17, 0x27), (0x01, 40, 0x17, 0x27), (0x02, 40, 0x17, 0x27),
+    (0x03, 40, 0x17, 0x27), (0x04, 40, 0x17, 0x27), (0x05, 40, 0x17, 0x27), (0x06, 40, 0x17, 0x27), (0x07, 40, 0x17, 0x27), (0x08, 40, 0x17, 0x27),
+    (0x09, 40, 0x17, 0x27), (0x0A, 40, 0x17, 0x27), (0x0B, 40, 0x17, 0x27), (0x0C, 40, 0x17, 0x27), (0x73, 40, 0x17, 0x27), (0x74, 40, 0x17, 0x27),
+    (0x75, 40, 0x17, 0x27), (0x76, 40, 0x17, 0x27), (0x77, 40, 0x17, 0x27), (0x78, 40, 0x17, 0x27), (0x79, 40, 0x17, 0x27), (0x7A, 40, 0x17, 0x27),
+    (0x7B, 40, 0x17, 0x27), (0x7C, 40, 0x17, 0x27), (0x85, 40, 0x17, 0x27), (0x86, 40, 0x17, 0x27), (0x87, 40, 0x17, 0x27), (0x88, 40, 0x17, 0x27),
+    (0x89, 40, 0x17, 0x27), (0x8A, 40, 0x17, 0x27), (0x8B, 40, 0x17, 0x27), (0x8C, 40, 0x17, 0x27), (0xF3, 40, 0x17, 0x0A), (0xF4, 40, 0x17, 0x0A),
+    (0xF5, 40, 0x17, 0x0A), (0xF6, 40, 0x17, 0x27), (0xF7, 40, 0x17, 0x27), (0xF8, 40, 0x17, 0x27), (0xF9, 40, 0x17, 0x27), (0xFA, 40, 0x17, 0x27),
+    (0xFB, 40, 0x17, 0x27), (0xFC, 40, 0x17, 0x27), (0xFD, 40, 0x17, 0x27), (0xFE, 40, 0x17, 0x27), (0xFF, 40, 0x17, 0x27), (0x00, 41, 0x17, 0x27),
+    (0x01, 41, 0x17, 0x27), (0x02, 41, 0x17, 0x27), (0x03, 41, 0x17, 0x27), (0x04, 41, 0x17, 0x27), (0x05, 41, 0x17, 0x27), (0x06, 41, 0x17, 0x27),
+    (0x07, 41, 0x17, 0x27), (0x08, 41, 0x17, 0x27), (0x09, 41, 0x17, 0x27), (0x0A, 41, 0x17, 0x27), (0x0B, 41, 0x17, 0x27), (0x0C, 41, 0x17, 0x27),
+    (0x75, 41, 0x17, 0x27), (0x76, 41, 0x17, 0x27), (0x77, 41, 0x17, 0x27), (0x78, 41, 0x17, 0x27), (0x79, 41, 0x17, 0x27), (0x7A, 41, 0x17, 0x27),
+    (0x86, 41, 0x17, 0x27), (0x87, 41, 0x17, 0x27), (0x88, 41, 0x17, 0x27), (0x89, 41, 0x17, 0x27), (0x8A, 41, 0x17, 0x27), (0x8B, 41, 0x17, 0x27),
+    (0x8C, 41, 0x17, 0x27), (0xF5, 41, 0x17, 0x0A), (0xF6, 41, 0x17, 0x0A), (0xF7, 41, 0x17, 0x27), (0xF8, 41, 0x17, 0x27), (0xF9, 41, 0x17, 0x27),
+    (0xFA, 41, 0x17, 0x27), (0xFB, 41, 0x17, 0x27), (0xFC, 41, 0x17, 0x27), (0xFD, 41, 0x17, 0x27), (0xFE, 41, 0x17, 0x27), (0xFF, 41, 0x17, 0x27),
+    (0x00, 42, 0x17, 0x27), (0x01, 42, 0x17, 0x27), (0x02, 42, 0x17, 0x27), (0x03, 42, 0x17, 0x27), (0x04, 42, 0x17, 0x27), (0x05, 42, 0x17, 0x27),
+    (0x06, 42, 0x17, 0x27), (0x07, 42, 0x17, 0x27), (0x08, 42, 0x17, 0x27), (0x09, 42, 0x17, 0x27), (0x0A, 42, 0x17, 0x27), (0x76, 42, 0x17, 0x27),
+    (0x77, 42, 0x17, 0x27), (0x78, 42, 0x17, 0x27), (0x79, 42, 0x17, 0x27), (0x7A, 42, 0x17, 0x27), (0x86, 42, 0x17, 0x27), (0x87, 42, 0x17, 0x27),
+    (0x88, 42, 0x17, 0x27), (0x89, 42, 0x17, 0x27), (0x8A, 42, 0x17, 0x27), (0xF6, 42, 0x17, 0x0A), (0xF7, 42, 0x17, 0x0A), (0xF8, 42, 0x17, 0x0A),
+    (0xF9, 42, 0x17, 0x27), (0xFA, 42, 0x17, 0x27), (0xFB, 42, 0x17, 0x27), (0xFC, 42, 0x17, 0x27), (0xFD, 42, 0x17, 0x27), (0xFE, 42, 0x17, 0x27),
+    (0xFF, 42, 0x17, 0x27), (0x00, 43, 0x17, 0x27), (0x01, 43, 0x17, 0x27), (0x02, 43, 0x17, 0x27), (0x03, 43, 0x17, 0x27), (0x04, 43, 0x17, 0x27),
+    (0x05, 43, 0x17, 0x27), (0x78, 43, 0x17, 0x27), (0x79, 43, 0x17, 0x27), (0xF8, 43, 0x17, 0x0A), (0xF9, 43, 0x17, 0x0A), (0xFA, 43, 0x17, 0x0A),
+    (0xFB, 43, 0x17, 0x0A), (0xFC, 43, 0x17, 0x27), (0xFD, 43, 0x17, 0x27), (0xFE, 43, 0x17, 0x27), (0xFF, 43, 0x17, 0x27), (0x00, 44, 0x17, 0x27),
+    (0x01, 44, 0x17, 0x27), (0x02, 44, 0x17, 0x27), (0x03, 44, 0x17, 0x27), (0x04, 44, 0x17, 0x27), (0x05, 44, 0x17, 0x27), (0xFA, 44, 0x17, 0x0A),
+    (0xFB, 44, 0x17, 0x0A), (0xFC, 44, 0x17, 0x0A), (0xFD, 44, 0x17, 0x0A), (0xFE, 44, 0x17, 0x27), (0xFF, 44, 0x17, 0x27),
 ]
 
 
 def nes_nearest(rgb):
     best, bi = None, 0
-    for i, p in enumerate(NES_PAL):
+    for i, p in enumerate(MESEN_PAL):
         d = sum((a - b) ** 2 for a, b in zip(rgb, p))
         if best is None or d < best:
             best, bi = d, i
@@ -65,8 +124,10 @@ def nes_nearest(rgb):
 
 
 def gtia_to_nes(v):
+    if v in GTIA_TO_NES:
+        return GTIA_TO_NES[v]
     rgb = CMAP.get(v)
-    return 0x0F if rgb is None else nes_nearest(rgb)
+    return 0x0D if rgb is None else nes_nearest(rgb)
 
 
 # ------------------------------------------------------------------ decode
@@ -82,7 +143,9 @@ def decode_atari(regions, row_table, frame_state):
     (the black submarine art; pixel bits are not complemented). Mode 2
     remains the existing one-bit-per-pixel decode. Row modes come from the
     frame's live display-list bytes (the title's second DL page repatches
-    rows 13-18 to mode 2), while HSCROL uses counter*2 physical pixels.
+    rows 13-18 to mode 2).  An HSCROL-enabled mode-4 row (DL bit 4) shows
+    the source window 8*LMS + 32 - 2*counter px (4 prefetched glyph bytes +
+    HSCROL delay; verified live 2026-12-16); bit-4-clear rows do not shift.
 
     Keep this a wrapper so generator and comparison cannot drift;
     tools/check_scene_decode.py enforces byte equality.
@@ -164,186 +227,223 @@ def layout_title_rows(nes, img):
 
 
 # ------------------------------------------------------------------ palettes
-def build_palettes_engine(nes_idx, bgs, mask_rows):
-    """Pack the frame's colours into <=4 BG palettes plus the HUD engine
-    slots.  Picture cells get the greedy set-cover palette; HUD-owned 16x16
-    cells (the ones the runtime streams glyphs into) get a dedicated slot
-    [fill, ink, e1, e2]: colour 0/1 = fill/ink for the streamed [bg, fg] glyph
-    tiles, e1/e2 keep the picture columns of the cell's *other* 8-row half
-    readable (a cell spans two Atari rows; the HUD owns one).
-
-    FIX: the engine slot is reserved BEFORE the picture cover runs, so the HUD
-    never falls back to a picture palette (which rendered the play HUD teal).
-    The engine pass runs only for masked (play) scenes; the title scene streams
-    nothing and keeps picture art on every row."""
-    engine_cells = frozenset((nt // 2, col // 2)
-                             for (nt, col) in HUD_CELLS) if mask_rows \
-        else frozenset()
-    if not mask_rows:
-        backdrop, pal_bytes, assign, merges, cnt = build_palettes(
-            nes_idx, engine_cells)
-        return backdrop, pal_bytes, assign, merges, cnt, []
-
-    # group engine cells by their row fill
-    owner = {}
-    for (nt, col) in HUD_CELLS:
-        owner.setdefault(nt, set()).add(col)
-    by_fill = {}
-    for nt in owner:
-        by_fill.setdefault(bgs[nt - 1], []).append(nt)
-
-    # Reserve one engine palette per fill, up front (highest slot first), so
-    # the picture cover packs into the remaining slots.  ink = NES 0x0D (13):
-    # the runtime streams inverse-video HUD glyphs, so colour 1 is the dark
-    # block and colour 0 (fill) shows through the glyph holes -- the title /
-    # Atari HUD look.
-    reserved = set()
-    preset = {}
-    fill_slot = {}
-    for fill, nts in sorted(by_fill.items()):
-        extra = Counter()
-        for nt in nts:
-            cell = nt // 2
-            cols = sorted({c for (t, c) in HUD_CELLS if t // 2 == cell})
-            for o in (cell * 2, cell * 2 + 1):
-                if o in owner:
-                    continue
-                py = (o - 1) * 8
-                for col in cols:
-                    for yy in range(8):
-                        row = nes_idx[py + yy]
-                        for xx in range(col * 8, col * 8 + 8):
-                            v = row[xx]
-                            if v != fill:
-                                extra[v] += 1
-        # The engine palette is [fill, ink=13, e1, e2]: the ink slot is the
-        # black HUD block, so e1/e2 must be the two most common non-fill
-        # colours OTHER than the ink.  Taking extra.most_common(2) verbatim
-        # picked [gold, black] (black is already the ink) and dropped the
-        # brown 8 the sub/boat detail pixels need, so the shared 16x16 cells
-        # folded them (observed 2026-12-16: sub hull half sea-coloured).
-        top2 = [c for c, _n in extra.most_common() if c != 13][:2]
-        q = 3 - len(reserved)
-        if q < 1:
-            break  # keep at least one slot for the picture cover
-        reserved.add(q)
-        preset[q] = ([fill, 13] + top2 + [fill, fill])[:4]
-        fill_slot[fill] = q
-
-    backdrop, pal_bytes, assign, merges, cnt = build_palettes(
-        nes_idx, engine_cells, reserved=frozenset(reserved), preset=preset)
-    for (nt, col) in HUD_CELLS:
-        fill = bgs[nt - 1]
-        if fill in fill_slot:
-            assign[(nt // 2, col // 2)] = fill_slot[fill]
-    return backdrop, pal_bytes, assign, merges, cnt, []
+# NES PPU rule (the bug this replaces): a background cell's colour index 0
+# ALWAYS displays the universal backdrop $3F00 (= entry 0 of palette 0),
+# whatever the drawing palette's own entry 0 holds.  The old generator put
+# per-cell colours at entry 0 of every palette and render_scene.py read
+# pram[p*4+ci] for ci=0, so the sky band and the hills rendered as backdrop
+# sea in the real frame while the static render looked right.  From now on
+# EVERY BG palette is [backdrop 0x21, c1, c2, c3]: entry 0 is the backdrop and
+# a cell may use only the backdrop plus the three non-backdrop colours of its
+# palette.
+#
+# Fixed 4-palette design (re-derived 2026-12-16 on the corrected HSCROL decode
+# + the user's skyline edit, after 0x38 was freed; all 9 non-backdrop colours
+# still displayed): slots 0-2 = picture palettes, slot 3 = HUD engine palette.
+#   picture 0: [0x21, 0x01, 0x0A, 0x27]  dark water/hills/orange horizon
+#   picture 1: [0x21, 0x01, 0x11, 0x2D]  water boundary + title-text ink/grey
+#   picture 2: [0x21, 0x0A, 0x17, 0x3D]  hills/sky/cloud caps
+#   engine  3: [0x21, 0x0D, 0x07, 0x2D]  [backdrop, ink, e1=brown, e2=grey]
+# The horizon cells (row band y 40..55) hold exactly {01,0A,27} so picture 0
+# keeps the user's orange horizon band; the engine palette keeps black, brown
+# and grey on the sub/boat rows of the HUD-owned cells.  Brown/gold still fold
+# in some surface-boat cells (see the report's folded_pixels/fold_cells).
+# The engine palette's entry 0 is the backdrop (HUD row fill 0x21), entry 1 is
+# the streamed glyph ink 0x0D.  Choosing e1/e2 = brown+gold keeps black, brown
+# and gold on the sub/boat rows of the HUD-owned cells and avoids duplicating
+# 0x2D (grey) from the title-text palette: with 0x01 and 0x0A duplicated
+# instead, all 10 non-backdrop colours fit in 12 slots (11 distinct NES
+# colours incl. the backdrop).  0x2D grey folds inside the HUD-adjacent cells,
+# 0x07 brown folds in the surface-boat cells; see the generator report's
+# folded_pixels / fold_cells and STAGE3_DISPLAY.md SS12 for the trade-off.
+DESIGN_TRIPLES = (
+    (0x0D, 0x07, 0x2D),          # design 0 = engine palette (slot 3)
+    (0x01, 0x0A, 0x27),          # design 1 = picture palette slot 0 (dark water/hills/horizon gold)
+    (0x01, 0x11, 0x2D),          # design 2 = picture palette slot 1 (water boundary/text grey)
+    (0x0A, 0x17, 0x3D),          # design 3 = picture palette slot 2 (hills/sky/clouds)
+)
+# palette slot (the 2-bit attribute value) for each design entry
+DESIGN_SLOT = (3, 0, 1, 2)
+ENGINE_SLOT = 3
+ENGINE_PALETTE = [BACKDROP, 0x0D, 0x07, 0x2D]   # [backdrop, ink, e1, e2]
+PICTURE_PALETTES = [[BACKDROP] + list(t) for t in DESIGN_TRIPLES[1:]]
+PALETTES = PICTURE_PALETTES + [ENGINE_PALETTE]   # slot 0..2 picture, slot 3 engine
 
 
-def build_palettes(nes_idx, engine_cells=frozenset(), reserved=frozenset(),
-                   preset=None):
-    """Pack the frame's colours into <=4 BG palettes (4 entries each).
+def _lab(rgb):
+    """CIELAB (D65) for perceptual nearest-colour choices."""
+    def f(c):
+        c /= 255.0
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = f(rgb[0]), f(rgb[1]), f(rgb[2])
+    x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047
+    y = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883
 
-    A 16x16 attribute cell may use at most one palette, so every cell's colour
-    set (<=4 colours incl. the backdrop-coloured pixels) must be a subset of
-    some palette.  Greedy set-cover over the distinct cell colour-sets;
-    leftovers are merged and reported (G4).  Cells in engine_cells are skipped
-    by the cover (the HUD post-pass gives them dedicated slots).
+    def g(t):
+        return t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116
+    fx, fy, fz = g(x), g(y), g(z)
+    return (116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz))
 
-    ``reserved`` names palette slots the picture cover must not use (the HUD
-    engine reserves them up front); ``preset`` supplies the palette bytes for
-    those reserved slots.  The cover then packs the picture into the remaining
-    slots.
-    """
+
+_LAB = {}
+
+
+def _lab_of(c):
+    if c not in _LAB:
+        _LAB[c] = _lab(MESEN_PAL[c & 63])
+    return _LAB[c]
+
+
+def _fold_target(colour, kept):
+    """Nearest kept non-backdrop colour (Lab) inside the same cell.
+    `kept` is non-empty and contains no backdrop."""
+    return min(sorted(kept),
+               key=lambda k: (sum((a - b) ** 2
+                                  for a, b in zip(_lab_of(colour), _lab_of(k))), k))
+
+
+def fold_to_palette(colours, pal, stats=None):
+    """Fold colours outside ``pal`` onto the nearest non-backdrop colour of
+    ``pal`` that is present in ``colours`` (CIELAB; ties by index); if none is
+    present, the nearest non-backdrop palette colour.  Used for the
+    pre-shifted scroll-strip cells: the strip crosses 16-px cell boundaries
+    but the runtime keeps the base frame's attribute palette, so the strip
+    must be encoded in the destination cell's palette exactly like the base
+    cells.  Never folds to the backdrop; a colour may fold in one cell and
+    stay in another."""
+    ps = set(pal)
+    if all(c in ps for c in colours):
+        return colours
+    keep = {c for c in colours if c in ps and c != BACKDROP}
+    if not keep:
+        keep = {c for c in pal if c != BACKDROP}
+    if not keep:
+        return colours
+    mapping = {}
+    out = []
+    for c in colours:
+        if c in ps:
+            out.append(c)
+            continue
+        if c not in mapping:
+            mapping[c] = _fold_target(c, keep)
+            if stats is not None:
+                stats[c] += colours.count(c)
+        out.append(mapping[c])
+    return out
+
+
+def cell_counts(nes_idx, cy, cx):
+    """Colour histogram of the 16x16 attribute cell (cy, cx) in the 256x216
+    scene array (NES y 0..7 is the top border and is not part of a cell)."""
     cnt = Counter()
-    for y in range(216):
-        for x in range(256):
-            cnt[nes_idx[y][x]] += 1
-    order = [c for c, _ in cnt.most_common()]
-    backdrop = order[0]
-    cells = {}
+    for yy in range(cy * 16, min(cy * 16 + 16, 224)):
+        if yy < 8:                       # NES y 0..7 is the top border
+            continue
+        row = nes_idx[yy - 8]
+        for xx in range(cx * 16, cx * 16 + 16):
+            cnt[row[xx]] += 1
+    return cnt
+
+
+def quantize_cells(nes_idx, engine_cells=frozenset()):
+    """Assign every 16x16 attribute cell a palette from the fixed 4-palette
+    design and fold the colours outside it INSIDE THAT CELL ONLY.
+
+    PPU rule: a palette is [backdrop 0x21, c1, c2, c3]; entry 0 always
+    displays the universal backdrop, so only the three non-backdrop entries
+    are per-cell colours.  A cell may use the backdrop + 3 non-backdrop
+    colours; cells with more (or with colours that its assigned palette does
+    not hold) are folded here.
+
+    Assignment (min-fold over the fixed design, matching the exact search
+    that chose it): a picture cell takes the design palette that minimises
+    folded pixels subject to keeping >=25% of its non-backdrop pixels and one
+    of its dominant colours (this prevents whole-cell recolour blobs); HUD
+    engine cells (``engine_cells``) are forced to the engine palette.  A
+    folded colour's pixels are recoloured to the nearest kept non-backdrop
+    colour in the SAME cell (CIELAB distance; never the backdrop, never
+    globally - a colour may fold in one cell and stay in another).
+
+    Returns (pal_bytes, cellpal, fold_cells, folded_px, fallbacks) where
+    cellpal maps (cy,cx) -> palette slot 0..3 and ``fallbacks`` counts cells
+    where the design could not satisfy the guard (0 for title/play).
+    Mutates nes_idx in place (pixels of folded colours only).
+    """
+    pal_bytes = [list(p) for p in PALETTES]
+    cellpal = {}
+    fold_cells = []
+    folded_px = Counter()
+    fallbacks = 0
     for cy in range(15):
         for cx in range(16):
-            s = set()
+            cnt = cell_counts(nes_idx, cy, cx)
+            nonbd = {c: n for c, n in cnt.items() if c != BACKDROP}
+            total = sum(nonbd.values())
+            if (cy, cx) in engine_cells:
+                di = 0
+            elif total == 0:
+                di = 0                   # backdrop-only cell: any palette, 0 px
+            else:
+                top = {c for c, n in nonbd.items()
+                       if n == max(nonbd.values())}
+                best = None
+                for d, triple in enumerate(DESIGN_TRIPLES):
+                    ts = set(triple)
+                    kept = sum(n for c, n in nonbd.items() if c in ts)
+                    if kept * 4 < total or not (top & ts):
+                        continue
+                    cost = total - kept
+                    if best is None or cost < best[0]:
+                        best = (cost, d)
+                if best is None:
+                    # no design palette passes the guard: take the one keeping
+                    # the most pixels and report it (does not happen for the
+                    # shipped title/play frames; would surface as a conflict).
+                    fallbacks += 1
+                    di = max(range(len(DESIGN_TRIPLES)),
+                             key=lambda d: sum(n for c, n in nonbd.items()
+                                               if c in DESIGN_TRIPLES[d]))
+                    if not any(c in DESIGN_TRIPLES[di] for c in nonbd):
+                        di = 1          # keep a picture palette; encoder reports
+                else:
+                    di = best[1]
+            slot = DESIGN_SLOT[di]
+            cellpal[(cy, cx)] = slot
+            triple = set(DESIGN_TRIPLES[di])
+            kept_cols = {c for c in nonbd if c in triple}
+            if not kept_cols:
+                # Engine/HUD cell whose picture half has none of the engine
+                # triple's colours (e.g. the gold boat in (12,9)): fold those
+                # pixels to the nearest engine-palette colour.  Without this
+                # palette_for() would encode the tile under another palette
+                # while the attribute still selects the engine slot (observed
+                # 2026-12-16: one palette_fallback per scene).
+                kept_cols = set(triple)
+            folds = {}
+            for c in nonbd:
+                if c in triple:
+                    continue
+                tgt = _fold_target(c, kept_cols)
+                folds[c] = (tgt, nonbd[c])
+                folded_px[c] += nonbd[c]
+            if not folds:
+                continue
+            fold_cells.append({"cell": [cy, cx], "slot": slot,
+                               "folds": {f"{c:02X}": {"to": f"{t:02X}",
+                                                      "px": n}
+                                         for c, (t, n) in sorted(folds.items())}})
+            # apply the fold inside this cell only
             for yy in range(cy * 16, min(cy * 16 + 16, 224)):
                 if yy < 8:
                     continue
+                row = nes_idx[yy - 8]
                 for xx in range(cx * 16, cx * 16 + 16):
-                    s.add(nes_idx[yy - 8][xx])
-            cells[(cy, cx)] = s
-    # candidate palettes = distinct cell colour-sets (padded to 4)
-    cand = {}
-    for s in cells.values():
-        cand.setdefault(frozenset(s), s)
-    slots = [z for z in range(4) if z not in reserved]
-    chosen = []           # list of sets (len<=4)
-    covered = set()
-    while len(chosen) < len(slots):
-        uncov = [k for k, s in cells.items()
-                 if k not in covered and k not in engine_cells]
-        if not uncov:
-            break
-        best, bestn = None, -1
-        for cs, s in cand.items():
-            n = sum(1 for k in uncov if cells[k] <= s)
-            if n > bestn:
-                bestn, best = n, cs
-        if bestn <= 0:
-            break
-        chosen.append(cand[best])
-        for k, s in cells.items():
-            if k in engine_cells:
-                continue
-            if s <= cand[best]:
-                covered.add(k)
-    merges = sum(1 for k, s in cells.items()
-                 if k not in engine_cells and k not in covered)
-    # Canonical palette per distinct cell colour set: all cells sharing a set
-    # share one palette index, so the CHR tile cache can dedup on colours
-    # without cross-palette collisions.  Engine cells keep placeholder 0 and
-    # are reassigned by the post-pass.
-    canon = {}
-    assign = {}
-    for k, s in cells.items():
-        if k in engine_cells:
-            assign[k] = 0
-            continue
-        fs = frozenset(s)
-        if fs not in canon:
-            q = 0
-            while q < len(chosen) and not fs <= chosen[q]:
-                q += 1
-            if q == len(chosen):
-                # A cell the picture cover cannot complete may still fit one
-                # of the reserved HUD engine palettes (they are real BG
-                # palettes: e.g. the sub's lower half {sea, black, brown} fits
-                # [sea, black, gold, brown]); use it before degrading.
-                eng = [rz for rz in sorted(reserved)
-                       if preset and rz in preset and fs <= set(preset[rz])]
-                if eng:
-                    canon[fs] = eng[0]
-                    assign[k] = canon[fs]
-                    continue
-                # No palette fully covers this set (more distinct 2-colour
-                # cells than the 4 hardware pallettes).  Best-fit: take the
-                # palette sharing the most colours; the grid encoder folds
-                # the remainder into slot 0 and counts it as a conflict.
-                q = max(range(len(chosen)),
-                        key=lambda qi: len(fs & set(chosen[qi])))
-                merges += 1
-            canon[fs] = slots[q]
-        assign[k] = canon[fs]
-    pal_bytes = [None] * 4
-    for i, cs in enumerate(chosen):
-        lst = sorted(cs, key=lambda c: -cnt[c])
-        while len(lst) < 4:
-            lst.append(backdrop)
-        pal_bytes[slots[i]] = lst[:4]
-    for z in reserved:
-        pal_bytes[z] = list((preset or {}).get(z, [backdrop] * 4))
-    for z in range(4):
-        if pal_bytes[z] is None:
-            pal_bytes[z] = [backdrop, backdrop, backdrop, backdrop]
-    return backdrop, pal_bytes, assign, merges, cnt
+                    c = row[xx]
+                    if c in folds:
+                        row[xx] = folds[c][0]
+    return pal_bytes, cellpal, fold_cells, folded_px, fallbacks
 
 
 def tile_bytes(colours_local):
@@ -381,43 +481,6 @@ TEXT_CODES = ([0x00, 0x01, 0x02, 0x03]
 GT_BASE = 200                 # first CHR tile index the engine glyphs use
 
 
-def quantize_cells(nes_idx, max_cols=4, rounds=12):
-    """Flatten any 16x16 cell with more colours than one palette can hold by
-    folding its rarest colour into the cell's dominant one (globally, so other
-    cells stay consistent).  Only triggers on the dithered horizon band; the
-    effect is a slightly coarser dither there (documented in STAGE5_FLOW.md)."""
-    for _ in range(rounds):
-        worst = None
-        for cy in range(15):
-            for cx in range(16):
-                cnt = Counter()
-                for yy in range(cy * 16, min(cy * 16 + 16, 224)):
-                    if yy < 8:
-                        continue
-                    for xx in range(cx * 16, cx * 16 + 16):
-                        cnt[nes_idx[yy - 8][xx]] += 1
-                if len(cnt) > max_cols:
-                    worst = (cy, cx, cnt)
-                    break
-            if worst:
-                break
-        if worst is None:
-            break
-        cy, cx, cnt = worst
-        ordered = sorted(cnt.items(), key=lambda kv: -kv[1])
-        keep = [c for c, _ in ordered[:max_cols]]
-        drop = [c for c, _ in ordered[max_cols:]]
-        target = ordered[0][0]
-        mapping = {c: target for c in drop}
-        for yy in range(216):
-            row = nes_idx[yy]
-            for xx in range(256):
-                if row[xx] in mapping:
-                    row[xx] = mapping[row[xx]]
-        del keep
-    return nes_idx
-
-
 # Nametable cells the runtime HUD streams (mirror of nes_hud.c hud_row /
 # hud_col, same order).  NT row = Atari visible row + 1.  The bake resamples
 # the mode-2 HUD rows 1:1 (NES col == Atari col), and the NES nametable is
@@ -448,17 +511,14 @@ HUD_CELLS = (
 
 
 def mask_engine_cells(nes_img):
-    """Flatten the HUD-owned 16x16 cells to their row's dominant colour;
-    returns {atari row: fill}.  Picture columns of the same rows keep their
-    art and their own palette; glyphs stream over the owned cells."""
-    fills = {}
-    for r in ENGINE_ROWS:
-        allc = Counter()
-        for y in range(8):
-            allc.update(nes_img[r * 8 + y])
-        fills[r] = allc.most_common(1)[0][0]
-    if 24 in fills and 25 in fills:
-        fills[24] = fills[25]
+    """Flatten the HUD-owned 16x16 cells (and the whole HUD text rows) to the
+    universal backdrop 0x21, which is the engine palette's entry 0 / fill;
+    returns {atari row: fill}.  The runtime streams HUD glyphs as local
+    indices 0/1 (fill = palette entry 0 = backdrop, ink = entry 1 = 0x0D), so
+    the flattened pixels must be the backdrop.  Picture columns of the same
+    rows keep their art and their own palette; glyphs stream over the owned
+    cells."""
+    fills = {r: BACKDROP for r in ENGINE_ROWS}
     for (nt_row, col) in HUD_CELLS:
         y0 = (nt_row - 1) * 8
         fill = fills[nt_row - 1]
@@ -504,6 +564,379 @@ def emit_text_glyphs(cs2):
     return tiles, mapping
 
 
+# ---------------------------------------------------- type-7 SUPER SUB banner
+# While $30A5 counts down (32 frames after a slot-1 type-7 spawn) the Atari
+# display list rows 19-20 ($054C-$054F := 44 E6 26 84) show a mode-4 row pair
+# at LMS $26E6/$270E with CHBASE $20: inverse screen codes $C0-$CF rendered
+# with the mode-2 charset ($2000) interpreted as 2-bit mode-4 glyphs, pattern
+# 3 = PF3 black ($00) on BK water ($98 -> backdrop 0x21).  40-byte rows, NO
+# HSCROL: code byte o covers frame x 8*o..8*o+7, frame rows 144..159.
+# NES: palette 3 [21,0D,07,2D] index 1 = black 0x0D; streamed as BG tiles of
+# rows 19-20 (NES y 152..167) by a 2-chunk upload plan on banner on/off.
+def build_play_banner(nes_idx):
+    """Returns (col0, ncol, mask_rows[16][256]) of the banner in NES space."""
+    row_codes = [IMAGE[0x26E6 - 0x0400: 0x26E6 - 0x0400 + 40],
+                 IMAGE[0x270E - 0x0400: 0x270E - 0x0400 + 40]]
+    am = [[0] * 320 for _ in range(16)]
+    codes = sorted(set(c for r in row_codes for c in r if c))
+    for r in range(2):
+        for o in range(40):
+            code = row_codes[r][o]
+            if not code:
+                continue
+            if not (code & 0x80):
+                raise SystemExit("banner: non-inverse code %02X" % code)
+            g = code & 0x7F
+            for ly in range(8):
+                b = CS2[g * 8 + ly]
+                for lp in range(4):
+                    v = (b >> (6 - 2 * lp)) & 3
+                    if v == 3:
+                        am[r * 8 + ly][o * 8 + lp * 2] = 1
+                        am[r * 8 + ly][o * 8 + lp * 2 + 1] = 1
+                    elif v != 0:
+                        raise SystemExit("banner: pattern %d in code %02X"
+                                         % (v, code))
+    mask = [[0] * 256 for _ in range(16)]
+    for ty in range(16):
+        for x in range(256):
+            ax = (5 * x + 2) // 4
+            if ax < 320 and am[ty][ax]:
+                mask[ty][x] = 1
+    xs = [x for ty in range(16) for x in range(256) if mask[ty][x]]
+    if not xs:
+        raise SystemExit("banner: empty")
+    c0, c1 = min(xs) // 8, max(xs) // 8
+    # the banner's 16x16 cells (rows 9,10 = NES y 144..175) must be pure
+    # backdrop in the play BG (forcing their palette to 3 then changes
+    # nothing except the banner tiles)
+    for cy in (9, 10):
+        for cx in range(c0 // 2, c1 // 2 + 1):
+            for y in range(cy * 16, cy * 16 + 16):
+                for x in range(cx * 16, cx * 16 + 16):
+                    if nes_idx[y][x] != BACKDROP:
+                        raise SystemExit("banner: cell (%d,%d) not backdrop (%02X at %d,%d)"
+                                         % (cy, cx, nes_idx[y][x], x, y))
+    return c0, c1, mask, codes
+
+
+# ---------------------------------------------------------------- title boats
+# The title's only moving art (Atari visible rows 6..11 = image rows 48..95)
+# is three boats with wake glyphs over flat water (verified 2026-12-16:
+# docs/TITLE_ANIMATION_PLAN.md; visible screen codes 07..0D / 11..13 at
+# title_attract f1, colours grey $04, brown $24, gold $2A, no black/inverse).
+# The generator extracts them from the corrected f1 decode, emits them as 8x8
+# sprite tiles + descriptors (src/nes/gfx_title_boats.{c,h}) and cleans the
+# boats out of the title background so the runtime can animate them as OAM
+# sprites (tools/gen_nes_display.py --name title keeps them out of the bake;
+# the play scene is untouched).
+TBOAT_BANDS = ((6, 7), (8, 9), (10, 11))
+# sprite palette entry (1..3) for each boat colour (NES palette indices)
+TBOAT_COLOUR_INDEX = {0x2D: 1, 0x07: 2, 0x27: 3}   # grey, brown, gold
+TBOAT_PALETTE = [BACKDROP, 0x2D, 0x07, 0x27]       # palette RAM bytes ($3F18..$3F1B)
+
+
+def extract_title_boats(nes_idx):
+    """Extract the three f1 boats of title image rows 6..11 as 8x8 sprite
+    tiles (local indices 0 transparent, 1 grey, 2 brown, 3 gold) with
+    per-sprite (dx, dy, tile) descriptors.  Returns (boats, tiles, water):
+    water[y] is the scanline water colour that replaces the art afterwards.
+    Aborts if a band does not hold exactly one boat cluster or an unexpected
+    colour appears."""
+    water = {}
+    for (ra, rb) in TBOAT_BANDS:
+        for y in range(ra * 8, rb * 8 + 8):
+            water[y] = Counter(nes_idx[y]).most_common(1)[0][0]
+    boats, tiles, tile_id = [], [], {}
+    for bi, (ra, rb) in enumerate(TBOAT_BANDS):
+        # 8-px columns containing any non-water pixel in the 16-row band
+        col_art = []
+        for c in range(32):
+            hit = False
+            for y in range(ra * 8, rb * 8 + 8):
+                row = nes_idx[y]; w = water[y]
+                for lx in range(8):
+                    if row[c * 8 + lx] != w:
+                        hit = True
+                        break
+                if hit:
+                    break
+            col_art.append(hit)
+        clusters = []
+        c = 0
+        while c < 32:
+            if col_art[c]:
+                c0 = c
+                while c < 32 and col_art[c]:
+                    c += 1
+                clusters.append((c0, c - 1))
+            else:
+                c += 1
+        if len(clusters) != 1:
+            raise SystemExit("title boat extraction: band rows %d-%d: expected "
+                             "one art cluster, got %r" % (ra, rb, clusters))
+        c0, c1 = clusters[0]
+        xs = []
+        for y in range(ra * 8, rb * 8 + 8):
+            w = water[y]; row = nes_idx[y]
+            for x in range(256):
+                if row[x] != w:
+                    xs.append(x)
+        x0 = c0 * 8
+        y0 = 7 + 8 * ra           # GBDK OAM y = screen y - 1 for image row ra
+        descs = []
+        for half in (0, 1):
+            row0 = (ra + half) * 8
+            for col in range(c0, c1 + 1):
+                pat = []
+                art = False
+                for ly in range(8):
+                    y = row0 + ly; w = water[y]; row = nes_idx[y]
+                    for lx in range(8):
+                        v = row[col * 8 + lx]
+                        if v == w:
+                            pat.append(0)
+                        else:
+                            ci = TBOAT_COLOUR_INDEX.get(v)
+                            if ci is None:
+                                raise SystemExit("title boat: unexpected colour "
+                                                 "%02X at (%d,%d)" % (v, col * 8 + lx, y))
+                            pat.append(ci)
+                            art = True
+                if not art:
+                    continue
+                key = tuple(pat)
+                if key not in tile_id:
+                    tile_id[key] = len(tiles)
+                    tiles.append(key)
+                descs.append(((col - c0) * 8, half * 8, tile_id[key]))
+        boats.append({"band": [ra, rb], "x0": x0, "y0": y0,
+                      "xmin": min(xs) - x0, "xmax": max(xs) - x0,
+                      "descs": descs})
+    # verify the descriptors + tiles + water reconstruct the six rows exactly
+    col_to_nes = {1: 0x2D, 2: 0x07, 3: 0x27}
+    for bi, (ra, rb) in enumerate(TBOAT_BANDS):
+        b = boats[bi]
+        recon = [[water[y]] * 256 for y in range(ra * 8, rb * 8 + 8)]
+        for (dx, dy, ti) in b["descs"]:
+            for ly in range(8):
+                for lx in range(8):
+                    ci = tiles[ti][ly * 8 + lx]
+                    if ci:
+                        recon[dy + ly][b["x0"] + dx + lx] = col_to_nes[ci]
+        for y in range(ra * 8, rb * 8 + 8):
+            if recon[y - ra * 8] != nes_idx[y]:
+                raise SystemExit("title boat extraction: reconstruction "
+                                 "mismatch in image row %d" % y)
+    return boats, tiles, water
+
+
+def emit_title_boats(boats, tiles, sub=None, sub_tiles=None):
+    """Write src/nes/gfx_title_boats.{c,h}: sprite CHR tiles, palette and the
+    per-sprite descriptor table for the three title boats, plus (when given)
+    the fixed right-hand gold submarine as a fourth sprite group.  The runtime
+    adds GFX_SPR_TILES to the tile numbers (the tiles are appended to the
+    sprite pattern table at $0000 right after the game sprite tiles).
+    `tiles` are the three boats' tiles; `sub_tiles` follow them in the CHR
+    array and sub descriptors use the offset tile numbers."""
+    first, count, x0s, y0s, mins, maxs, desc = [], [], [], [], [], [], []
+    for b in boats:
+        first.append(len(desc) // 3)      # sprite (descriptor) index, not byte
+        count.append(len(b["descs"]))
+        x0s.append(b["x0"]); y0s.append(b["y0"])
+        mins.append(b["xmin"]); maxs.append(b["xmax"])
+        for (dx, dy, ti) in b["descs"]:
+            desc.extend((dx, dy, ti))
+    nboat_tiles = len(tiles)
+    sub_desc = []
+    if sub is not None:
+        for (dx, dy, ti) in sub["descs"]:
+            sub_desc.extend((dx, dy, nboat_tiles + ti))
+        tiles = list(tiles) + list(sub_tiles)
+    chr_bytes = [v for t in tiles for v in tile_bytes(list(t))]
+    c = ROOT / "src" / "nes" / "gfx_title_boats.c"
+    h = ROOT / "src" / "nes" / "gfx_title_boats.h"
+    with open(c, "w") as f:
+        f.write("/* GENERATED by tools/gen_nes_display.py - title sprite overlay\n"
+                " * (title_attract f1, corrected HSCROL decode; 8x8 2bpp NES sprite tiles,\n"
+                " * local indices 0 transparent / 1 grey 0x2D / 2 brown 0x07 / 3 gold 0x27).\n"
+                " * gd_tboat_* = the three moving title boats (rows 6..11);\n"
+                " * gd_tsub_*  = the fixed right-hand gold submarine (image rows 22..23),\n"
+                " * shared by the title and play scenes (same art in both). */\n")
+        f.write('#include "gfx_title_boats.h"\n\n')
+        f.write("const unsigned char gd_tboat_chr[%d] = {" % len(chr_bytes))
+        f.write(",".join(str(x) for x in chr_bytes))
+        f.write("};\n\n")
+        f.write("const unsigned char gd_tboat_pal[4] = {%s};\n\n"
+                % ",".join(str(x) for x in TBOAT_PALETTE))
+        f.write("const unsigned char gd_tboat_desc[%d] = {%s};\n\n"
+                % (len(desc), ",".join(str(x) for x in desc)))
+        for name, arr in (("first", first), ("count", count), ("x0", x0s),
+                          ("y0", y0s), ("artmin", mins), ("artmax", maxs)):
+            f.write("const unsigned char gd_tboat_%s[3] = {%s};\n"
+                    % (name, ",".join(str(x) for x in arr)))
+        if sub is not None:
+            f.write("\nconst unsigned char gd_tsub_desc[%d] = {%s};\n"
+                    % (len(sub_desc), ",".join(str(x) for x in sub_desc)))
+            f.write("const unsigned char gd_tsub_x0[1] = {%d};\n" % sub["x0"])
+            f.write("const unsigned char gd_tsub_y0[1] = {%d};\n" % sub["y0"])
+    with open(h, "w") as f:
+        f.write("#ifndef GFX_TITLE_BOATS_H\n#define GFX_TITLE_BOATS_H\n")
+        f.write("#define GD_TBOAT_N %d\n" % len(boats))
+        f.write("#define GD_TBOAT_SPRITES %d\n" % sum(count))
+        f.write("#define GD_TBOAT_BOAT_TILES %d\n" % nboat_tiles)
+        f.write("#define GD_TBOAT_TILES %d\n" % len(tiles))
+        f.write("#define GD_TBOAT_PAL 2       /* raw OAM palette bits (sprite palette 2) */\n")
+        f.write("#define GD_TBOAT_PROPS 0x02  /* front priority, palette 2 */\n")
+        f.write("extern const unsigned char gd_tboat_chr[%d];\n" % len(chr_bytes))
+        f.write("extern const unsigned char gd_tboat_pal[4];\n")
+        f.write("extern const unsigned char gd_tboat_desc[%d];\n" % len(desc))
+        for name in ("first", "count", "x0", "y0", "artmin", "artmax"):
+            f.write("extern const unsigned char gd_tboat_%s[3];\n" % name)
+        if sub is not None:
+            f.write("#define GD_TSUB_SPRITES %d\n" % len(sub["descs"]))
+            f.write("#define GD_TSUB_TILES %d\n" % len(sub_tiles))
+            f.write("extern const unsigned char gd_tsub_desc[%d];\n" % len(sub_desc))
+            f.write("extern const unsigned char gd_tsub_x0[1];\n")
+            f.write("extern const unsigned char gd_tsub_y0[1];\n")
+        f.write("#endif\n")
+    info = {"tiles": len(tiles), "boat_tiles": nboat_tiles,
+            "sprites": sum(count), "chr_bytes": len(chr_bytes),
+            "palette": TBOAT_PALETTE,
+            "boats": [{"band": boats[i]["band"], "first": first[i],
+                       "count": count[i], "x0": x0s[i], "y0": y0s[i],
+                       "artmin": mins[i], "artmax": maxs[i]}
+                      for i in range(len(boats))]}
+    if sub is not None:
+        info["right_sub"] = {"sprites": len(sub["descs"]),
+                             "tiles": len(sub_tiles), "x0": sub["x0"],
+                             "y0": sub["y0"], "artmin": sub["xmin"],
+                             "artmax": sub["xmax"]}
+    return info
+
+
+# ---- fixed right-hand (gold) submarine -> sprite overlay (title + play) ----
+# Atari visible rows 20..23 (image rows 160..191) hold two submarines: the
+# LEFT black one (inverse mode-4 glyph codes, hull 0x00 + grey 0x04 + brown
+# 0x24 -> the engine palette [0D,07,2D] draws it correctly in the background)
+# and the RIGHT gold one (normal boat glyphs, colours gold 0x2A / grey 0x04 /
+# brown 0x24).  The 4-palette BG design cannot give the gold sub a palette
+# with gold AND grey: the engine slot must keep [0D,07,2D] for the LEFT sub
+# and HUD ink, the water/text palette keeps [01,11,2D], the horizon needs
+# [01,0A,27] and the sky needs [0A,17,3D].  So quantize_cells folded the gold
+# sub's grey tower/details to gold (cells (11,10)/(11,11) etc.) and its gold
+# hull to brown/grey in the HUD-forced engine cells (12,9)/(12,12): the user's
+# "right sub tile is off".  Fix: lift the gold sub out of the background and
+# draw it as OAM sprites with the boat sprite palette [21,2D,07,27] (sprite
+# palette 2, $3F18) which has exactly gold, grey and brown.  Applied to BOTH
+# scenes (the art is identical in title_attract f1 and play_idle f1); the
+# emitted tiles/descriptors live in gfx_title_boats.c and are uploaded once
+# by the boot plan, so no upload-plan change is needed.
+TSUB_ROWS = (176, 191)          # image rows searched (Atari visible rows 22..23)
+TSUB_XLO, TSUB_XHI = 140, 220   # window around the gold sub (HUD text is at row 192+)
+
+
+def extract_right_sub(nes_idx):
+    """Extract the fixed right-hand gold submarine (image rows 176..191) as
+    8x8 sprite tiles/descriptors and clean it out of the background to the
+    universal backdrop (light water).  Returns (sub, sub_tiles)."""
+    water = BACKDROP
+    xs = []
+    seen = Counter()
+    for y in range(TSUB_ROWS[0], TSUB_ROWS[1] + 1):
+        row = nes_idx[y]
+        for x in range(TSUB_XLO, TSUB_XHI):
+            v = row[x]
+            if v == water:
+                continue
+            if v not in TBOAT_COLOUR_INDEX:
+                raise SystemExit("right sub: unexpected colour %02X at (%d,%d)"
+                                 % (v, x, y))
+            seen[v] += 1
+            xs.append(x)
+    if not xs:
+        raise SystemExit("right sub: no art pixels found in rows %d..%d"
+                         % TSUB_ROWS)
+    xmin, xmax = min(xs), max(xs)
+    c0, c1 = xmin // 8, xmax // 8
+    y_first = TSUB_ROWS[0]
+    y0 = 7 + y_first              # GBDK OAM y = screen y - 1
+    tiles, tile_id, descs = [], {}, []
+    for half in (0, 1):
+        row0 = y_first + half * 8
+        for col in range(c0, c1 + 1):
+            pat, art = [], False
+            for ly in range(8):
+                row = nes_idx[row0 + ly]
+                for lx in range(8):
+                    v = row[col * 8 + lx]
+                    if v == water:
+                        pat.append(0)
+                    else:
+                        ci = TBOAT_COLOUR_INDEX.get(v)
+                        if ci is None:
+                            raise SystemExit("right sub: unexpected colour %02X"
+                                             % v)
+                        pat.append(ci)
+                        art = True
+            if not art:
+                continue
+            key = tuple(pat)
+            if key not in tile_id:
+                tile_id[key] = len(tiles)
+                tiles.append(key)
+            descs.append(((col - c0) * 8, half * 8, tile_id[key]))
+    # verify the descriptors + tiles reconstruct the art (before cleaning)
+    col_to_nes = {1: 0x2D, 2: 0x07, 3: 0x27}
+    for half in (0, 1):
+        row0 = y_first + half * 8
+        for col in range(c0, c1 + 1):
+            for ly in range(8):
+                for lx in range(8):
+                    v = nes_idx[row0 + ly][col * 8 + lx]
+                    if v not in (water,) + tuple(col_to_nes.values()):
+                        raise SystemExit("right sub: foreign pixel %02X" % v)
+    recon = [[water] * 256 for _ in range(16)]
+    for (dx, dy, ti) in descs:
+        for ly in range(8):
+            for lx in range(8):
+                ci = tiles[ti][ly * 8 + lx]
+                if ci:
+                    if recon[dy + ly][c0 * 8 + dx + lx] != water:
+                        raise SystemExit("right sub: sprite overlap")
+                    recon[dy + ly][c0 * 8 + dx + lx] = col_to_nes[ci]
+    for y in range(y_first, y_first + 16):
+        for x in range(c0 * 8, c1 * 8 + 8):
+            if nes_idx[y][x] != recon[y - y_first][x]:
+                raise SystemExit("right sub: reconstruction mismatch at (%d,%d)"
+                                 % (x, y))
+            nes_idx[y][x] = water       # clean the background (light water)
+    return ({"x0": c0 * 8, "y0": y0, "xmin": xmin - c0 * 8,
+             "xmax": xmax - c0 * 8, "descs": descs, "colours": seen},
+            tiles)
+
+
+def clean_play_left_sub(nes_idx):
+    """Remove the left black player submarine (image rows 160..175, cols
+    6..12) from the PLAY background: the runtime draws it as 14 OAM sprites
+    (gfx_lsub_chr/desc, palette 3 at $3F1C) at the $308D position, so the
+    playfield must not keep a static copy.  The title scene keeps its baked
+    left sub (static there).  Art/tiles are extracted from the same golden
+    frame by tools/gen_nes_sprites.py (left_sub_from_golden), which verifies
+    the exact pixel reconstruction; this function only blanks the cells."""
+    y_first, y_last = 160, 175
+    c0, c1 = 6, 12
+    cleaned = 0
+    for y in range(y_first, y_last + 1):
+        for x in range(c0 * 8, c1 * 8 + 8):
+            if nes_idx[y][x] != BACKDROP:
+                cleaned += 1
+                nes_idx[y][x] = BACKDROP
+    if cleaned == 0:
+        raise SystemExit("play left sub: no art pixels found in rows 160..175")
+    return cleaned
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("scenario")
@@ -539,17 +972,56 @@ def main() -> int:
     if args.name == "title":
         nes = layout_title_rows(nes, img)
     nes_idx = [[gtia_to_nes(v) for v in row] for row in nes]
-    # Stage 5: flatten over-wide cells first (mask fill colours then agree),
-    # then flatten the rows/cells the runtime text engine owns
-    nes_idx = quantize_cells(nes_idx)
+    for (_x, _y, _old, _new) in SKYLINE_PATCH:
+        assert nes_idx[_y][_x] == _old, (_x, _y, hex(nes_idx[_y][_x]), hex(_old))
+        nes_idx[_y][_x] = _new
+    title_boat_info = None
+    tsub_info = None
+    if args.name == "title":
+        # Extract the three f1 surface boats (rows 6..11) as sprites and clean
+        # them out of the title background to flat water (the runtime draws
+        # and animates them from gfx_title_boats.c).  Title scene only.
+        tboat_boats, tboat_tiles, tboat_water = extract_title_boats(nes_idx)
+        for y in range(48, 96):
+            nes_idx[y] = [tboat_water[y]] * 256
+    if args.name in ("title", "play"):
+        # The fixed right-hand gold submarine is drawn as OAM sprites in BOTH
+        # scenes (see extract_right_sub): clean it out of the background here
+        # and, for the title run, emit its tiles/descriptors with the boats
+        # (the boot plan uploads them once; the sprite palette [21,2D,07,27]
+        # at $3F18 already holds grey/brown/gold).
+        tsub, tsub_tiles = extract_right_sub(nes_idx)
+        tsub_info = {"sprites": len(tsub["descs"]), "tiles": len(tsub_tiles),
+                     "x0": tsub["x0"], "y0": tsub["y0"],
+                     "artmin": tsub["xmin"], "artmax": tsub["xmax"],
+                     "colours": {f"{c:02X}": n
+                                 for c, n in sorted(tsub["colours"].items())}}
+        if args.name == "title":
+            title_boat_info = emit_title_boats(tboat_boats, tboat_tiles,
+                                               tsub, tsub_tiles)
+        if args.name == "play":
+            # the moving left player submarine is OAM sprites in play
+            # (tools/gen_nes_sprites.py gfx_lsub_*); blank its cells here
+            lsub_cleaned = clean_play_left_sub(nes_idx)
+            tsub_info["play_left_sub_cleaned_px"] = lsub_cleaned
     def pack(nes_work):
         """One packing pass over a colour-index frame: engine-row mask,
-        palette cover, tile cache, nametable.  Returns everything the emit
+        per-cell palette assignment + fold (fixed 4-palette design, PPU
+        entry-0 rule), tile cache, nametable.  Returns everything the emit
         stage needs plus the tile list (scene tiles only)."""
-        bgs = (mask_engine_cells(nes_work)
-               if args.mask_engine_rows else {})
-        backdrop, pal_bytes, cellpal, merges, cnt, eng_fb = (
-            build_palettes_engine(nes_work, bgs, args.mask_engine_rows))
+        if args.mask_engine_rows:
+            mask_engine_cells(nes_work)      # flatten HUD cells to backdrop
+        engine_cells = (frozenset((nt // 2, col // 2)
+                                  for (nt, col) in HUD_CELLS)
+                        if args.mask_engine_rows else frozenset())
+        pal_bytes, cellpal, fold_cells, folded_px, design_fb = (
+            quantize_cells(nes_work, engine_cells))
+        backdrop = BACKDROP
+        merges = 0
+        cnt = Counter()
+        for row in nes_work:
+            cnt.update(row)
+        eng_fb = []
         fallbacks = [0]
 
         def palette_for(colours, cy, cx):
@@ -558,8 +1030,8 @@ def main() -> int:
             lm = {c: i for i, c in enumerate(pal)}
             if all(c in lm for c in colours):
                 return pi, pal
-            # The assigned palette must cover the cell by construction;
-            # reaching here means build_palettes and the grid disagree.
+            # The assigned palette covers every folded cell by construction;
+            # reaching here means quantize_cells and the grid disagree.
             fallbacks[0] += 1
             for q in range(4):
                 pal2 = pal_bytes[q]
@@ -593,6 +1065,8 @@ def main() -> int:
         # Optional pre-shifted scroll strips (docs/STAGE3 §3); their grids
         # join the tile pool but must still fit the budget.
         scroll_grids = []
+        scroll_miss = []
+        scroll_folds = Counter()
         room = 256 - (len(TEXT_CODES) if args.mask_engine_rows else 0)
         if len(set(grids)) + 128 <= room:
             for f in range(4):
@@ -606,9 +1080,14 @@ def main() -> int:
                             sx = min(319, K.src_x_for_nes(c * 8 + lx) + hpx)
                             colours.append(
                                 gtia_to_nes(img[SCROLL_ROW * 8 + ly][sx]))
-                    pi, pal = palette_for(colours, cy, c // 2)
+                    slot = cellpal.get((cy, c // 2), 0)
+                    pal = pal_bytes[slot]
                     lm = {cc: i for i, cc in enumerate(pal)}
-                    rowg.append(tuple(lm.get(cc, 0) for cc in colours))
+                    miss = sorted({cc for cc in colours if cc not in lm})
+                    if miss:
+                        scroll_miss.append([f, c, cy, c // 2, slot, miss])
+                        colours = fold_to_palette(colours, pal, scroll_folds)
+                    rowg.append(tuple(lm[cc] for cc in colours))
                 scroll_grids.append(rowg)
 
         # Tile pool = distinct grids; if that overflows the scene cap, snap
@@ -664,7 +1143,10 @@ def main() -> int:
                 "conflict_at": conf_at,
                 "tile_list": tile_list,
                 "namemap": namemap, "scroll_idx": scroll_idx,
-                "snapped": snapped}
+                "snapped": snapped,
+                "fold_cells": fold_cells, "folded_px": dict(folded_px),
+                "design_fb": design_fb, "scroll_miss": scroll_miss,
+                "scroll_folds": dict(scroll_folds)}
 
     packed = pack([row[:] for row in nes_idx])
     backdrop = packed["backdrop"]
@@ -675,6 +1157,11 @@ def main() -> int:
     eng_fb = packed["eng_fb"]
     fallbacks_p = packed["fallbacks"]
     conflicts = packed["conflicts"]
+    fold_cells = packed["fold_cells"]
+    folded_px = packed["folded_px"]
+    design_fb = packed["design_fb"]
+    scroll_miss = packed["scroll_miss"]
+    scroll_folds = packed["scroll_folds"]
     tile_list = packed["tile_list"]
     namemap = packed["namemap"]
 
@@ -691,6 +1178,44 @@ def main() -> int:
                              "nametable tile space")
         tile_list.extend(glyph_tiles)
     scroll_idx = packed["scroll_idx"]
+
+    # ---- play scene: type-7 SUPER SUB banner tiles (BG rows 19-20) -------
+    banner = None
+    if args.name == "play" and args.mask_engine_rows:
+        b_c0, b_c1, b_mask, b_codes = build_play_banner(nes_idx)
+        b_ncol = b_c1 - b_c0 + 1
+        tile_hash = {}
+        for i, tb in enumerate(tile_list):
+            tile_hash.setdefault(tuple(tb), i)
+        b_map, b_restore, b_added = [], [], 0
+        for r in range(2):
+            tr = 19 + r
+            for tc in range(b_c0, b_c1 + 1):
+                grid = []
+                for ly in range(8):
+                    for lx in range(8):
+                        x = tc * 8 + lx
+                        grid.append(1 if (0 <= x < 256 and b_mask[r * 8 + ly][x]) else 0)
+                tb = tuple(tile_bytes(grid))
+                if tb in tile_hash:
+                    ti = tile_hash[tb]
+                else:
+                    if len(tile_list) >= 256:
+                        raise SystemExit("banner tiles exceed the 256-tile space")
+                    ti = len(tile_list)
+                    tile_list.append(list(tb))
+                    tile_hash[tb] = ti
+                    b_added += 1
+                b_map.append(ti)
+                b_restore.append(namemap[tr][tc])
+        # force the banner cells to palette 3 (black index 1 = 0x0D)
+        for cy in (9, 10):
+            for cx in range(b_c0 // 2, b_c1 // 2 + 1):
+                cellpal[(cy, cx)] = 3
+        banner = {"col0": b_c0, "ncol": b_ncol, "map": b_map,
+                  "restore": b_restore, "tiles_added": b_added,
+                  "codes": ["%02X" % c for c in b_codes],
+                  "row_len": len(b_map)}
 
     # NES hardware attribute table (nesdev wiki "PPU attribute tables"): 64
     # bytes at $23C0, an 8x8 array where each byte covers a 32x32-px block and
@@ -739,8 +1264,20 @@ def main() -> int:
     report = {
         "scenario": args.scenario, "frame": args.frame,
         "distinct_nes_colours": len(cnt), "backdrop": backdrop,
-        "palettes": pal_bytes, "attr_merges": merges,
-        "tile_conflicts": conflicts, "palette_fallbacks": fallbacks_p,
+        "palettes": pal_bytes, "engine_palette_slot": ENGINE_SLOT,
+        "palette_rule": "BG palette entry 0 = universal backdrop 0x21; a cell "
+                        "uses the backdrop + its palette's 3 non-backdrop colours",
+        "gtia_to_nes": {f"{k:02X}": v for k, v in sorted(GTIA_TO_NES.items())},
+        "attr_merges": merges,
+        "tile_conflicts": conflicts,
+        "palette_fallbacks": fallbacks_p + design_fb,
+        "folded_pixels": {f"{c:02X}": n for c, n in sorted(folded_px.items())},
+        "folded_px_total": sum(folded_px.values()),
+        "fold_cells": fold_cells,
+        "fold_fallbacks": design_fb,
+        "scroll_strip_miss": scroll_miss,
+        "scroll_folded_pixels": {f"{c:02X}": n
+                                 for c, n in sorted(scroll_folds.items())},
         "snapped_tiles": packed["snapped"],
         "conflict_at": packed["conflict_at"],
         "engine_masked": args.mask_engine_rows,
@@ -752,6 +1289,13 @@ def main() -> int:
         "scroll_row": SCROLL_ROW, "scroll_variants": len(scroll_idx),
         "oam_sprites_used": sum(1 for s in oam if s[1] != 0 or s[3] != 0),
     }
+    if title_boat_info is not None:
+        report["title_boats"] = title_boat_info
+    if banner is not None:
+        report["banner"] = {k: banner[k] for k in ("col0", "ncol", "tiles_added",
+                                                   "codes", "row_len")}
+    if tsub_info is not None:
+        report["right_sub"] = tsub_info
     print(json.dumps(report, indent=1))
 
     scr_n = max(1, len(scroll_idx) * 32)
@@ -782,6 +1326,15 @@ def main() -> int:
         f.write("const unsigned char gd_%s_oam[%d] = {" % (args.name, 4 * oam_n))
         f.write(",".join(str(b) for s in oam for b in s))
         f.write("};\n")
+        if banner is not None:
+            f.write("\n/* type-7 SUPER SUB banner: BG tiles for nametable rows 19-20,\n"
+                    " * cols GD_PLAY_BANNER_COL0.. (shown while $30A5 != 0; the\n"
+                    " * restore table holds the plain play nametable tiles). */\n")
+            f.write("const unsigned char gd_play_banner_map[%d] = {%s};\n"
+                    % (len(banner["map"]), ",".join(str(x) for x in banner["map"])))
+            f.write("const unsigned char gd_play_banner_restore[%d] = {%s};\n"
+                    % (len(banner["restore"]),
+                       ",".join(str(x) for x in banner["restore"])))
     with open(out_h, "w") as f:
         f.write("#ifndef GFX_DISPLAY_%s_H\n#define GFX_DISPLAY_%s_H\n" % (args.name.upper(), args.name.upper()))
         f.write("#define GD_%s_CHR_TILES %d\n" % (args.name.upper(), len(tile_list)))
@@ -794,6 +1347,13 @@ def main() -> int:
         f.write("extern const unsigned char gd_%s_scroll[%d];\n" % (args.name, scr_n))
         f.write("#define GD_%s_OAM_N %d\n" % (args.name.upper(), oam_n))
         f.write("extern const unsigned char gd_%s_oam[%d];\n" % (args.name, 4 * oam_n))
+        if banner is not None:
+            f.write("#define GD_PLAY_BANNER_ROW0 19\n")
+            f.write("#define GD_PLAY_BANNER_COL0 %d\n" % banner["col0"])
+            f.write("#define GD_PLAY_BANNER_NCOL %d\n" % banner["ncol"])
+            f.write("#define GD_PLAY_BANNER_N %d\n" % len(banner["map"]))
+            f.write("extern const unsigned char gd_play_banner_map[%d];\n" % len(banner["map"]))
+            f.write("extern const unsigned char gd_play_banner_restore[%d];\n" % len(banner["restore"]))
         f.write("#endif\n")
     if args.emit_text:
         tiles, mapping = emit_text_glyphs(CS2)

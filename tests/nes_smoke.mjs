@@ -24,6 +24,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { init, callTool, readBytes, sleep, symbolsFromNoi, requireSymbol } from './mcp_client.mjs';
+import { writeJsonFileRobust } from './robust_json.mjs';
 
 const FRAMES = Number(process.argv[2] ?? 30);
 const ROM = path.resolve(process.env.NES_ROM ?? 'roms/seawolf2.nes');
@@ -90,12 +91,21 @@ check('vblank counter advances (sys_time $22)', st1 !== st0, `$22: ${st0} -> ${s
  *    screen renders - so the pattern table is verified visually instead). */
 const mapExpected = cArray('gd_title_map');
 const mapGot = await readBytes(0x0000, mapExpected.length, 'NesNametableRam');
+/* The HUD streaming owns NT rows 20/25/26 in EVERY scene (nes_hud.c
+ * hud_row/hud_col, 32-column re-layout 2026-12-16) and writes the text
+ * blank glyph (a generated tile, not tile 0) onto them while in attract, so
+ * those rows cannot equal the generated title map.  They are blank on the
+ * real title frame (verified by the frame captures) and the text pipeline is
+ * covered by tests/nes_flow.mjs; compare every other row strictly.  NT row
+ * 16 (rank / high score) is title-only baked art, not HUD, and stays in. */
+const HUD_ROWS = new Set([20, 25, 26]);
 let mapMismatch = -1;
 for (let i = 0; i < mapExpected.length; i++) {
+    if (HUD_ROWS.has((i / 32) | 0)) continue;
     if (mapGot[i] !== mapExpected[i]) { mapMismatch = i; break; }
 }
-check('nametable == gfx_title_map', mapMismatch < 0,
-    mapMismatch < 0 ? `${mapGot.length} bytes compared`
+check('nametable == gfx_title_map (non-HUD rows)', mapMismatch < 0,
+    mapMismatch < 0 ? `${mapGot.length} bytes compared (HUD rows 20/25/26 skipped)`
         : `first mismatch at offset ${mapMismatch}: got ${mapGot[mapMismatch].toString(16)} want ${mapExpected[mapMismatch].toString(16)}`);
 
 /* 4. minimal input/start-sequence check: Seawolf II needs no start press (it
@@ -125,10 +135,11 @@ console.log(`screenshot: ${shot}`);
 
 /* record for the docs */
 fs.mkdirSync('tests/data', { recursive: true });
-fs.writeFileSync(path.resolve('tests/data/nes_smoke.json'),
-    JSON.stringify({ rom: ROM, frames: FRAMES, game_frames: [gf0, gf1], sys_time: [st0, st1],
-        nametable_compared: mapGot.length, nametable_mismatch: mapMismatch,
-        results }, null, 1) + '\n');
+/* retry/rename fallback: a mapped-open results file must not fail the run */
+writeJsonFileRobust(path.resolve('tests/data/nes_smoke.json'),
+    { rom: ROM, frames: FRAMES, game_frames: [gf0, gf1], sys_time: [st0, st1],
+      nametable_compared: mapGot.length, nametable_mismatch: mapMismatch,
+      results });
 
 const failed = results.filter(r => !r.ok);
 console.log(failed.length ? `SMOKE FAIL (${failed.length})` : 'SMOKE PASS');

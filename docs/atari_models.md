@@ -1331,13 +1331,19 @@ $D202/$D204/$D206`, control bytes to `$D201/$D203/$D205/$D207`) and by the init 
 (writing 0 to the four odd addresses = volume 0): `$D200 AUDF1, $D201 AUDC1, $D202
 AUDF2, $D203 AUDC2, $D204 AUDF3, $D205 AUDC3, $D206 AUDF4, $D207 AUDC4, $D208 AUDCTL`
 (plus `$D20F` status written `$03` at `$0760`). AUDC bit layout per *Mapping the Atari*
-(POKEY §): bits 7-5 = poly-mask ("distortion") select, bits 4-0 = volume; `$A0`/`$E0`
-plus volume = pure tones. The game's control bytes therefore are: title tones =
-`$A6/$A4/$A4` (pure-tone mask, volumes 6/4/4) and the ch4 cycle `$A7..$A0` (volume
-7..0, same mask); the SFX envelopes are plain volumes `8..0` (shot) and `15..0`
-(explosion). AUDCTL is zeroed once at init (`$062D`) and never written again — the
+/ Altirra HW ref (**corrected 2026-12-16**): bits 7-5 = distortion/poly selector,
+bit 4 = volume-only (never written by the game), bits 3-0 = volume. `$A0|vol`
+(distortion `101`) = **no poly = pure tone**: title voices 1-4
+(`$A6/$A4/$A4/$A0|vol`) and the ch4 special; `$22..$25` (`001`) = 5-bit-poly buzz
+(ch3, noise clock `63920/($2C+1)` = 1420 Hz); `$00..$0F` (`000`) = **5-bit + 17-bit
+poly = noise** — the shot (ch1) and explosion (ch2) envelopes' low nibble is the
+volume, but the waveform is noise, not a square wave. The title voice 4 (`$D206`
+AUDF `$0921` = `$90..$FF`, AUDC4 `$A7..$A0`) is the **bass** (125-220 Hz), not a
+high line. The captures pin the ch3/ch4 `$14`-indexed patterns at
+`$14 = frame + 58 (mod 64)`; the SFX envelopes index the **pre-decrement** counter
+(§3). AUDCTL is zeroed once at init (`$062D`) and never written again — the
 17-bit-poly bit stays 0 all session, as 4a §7 already recorded for `$D20A` [V-stat].
-Bit-level decode of the poly masks is [H] here; step 6 verifies the audible result.
+Live verification, the 2A03 rewrite and its residuals: **docs/STAGE6_SOUND.md**.
 
 ## 3. In-play SFX counters `$3084`/`$3085` [V-stat + V-live]
 
@@ -1346,24 +1352,34 @@ Bit-level decode of the poly masks is [H] here; step 6 verifies the audible resu
   `$0EE9` block in the same VBI, so a fire frame that is also an odd-`$14` frame shows
   the post-decrement value (golden: play_fire f13 = `$1E` [V-live]).
 * **Decrement block `$0EE9-$0F18`.** Runs on odd-`$14` frames only (`$0EEB AND #$01`):
-  `if $3084: DEC; X ← new value; $D201 ← $1EC2[X]; $D200 ← $1EA2[X]` then the same for
-  `$3085` (`$D203 ← $1EE2[X]; $D202 ← $1F02[X]`, code order FREQ-then-CTRL). The
+  `if $3084: A ← $3084; DEC $3084; X ← A; $D201 ← $1EC2[X]; $D200 ← $1EA2[X]` then the
+  same for `$3085` (`A ← $3085; DEC; $D203 ← $1EE2[X]; $D202 ← $1F02[X]`, code order
+  FREQ-then-CTRL). **X is the PRE-decrement counter** (live captures: 1710/1710 SFX
+  writes match pre-dec; the old post-dec rule matches only 628/1710). The first boom
+  write uses X = `$20`, one past the tables — the contiguous-table edge (AUDF2
+  `$1F02[32]`=`$1F22[0]`=`$22`, AUDC2 `$1EE2[32]`=`$1F02[0]`=`$40` = vol 0). The
   counter reaching 0 leaves the register at its last written value (volume 0) — the
   block writes nothing more while the counter is 0.
-* **Envelopes (extracted from the image)** — indexed by the *post-decrement* counter:
+* **Envelopes (extracted from the image)** — indexed by the *PRE-decrement* counter
+  (capture-verified 2026-12-16):
   - shot ch1: CTRL `$1EC2` = `08×9, 07×3, 06×3, 05×3, 04×3, 03×3, 02×3, 01×2, 00×2`
-    in the write order (X = `$3084` after DEC, `$1E`→`$00`) → "volume 8 → 0";
+    in the write order (X = `$3084` before DEC, `$1F`→`$01`) → "volume 8 → 0";
     FREQ `$1EA2` = `06×8, 05×8, 04×8, 03,03, 02,02, 01,01, 00,00` (rising divider).
   - explosion ch2: CTRL `$1EE2` = `00,00,01,01,01,01,01,02,02,02,02,03,04,05,06,07,
     08,09,0A,0B,0C,0C,0C,0D,0D,0D,0E,0E,0E,0F,0F,0F` → "volume 15 → 0"; FREQ `$1F02`
-    = `40,41,…,5E,5F` (rising divider).
-  `$3084` counts down `$1F→$00` (31 writes), `$3085` `$20→$00` (32 writes) — both
-  reproduced byte-exactly in the fire scenarios [V-live: 304 + 262 + 4,174 + 97
-  observed decrements, all consistent with one parity phase per scenario].
+    = `40,41,…,5E,5F` (rising divider); X = `$3085` before DEC, `$20`→`$01` (X=`$20`
+    = the index-32 edge above).
+  `$3084` counts down `$1F→$00` (31 writes), `$3085` `$20→$00` (32 writes) — tables
+  indexed `$1F→$01` / `$20→$01` — both reproduced byte-exactly in the fire scenarios
+  [V-live: 304 + 262 + 4,174 + 97 observed decrements, all consistent with one parity
+  phase per scenario].
 * **Parity phase is per-scenario** (external writer, 4a §3): `play_fire`/`p2_fire`/
   `bonus`/`start_during_play` all decrement on odd *trace frames* in their own phase
   (`start_during_play` phase 0 vs the others' 1); the validator derives the phase from
   the observed decrements and checks every observation (4b §8 convention) [V-live].
+  The live sound captures pin the absolute phase: **`$14 = frame + 58 (mod 64)`** in
+  every play scenario (ch3 candidates `[2,10]`, ch4 `[58]`) — the same rule read
+  without the absolute phase.
 * **Attract clear.** The foreground clears both counters every iteration in attract
   (`$079F`/`$07A2`, `$04C6 == 1` branch `$0798`) — all three title scenarios and
   `attract_timeout` hold 0 throughout [V-live]. The clear lands in the capture of the
@@ -1406,7 +1422,9 @@ ch3 first):
   `$D200 ← $08C1[X]`, `$D202 ← $08E1[X]`, `$D204 ← $0901[X]`, `$D206 ← $0921[X]`
   (the 32-entry tables below), then `$D201 ← $A6`, `$D203 ← $A4`, `$D205 ← $A4`, and
   the ch4 volume cycle `$D207 ← ($30B2 & 7) EOR $A7` → `$A7,$A6,…,$A0` (volume 7→0,
-  one step per music step). Silent half: `$D201/$D203/$D205/$D207 ← 0` every step
+  one step per music step). All four voices are pure tones (`AUDC $A6/$A4/$A4/$A0|vol`);
+  voice 4 is the **bass** at `$D206` AUDF `$90..$FF` (125-220 Hz), not a high line.
+  Silent half: `$D201/$D203/$D205/$D207 ← 0` every step
   (frequency registers keep their last value — the mute is volume-0 on all 4 ch).
 
 Music tables (extracted from the image, `tables_from_image()` re-checks them every
@@ -1540,6 +1558,12 @@ across the run (`$D200` 3,554 / `$D201` 4,722 / `$D202` 3,077 / `$D203` 4,245 /
    static reads so far) and the init/boot POKEY state (power-on garbage vs the
    `$062D` mute).
 5. The `$19E5` legacy blob's reachability (currently: none).
+
+**Resolved 2026-12-16** by the live sound captures (`tests/data/atari_sound_*.json`)
+and the Stage 6 rewrite: item 1 (pre-decrement SFX indexing, `$14 = frame + 58 mod 64`),
+item 2 (shot/boom are distortion-000 **noise**, not squares), item 3 (four-voice tune,
+voice 4 = bass), item 4 (`$00` = noise, `$A0|vol` = pure tone). See
+**docs/STAGE6_SOUND.md** for the 2A03 mapping, verification and residuals.
 
 ---
 

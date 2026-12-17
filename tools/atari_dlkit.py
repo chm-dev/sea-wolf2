@@ -189,11 +189,14 @@ def mode4_pixel(scanline: list[int], x_px: int, hscrol: int,
     colour PF3=COLPF3 instead of PF2 (the pixel bits are not complemented).
     The caller (analyse_display.decode_frame) applies that colour rule; this
     helper only returns the raw index and the bit-7 flag.  `hscrol` is
-    already the physical-pixel shift (HSCROL counter * 2), and `line` is the
-    0..7 scanline within the eight-line character row."""
+    already the physical-pixel fetch-window offset: 0 for a row without DL bit
+    4, and 32 - counter*2 for an HSCROL-enabled row (32 px prefetch plus the
+    HSCROL delay; verified live 2026-12-16), so the scanline must carry the
+    44 fetched glyph bytes.  `line` is the 0..7 scanline within the eight-line
+    character row."""
     fx = x_px + hscrol              # fetch-space position
     k = fx >> 3
-    if k < 0 or k >= 40:
+    if k < 0 or k >= len(scanline):
         return (0, 0)
     code = scanline[k]
     glyph = code & 0x7F
@@ -207,7 +210,7 @@ def mode4_pixel(scanline: list[int], x_px: int, hscrol: int,
 def mode2_pixel(scanline: list[int], x_px: int, hscrol: int) -> tuple[int, int]:
     fx = x_px + hscrol
     k = fx >> 3
-    if k < 0 or k >= 40:
+    if k < 0 or k >= len(scanline):
         return (0, 0)
     code = scanline[k]
     bit = fx & 7

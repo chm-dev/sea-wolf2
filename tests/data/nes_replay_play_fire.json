@@ -1,0 +1,150 @@
+{
+ "scenario": "play_fire",
+ "rom": "C:\\dev\\AI\\!ATARI_PORTS\\sea-wolf2\\lead_probe_out\\lead_verify2\\final2.nes",
+ "frames_compared": 710,
+ "atari_frames": 713,
+ "start_frame": 3,
+ "drift_anchor_c": 58,
+ "skipped_churn_frames": 3,
+ "catchup_skipped_frames": 0,
+ "boot_steps": 44,
+ "mismatches": {
+  "game": 0,
+  "rng": 14190,
+  "phase": 0,
+  "scratch": 2933
+ },
+ "frames_with_mismatch": {
+  "game": 0,
+  "rng": 708,
+  "phase": 0,
+  "scratch": 709
+ },
+ "first_divergence": {
+  "scratch": [
+   {
+    "frame": 4,
+    "field": "st[$3002]",
+    "port": "0x0",
+    "atari": "0xa"
+   },
+   {
+    "frame": 4,
+    "field": "st[$3007]",
+    "port": "0x0",
+    "atari": "0xff"
+   },
+   {
+    "frame": 4,
+    "field": "st[$30ad]",
+    "port": "0x0",
+    "atari": "0xff"
+   },
+   {
+    "frame": 5,
+    "field": "st[$3002]",
+    "port": "0x0",
+    "atari": "0xa"
+   },
+   {
+    "frame": 5,
+    "field": "st[$3007]",
+    "port": "0x0",
+    "atari": "0xff"
+   },
+   {
+    "frame": 5,
+    "field": "st[$30ad]",
+    "port": "0x0",
+    "atari": "0xff"
+   },
+   {
+    "frame": 6,
+    "field": "st[$3002]",
+    "port": "0x0",
+    "atari": "0xa"
+   },
+   {
+    "frame": 6,
+    "field": "st[$3007]",
+    "port": "0x0",
+    "atari": "0xff"
+   },
+   {
+    "frame": 6,
+    "field": "st[$30ad]",
+    "port": "0x0",
+    "atari": "0xff"
+   },
+   {
+    "frame": 7,
+    "field": "st[$3002]",
+    "port": "0x0",
+    "atari": "0xa"
+   }
+  ],
+  "rng": [
+   {
+    "frame": 5,
+    "field": "st[$3045]",
+    "port": "0x1",
+    "atari": "0x0"
+   },
+   {
+    "frame": 5,
+    "field": "st[$3048]",
+    "port": "0x1",
+    "atari": "0x0"
+   },
+   {
+    "frame": 5,
+    "field": "st[$304e]",
+    "port": "0x1",
+    "atari": "0x0"
+   },
+   {
+    "frame": 5,
+    "field": "st[$3051]",
+    "port": "0xff",
+    "atari": "0x0"
+   },
+   {
+    "frame": 6,
+    "field": "st[$3008]",
+    "port": "0x3",
+    "atari": "0x0"
+   },
+   {
+    "frame": 6,
+    "field": "st[$3045]",
+    "port": "0x1",
+    "atari": "0x0"
+   },
+   {
+    "frame": 6,
+    "field": "st[$3048]",
+    "port": "0x1",
+    "atari": "0x0"
+   },
+   {
+    "frame": 6,
+    "field": "st[$304b]",
+    "port": "0x1",
+    "atari": "0x0"
+   },
+   {
+    "frame": 6,
+    "field": "st[$304e]",
+    "port": "0x1",
+    "atari": "0x0"
+   },
+   {
+    "frame": 6,
+    "field": "st[$3051]",
+    "port": "0xff",
+    "atari": "0x0"
+   }
+  ]
+ },
+ "game_rows": []
+}

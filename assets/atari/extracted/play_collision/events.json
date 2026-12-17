@@ -1,0 +1,5234 @@
+{
+"play_idle": [],
+"play_move": [],
+"play_fire": [
+{
+"scenario": "play_fire",
+"f": 226,
+"slot": 0,
+"kind": "hit",
+"target": 0,
+"type": 4,
+"player": 0,
+"score_add": 3,
+"latch_byte": "$04",
+"shot": {
+"slot": 0,
+"shadow": 75,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 59,
+"rows": 4,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "play_fire",
+"f": 607,
+"slot": 3,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10781,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 3,
+"shadow": 133,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 117,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$2A1D",
+"clear_frame": 615,
+"c4_hex": "$2A1B",
+"top_cells": [
+"$2A1B",
+"$2A1C",
+"$2A1D",
+"$2A1E",
+"$2A1F"
+],
+"bottom_cells": [
+"$2ABB",
+"$2ABC",
+"$2ABD",
+"$2ABE",
+"$2ABF"
+],
+"second_c4_hex": "$2A43",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "play_fire",
+"f": 661,
+"slot": 1,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11059,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 1,
+"shadow": 146,
+"x_left": 96,
+"x0": 96,
+"x1": 99,
+"y_top": 130,
+"rows": 5,
+"width": 4,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$2B33",
+"clear_frame": 669,
+"c4_hex": "$2B31",
+"top_cells": [
+"$2B31",
+"$2B32",
+"$2B33",
+"$2B34",
+"$2B35"
+],
+"bottom_cells": [
+"$2BD1",
+"$2BD2",
+"$2BD3",
+"$2BD4",
+"$2BD5"
+],
+"second_c4_hex": "$2B09",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "play_fire",
+"f": 663,
+"slot": 2,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10420,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 2,
+"shadow": 110,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 94,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$28B4",
+"clear_frame": 671,
+"c4_hex": "$28B2",
+"top_cells": [
+"$28B2",
+"$28B3",
+"$28B4",
+"$28B5",
+"$28B6"
+],
+"bottom_cells": [
+"$2952",
+"$2953",
+"$2954",
+"$2955",
+"$2956"
+],
+"second_c4_hex": "$288A",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+}
+],
+"p2_fire": [
+{
+"scenario": "p2_fire",
+"f": 166,
+"slot": 1,
+"kind": "hit",
+"target": 2,
+"type": 4,
+"player": 0,
+"score_add": 3,
+"latch_byte": "$01",
+"shot": {
+"slot": 1,
+"shadow": 102,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 86,
+"rows": 4,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "p2_fire",
+"f": 188,
+"slot": 6,
+"kind": "hit",
+"target": 0,
+"type": 3,
+"player": 1,
+"score_add": 3,
+"latch_byte": "$04",
+"shot": {
+"slot": 6,
+"shadow": 75,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 59,
+"rows": 4,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "p2_fire",
+"f": 410,
+"slot": 2,
+"kind": "hit",
+"target": 2,
+"type": 5,
+"player": 0,
+"score_add": 5,
+"latch_byte": "$01",
+"shot": {
+"slot": 2,
+"shadow": 107,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 91,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "p2_fire",
+"f": 435,
+"slot": 5,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10420,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 5,
+"shadow": 115,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 99,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$28B4",
+"clear_frame": 443,
+"c4_hex": "$28B2",
+"top_cells": [
+"$28B2",
+"$28B3",
+"$28B4",
+"$28B5",
+"$28B6"
+],
+"bottom_cells": [
+"$2952",
+"$2953",
+"$2954",
+"$2955",
+"$2956"
+],
+"second_c4_hex": "$288A",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "p2_fire",
+"f": 436,
+"slot": 4,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11060,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 4,
+"shadow": 150,
+"x_left": 224,
+"x0": 224,
+"x1": 227,
+"y_top": 134,
+"rows": 5,
+"width": 4,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$2B34",
+"clear_frame": 444,
+"c4_hex": "$2B32",
+"top_cells": [
+"$2B32",
+"$2B33",
+"$2B34",
+"$2B35",
+"$2B36"
+],
+"bottom_cells": [
+"$2BD2",
+"$2BD3",
+"$2BD4",
+"$2BD5",
+"$2BD6"
+],
+"second_c4_hex": "$2B0A",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "p2_fire",
+"f": 635,
+"slot": 3,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10781,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 3,
+"shadow": 133,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 117,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$2A1D",
+"clear_frame": 643,
+"c4_hex": "$2A1B",
+"top_cells": [
+"$2A1B",
+"$2A1C",
+"$2A1D",
+"$2A1E",
+"$2A1F"
+],
+"bottom_cells": [
+"$2ABB",
+"$2ABC",
+"$2ABD",
+"$2ABE",
+"$2ABF"
+],
+"second_c4_hex": "$2A43",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+}
+],
+"round_idle_expiry": [],
+"start_during_play": [],
+"bonus_two_player_highscore": [
+{
+"scenario": "bonus_two_player_highscore",
+"f": 166,
+"slot": 1,
+"kind": "hit",
+"target": 2,
+"type": 4,
+"player": 0,
+"score_add": 3,
+"latch_byte": "$01",
+"shot": {
+"slot": 1,
+"shadow": 102,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 86,
+"rows": 4,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 188,
+"slot": 6,
+"kind": "hit",
+"target": 0,
+"type": 3,
+"player": 1,
+"score_add": 3,
+"latch_byte": "$04",
+"shot": {
+"slot": 6,
+"shadow": 75,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 59,
+"rows": 4,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 410,
+"slot": 2,
+"kind": "hit",
+"target": 2,
+"type": 5,
+"player": 0,
+"score_add": 5,
+"latch_byte": "$01",
+"shot": {
+"slot": 2,
+"shadow": 107,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 91,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 435,
+"slot": 5,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10420,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 5,
+"shadow": 115,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 99,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$28B4",
+"clear_frame": 443,
+"c4_hex": "$28B2",
+"top_cells": [
+"$28B2",
+"$28B3",
+"$28B4",
+"$28B5",
+"$28B6"
+],
+"bottom_cells": [
+"$2952",
+"$2953",
+"$2954",
+"$2955",
+"$2956"
+],
+"second_c4_hex": "$288A",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 436,
+"slot": 4,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11060,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 4,
+"shadow": 150,
+"x_left": 224,
+"x0": 224,
+"x1": 227,
+"y_top": 134,
+"rows": 5,
+"width": 4,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$2B34",
+"clear_frame": 444,
+"c4_hex": "$2B32",
+"top_cells": [
+"$2B32",
+"$2B33",
+"$2B34",
+"$2B35",
+"$2B36"
+],
+"bottom_cells": [
+"$2BD2",
+"$2BD3",
+"$2BD4",
+"$2BD5",
+"$2BD6"
+],
+"second_c4_hex": "$2B0A",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 635,
+"slot": 3,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10781,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 3,
+"shadow": 133,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 117,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$2A1D",
+"clear_frame": 643,
+"c4_hex": "$2A1B",
+"top_cells": [
+"$2A1B",
+"$2A1C",
+"$2A1D",
+"$2A1E",
+"$2A1F"
+],
+"bottom_cells": [
+"$2ABB",
+"$2ABC",
+"$2ABD",
+"$2ABE",
+"$2ABF"
+],
+"second_c4_hex": "$2A43",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 694,
+"slot": 6,
+"kind": "hit",
+"target": 2,
+"type": 1,
+"player": 1,
+"score_add": 1,
+"latch_byte": "$02",
+"shot": {
+"slot": 6,
+"shadow": 107,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 91,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 731,
+"slot": 4,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10791,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 4,
+"shadow": 136,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 120,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$2A27",
+"clear_frame": 739,
+"c4_hex": "$2A25",
+"top_cells": [
+"$2A25",
+"$2A26",
+"$2A27",
+"$2A28",
+"$2A29"
+],
+"bottom_cells": [
+"$2AC5",
+"$2AC6",
+"$2AC7",
+"$2AC8",
+"$2AC9"
+],
+"second_c4_hex": "$2A4D",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 929,
+"slot": 7,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10450,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 7,
+"shadow": 123,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 107,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$28D2",
+"clear_frame": 937,
+"c4_hex": "$28D0",
+"top_cells": [
+"$28D0",
+"$28D1",
+"$28D2",
+"$28D3",
+"$28D4"
+],
+"bottom_cells": [
+"$2970",
+"$2971",
+"$2972",
+"$2973",
+"$2974"
+],
+"second_c4_hex": "$28A8",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 955,
+"slot": 2,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10761,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 2,
+"shadow": 130,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 114,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$2A09",
+"clear_frame": 963,
+"c4_hex": "$2A07",
+"top_cells": [
+"$2A07",
+"$2A08",
+"$2A09",
+"$2A0A",
+"$2A0B"
+],
+"bottom_cells": [
+"$2AA7",
+"$2AA8",
+"$2AA9",
+"$2AAA",
+"$2AAB"
+],
+"second_c4_hex": "$2A2F",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 974,
+"slot": 3,
+"kind": "hit",
+"target": 1,
+"type": 4,
+"player": 0,
+"score_add": 3,
+"latch_byte": "$04",
+"shot": {
+"slot": 3,
+"shadow": 91,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 75,
+"rows": 4,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 978,
+"slot": 6,
+"kind": "hit",
+"target": 2,
+"type": 2,
+"player": 1,
+"score_add": 1,
+"latch_byte": "$02",
+"shot": {
+"slot": 6,
+"shadow": 107,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 91,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 1007,
+"slot": 0,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11079,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 0,
+"shadow": 144,
+"x_left": 96,
+"x0": 96,
+"x1": 99,
+"y_top": 128,
+"rows": 5,
+"width": 4,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$2B47",
+"clear_frame": 1015,
+"c4_hex": "$2B45",
+"top_cells": [
+"$2B45",
+"$2B46",
+"$2B47",
+"$2B48",
+"$2B49"
+],
+"bottom_cells": [
+"$2BE5",
+"$2BE6",
+"$2BE7",
+"$2BE8",
+"$2BE9"
+],
+"second_c4_hex": "$2B1D",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 1120,
+"slot": 4,
+"kind": "hit",
+"target": 0,
+"type": 4,
+"player": 1,
+"score_add": 3,
+"latch_byte": "$03",
+"shot": {
+"slot": 4,
+"shadow": 68,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 52,
+"rows": 4,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 1187,
+"slot": 3,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11091,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 3,
+"shadow": 154,
+"x_left": 96,
+"x0": 96,
+"x1": 99,
+"y_top": 138,
+"rows": 5,
+"width": 4,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$2B53",
+"clear_frame": 1195,
+"c4_hex": "$2B51",
+"top_cells": [
+"$2B51",
+"$2B52",
+"$2B53",
+"$2B54",
+"$2B55"
+],
+"bottom_cells": [
+"$2BF1",
+"$2BF2",
+"$2BF3",
+"$2BF4",
+"$2BF5"
+],
+"second_c4_hex": "$2B29",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 1247,
+"slot": 6,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10470,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 6,
+"shadow": 122,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 106,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$28E6",
+"clear_frame": 1255,
+"c4_hex": "$28E4",
+"top_cells": [
+"$28E4",
+"$28E5",
+"$28E6",
+"$28E7",
+"$28E8"
+],
+"bottom_cells": [
+"$2984",
+"$2985",
+"$2986",
+"$2987",
+"$2988"
+],
+"second_c4_hex": "$28BC",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 1253,
+"slot": 5,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11111,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 5,
+"shadow": 154,
+"x_left": 224,
+"x0": 224,
+"x1": 227,
+"y_top": 138,
+"rows": 5,
+"width": 4,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$2B67",
+"clear_frame": 1261,
+"c4_hex": "$2B65",
+"top_cells": [
+"$2B65",
+"$2B66",
+"$2B67",
+"$2B68",
+"$2B69"
+],
+"bottom_cells": [
+"$2C05",
+"$2C06",
+"$2C07",
+"$2C08",
+"$2C09"
+],
+"second_c4_hex": "$2B3D",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 1275,
+"slot": 1,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10741,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 1,
+"shadow": 127,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 111,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$29F5",
+"clear_frame": 1283,
+"c4_hex": "$29F3",
+"top_cells": [
+"$29F3",
+"$29F4",
+"$29F5",
+"$29F6",
+"$29F7"
+],
+"bottom_cells": [
+"$2A93",
+"$2A94",
+"$2A95",
+"$2A96",
+"$2A97"
+],
+"second_c4_hex": "$2A1B",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 1390,
+"slot": 0,
+"kind": "hit",
+"target": 0,
+"type": 2,
+"player": 0,
+"score_add": 1,
+"latch_byte": "$02",
+"shot": {
+"slot": 0,
+"shadow": 75,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 59,
+"rows": 4,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 1567,
+"slot": 5,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10450,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 5,
+"shadow": 119,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 103,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$28D2",
+"clear_frame": 1575,
+"c4_hex": "$28D0",
+"top_cells": [
+"$28D0",
+"$28D1",
+"$28D2",
+"$28D3",
+"$28D4"
+],
+"bottom_cells": [
+"$2970",
+"$2971",
+"$2972",
+"$2973",
+"$2974"
+],
+"second_c4_hex": "$28A8",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 1570,
+"slot": 4,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11091,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 4,
+"shadow": 154,
+"x_left": 224,
+"x0": 224,
+"x1": 227,
+"y_top": 138,
+"rows": 5,
+"width": 4,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$2B53",
+"clear_frame": 1578,
+"c4_hex": "$2B51",
+"top_cells": [
+"$2B51",
+"$2B52",
+"$2B53",
+"$2B54",
+"$2B55"
+],
+"bottom_cells": [
+"$2BF1",
+"$2BF2",
+"$2BF3",
+"$2BF4",
+"$2BF5"
+],
+"second_c4_hex": "$2B29",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 1576,
+"slot": 2,
+"kind": "hit",
+"target": 1,
+"type": 7,
+"player": 0,
+"score_add": 16,
+"latch_byte": "$02",
+"shot": {
+"slot": 2,
+"shadow": 91,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 75,
+"rows": 4,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 1770,
+"slot": 3,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10750,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 3,
+"shadow": 134,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 118,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$29FE",
+"clear_frame": 1778,
+"c4_hex": "$29FC",
+"top_cells": [
+"$29FC",
+"$29FD",
+"$29FE",
+"$29FF",
+"$2A00"
+],
+"bottom_cells": [
+"$2A9C",
+"$2A9D",
+"$2A9E",
+"$2A9F",
+"$2AA0"
+],
+"second_c4_hex": "$2A24",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 1831,
+"slot": 6,
+"kind": "hit",
+"target": 2,
+"type": 4,
+"player": 1,
+"score_add": 3,
+"latch_byte": "$01",
+"shot": {
+"slot": 6,
+"shadow": 106,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 90,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 1864,
+"slot": 7,
+"kind": "hit",
+"target": 0,
+"type": 1,
+"player": 1,
+"score_add": 1,
+"latch_byte": "$02",
+"shot": {
+"slot": 7,
+"shadow": 72,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 56,
+"rows": 4,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 1884,
+"slot": 4,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10470,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 4,
+"shadow": 119,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 103,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$28E6",
+"clear_frame": 1892,
+"c4_hex": "$28E4",
+"top_cells": [
+"$28E4",
+"$28E5",
+"$28E6",
+"$28E7",
+"$28E8"
+],
+"bottom_cells": [
+"$2984",
+"$2985",
+"$2986",
+"$2987",
+"$2988"
+],
+"second_c4_hex": "$28BC",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 1892,
+"slot": 5,
+"kind": "hit",
+"target": 1,
+"type": 2,
+"player": 1,
+"score_add": 1,
+"latch_byte": "$02",
+"shot": {
+"slot": 5,
+"shadow": 91,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 75,
+"rows": 4,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 2041,
+"slot": 7,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11080,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 7,
+"shadow": 150,
+"x_left": 224,
+"x0": 224,
+"x1": 227,
+"y_top": 134,
+"rows": 5,
+"width": 4,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$2B48",
+"clear_frame": 2049,
+"c4_hex": "$2B46",
+"top_cells": [
+"$2B46",
+"$2B47",
+"$2B48",
+"$2B49",
+"$2B4A"
+],
+"bottom_cells": [
+"$2BE6",
+"$2BE7",
+"$2BE8",
+"$2BE9",
+"$2BEA"
+],
+"second_c4_hex": "$2B1E",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 2082,
+"slot": 2,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10770,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 2,
+"shadow": 139,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 123,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$2A12",
+"clear_frame": 2090,
+"c4_hex": "$2A10",
+"top_cells": [
+"$2A10",
+"$2A11",
+"$2A12",
+"$2A13",
+"$2A14"
+],
+"bottom_cells": [
+"$2AB0",
+"$2AB1",
+"$2AB2",
+"$2AB3",
+"$2AB4"
+],
+"second_c4_hex": "$2A38",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 2139,
+"slot": 0,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11070,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 0,
+"shadow": 152,
+"x_left": 96,
+"x0": 96,
+"x1": 99,
+"y_top": 136,
+"rows": 5,
+"width": 4,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$2B3E",
+"clear_frame": 2147,
+"c4_hex": "$2B3C",
+"top_cells": [
+"$2B3C",
+"$2B3D",
+"$2B3E",
+"$2B3F",
+"$2B40"
+],
+"bottom_cells": [
+"$2BDC",
+"$2BDD",
+"$2BDE",
+"$2BDF",
+"$2BE0"
+],
+"second_c4_hex": "$2B14",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 2156,
+"slot": 6,
+"kind": "hit",
+"target": 1,
+"type": 2,
+"player": 1,
+"score_add": 1,
+"latch_byte": "$02",
+"shot": {
+"slot": 6,
+"shadow": 85,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 69,
+"rows": 4,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 2223,
+"slot": 1,
+"kind": "hit",
+"target": 0,
+"type": 3,
+"player": 0,
+"score_add": 3,
+"latch_byte": "$03",
+"shot": {
+"slot": 1,
+"shadow": 68,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 52,
+"rows": 4,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 2357,
+"slot": 7,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10460,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 7,
+"shadow": 115,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 99,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$28DC",
+"clear_frame": 2365,
+"c4_hex": "$28DA",
+"top_cells": [
+"$28DA",
+"$28DB",
+"$28DC",
+"$28DD",
+"$28DE"
+],
+"bottom_cells": [
+"$297A",
+"$297B",
+"$297C",
+"$297D",
+"$297E"
+],
+"second_c4_hex": "$28B2",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 2358,
+"slot": 6,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11100,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 6,
+"shadow": 150,
+"x_left": 224,
+"x0": 224,
+"x1": 227,
+"y_top": 134,
+"rows": 5,
+"width": 4,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$2B5C",
+"clear_frame": 2366,
+"c4_hex": "$2B5A",
+"top_cells": [
+"$2B5A",
+"$2B5B",
+"$2B5C",
+"$2B5D",
+"$2B5E"
+],
+"bottom_cells": [
+"$2BFA",
+"$2BFB",
+"$2BFC",
+"$2BFD",
+"$2BFE"
+],
+"second_c4_hex": "$2B32",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 2399,
+"slot": 1,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10750,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 1,
+"shadow": 139,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 123,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$29FE",
+"clear_frame": 2407,
+"c4_hex": "$29FC",
+"top_cells": [
+"$29FC",
+"$29FD",
+"$29FE",
+"$29FF",
+"$2A00"
+],
+"bottom_cells": [
+"$2A9C",
+"$2A9D",
+"$2A9E",
+"$2A9F",
+"$2AA0"
+],
+"second_c4_hex": "$2A24",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 2431,
+"slot": 5,
+"kind": "hit",
+"target": 2,
+"type": 5,
+"player": 1,
+"score_add": 5,
+"latch_byte": "$04",
+"shot": {
+"slot": 5,
+"shadow": 107,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 91,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 2455,
+"slot": 0,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10450,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 0,
+"shadow": 116,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 100,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$28D2",
+"clear_frame": 2463,
+"c4_hex": "$28D0",
+"top_cells": [
+"$28D0",
+"$28D1",
+"$28D2",
+"$28D3",
+"$28D4"
+],
+"bottom_cells": [
+"$2970",
+"$2971",
+"$2972",
+"$2973",
+"$2974"
+],
+"second_c4_hex": "$28A8",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 2675,
+"slot": 6,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10440,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 6,
+"shadow": 114,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 98,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$28C8",
+"clear_frame": 2683,
+"c4_hex": "$28C6",
+"top_cells": [
+"$28C6",
+"$28C7",
+"$28C8",
+"$28C9",
+"$28CA"
+],
+"bottom_cells": [
+"$2966",
+"$2967",
+"$2968",
+"$2969",
+"$296A"
+],
+"second_c4_hex": "$289E",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 2675,
+"slot": 5,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11080,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 5,
+"shadow": 150,
+"x_left": 224,
+"x0": 224,
+"x1": 227,
+"y_top": 134,
+"rows": 5,
+"width": 4,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$2B48",
+"clear_frame": 2683,
+"c4_hex": "$2B46",
+"top_cells": [
+"$2B46",
+"$2B47",
+"$2B48",
+"$2B49",
+"$2B4A"
+],
+"bottom_cells": [
+"$2BE6",
+"$2BE7",
+"$2BE8",
+"$2BE9",
+"$2BEA"
+],
+"second_c4_hex": "$2B1E",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 2682,
+"slot": 2,
+"kind": "hit",
+"target": 2,
+"type": 2,
+"player": 0,
+"score_add": 1,
+"latch_byte": "$02",
+"shot": {
+"slot": 2,
+"shadow": 107,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 91,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 2717,
+"slot": 0,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10771,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 0,
+"shadow": 138,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 122,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$2A13",
+"clear_frame": 2725,
+"c4_hex": "$2A11",
+"top_cells": [
+"$2A11",
+"$2A12",
+"$2A13",
+"$2A14",
+"$2A15"
+],
+"bottom_cells": [
+"$2AB1",
+"$2AB2",
+"$2AB3",
+"$2AB4",
+"$2AB5"
+],
+"second_c4_hex": "$2A39",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 2776,
+"slot": 1,
+"kind": "hit",
+"target": 0,
+"type": 2,
+"player": 0,
+"score_add": 1,
+"latch_byte": "$02",
+"shot": {
+"slot": 1,
+"shadow": 75,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 59,
+"rows": 4,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 2969,
+"slot": 2,
+"kind": "hit",
+"target": 2,
+"type": 1,
+"player": 0,
+"score_add": 1,
+"latch_byte": "$02",
+"shot": {
+"slot": 2,
+"shadow": 105,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 89,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 2994,
+"slot": 4,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11100,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 4,
+"shadow": 146,
+"x_left": 224,
+"x0": 224,
+"x1": 227,
+"y_top": 130,
+"rows": 5,
+"width": 4,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$2B5C",
+"clear_frame": 3002,
+"c4_hex": "$2B5A",
+"top_cells": [
+"$2B5A",
+"$2B5B",
+"$2B5C",
+"$2B5D",
+"$2B5E"
+],
+"bottom_cells": [
+"$2BFA",
+"$2BFB",
+"$2BFC",
+"$2BFD",
+"$2BFE"
+],
+"second_c4_hex": "$2B32",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 2995,
+"slot": 5,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10460,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 5,
+"shadow": 111,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 95,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$28DC",
+"clear_frame": 3003,
+"c4_hex": "$28DA",
+"top_cells": [
+"$28DA",
+"$28DB",
+"$28DC",
+"$28DD",
+"$28DE"
+],
+"bottom_cells": [
+"$297A",
+"$297B",
+"$297C",
+"$297D",
+"$297E"
+],
+"second_c4_hex": "$28B2",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 3049,
+"slot": 1,
+"kind": "hit",
+"target": 1,
+"type": 4,
+"player": 0,
+"score_add": 3,
+"latch_byte": "$02",
+"shot": {
+"slot": 1,
+"shadow": 81,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 65,
+"rows": 4,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 3094,
+"slot": 0,
+"kind": "hit",
+"target": 0,
+"type": 3,
+"player": 0,
+"score_add": 3,
+"latch_byte": "$04",
+"shot": {
+"slot": 0,
+"shadow": 75,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 59,
+"rows": 4,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 3195,
+"slot": 3,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10741,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 3,
+"shadow": 129,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 113,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$29F5",
+"clear_frame": 3203,
+"c4_hex": "$29F3",
+"top_cells": [
+"$29F3",
+"$29F4",
+"$29F5",
+"$29F6",
+"$29F7"
+],
+"bottom_cells": [
+"$2A93",
+"$2A94",
+"$2A95",
+"$2A96",
+"$2A97"
+],
+"second_c4_hex": "$2A1B",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 3292,
+"slot": 4,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10791,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 4,
+"shadow": 131,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 115,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$2A27",
+"clear_frame": 3300,
+"c4_hex": "$2A25",
+"top_cells": [
+"$2A25",
+"$2A26",
+"$2A27",
+"$2A28",
+"$2A29"
+],
+"bottom_cells": [
+"$2AC5",
+"$2AC6",
+"$2AC7",
+"$2AC8",
+"$2AC9"
+],
+"second_c4_hex": "$2A4D",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 3312,
+"slot": 2,
+"kind": "hit",
+"target": 0,
+"type": 4,
+"player": 0,
+"score_add": 3,
+"latch_byte": "$04",
+"shot": {
+"slot": 2,
+"shadow": 75,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 59,
+"rows": 4,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 3487,
+"slot": 7,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10450,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 7,
+"shadow": 121,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 105,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$28D2",
+"clear_frame": 3495,
+"c4_hex": "$28D0",
+"top_cells": [
+"$28D0",
+"$28D1",
+"$28D2",
+"$28D3",
+"$28D4"
+],
+"bottom_cells": [
+"$2970",
+"$2971",
+"$2972",
+"$2973",
+"$2974"
+],
+"second_c4_hex": "$28A8",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 3492,
+"slot": 6,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11091,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 6,
+"shadow": 154,
+"x_left": 224,
+"x0": 224,
+"x1": 227,
+"y_top": 138,
+"rows": 5,
+"width": 4,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$2B53",
+"clear_frame": 3500,
+"c4_hex": "$2B51",
+"top_cells": [
+"$2B51",
+"$2B52",
+"$2B53",
+"$2B54",
+"$2B55"
+],
+"bottom_cells": [
+"$2BF1",
+"$2BF2",
+"$2BF3",
+"$2BF4",
+"$2BF5"
+],
+"second_c4_hex": "$2B29",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 3501,
+"slot": 3,
+"kind": "hit",
+"target": 2,
+"type": 3,
+"player": 0,
+"score_add": 3,
+"latch_byte": "$04",
+"shot": {
+"slot": 3,
+"shadow": 107,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 91,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 3515,
+"slot": 2,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10761,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 2,
+"shadow": 126,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 110,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$2A09",
+"clear_frame": 3523,
+"c4_hex": "$2A07",
+"top_cells": [
+"$2A07",
+"$2A08",
+"$2A09",
+"$2A0A",
+"$2A0B"
+],
+"bottom_cells": [
+"$2AA7",
+"$2AA8",
+"$2AA9",
+"$2AAA",
+"$2AAB"
+],
+"second_c4_hex": "$2A2F",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 3584,
+"slot": 0,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10440,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 0,
+"shadow": 123,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 107,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$28C8",
+"clear_frame": 3592,
+"c4_hex": "$28C6",
+"top_cells": [
+"$28C6",
+"$28C7",
+"$28C8",
+"$28C9",
+"$28CA"
+],
+"bottom_cells": [
+"$2966",
+"$2967",
+"$2968",
+"$2969",
+"$296A"
+],
+"second_c4_hex": "$289E",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 3643,
+"slot": 4,
+"kind": "hit",
+"target": 1,
+"type": 3,
+"player": 1,
+"score_add": 3,
+"latch_byte": "$01",
+"shot": {
+"slot": 4,
+"shadow": 85,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 69,
+"rows": 4,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 3785,
+"slot": 3,
+"kind": "hit",
+"target": 2,
+"type": 1,
+"player": 0,
+"score_add": 1,
+"latch_byte": "$02",
+"shot": {
+"slot": 3,
+"shadow": 107,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 91,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 3806,
+"slot": 6,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10470,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 6,
+"shadow": 119,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 103,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$28E6",
+"clear_frame": 3814,
+"c4_hex": "$28E4",
+"top_cells": [
+"$28E4",
+"$28E5",
+"$28E6",
+"$28E7",
+"$28E8"
+],
+"bottom_cells": [
+"$2984",
+"$2985",
+"$2986",
+"$2987",
+"$2988"
+],
+"second_c4_hex": "$28BC",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 3809,
+"slot": 5,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11110,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 5,
+"shadow": 154,
+"x_left": 224,
+"x0": 224,
+"x1": 227,
+"y_top": 138,
+"rows": 5,
+"width": 4,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$2B66",
+"clear_frame": 3817,
+"c4_hex": "$2B64",
+"top_cells": [
+"$2B64",
+"$2B65",
+"$2B66",
+"$2B67",
+"$2B68"
+],
+"bottom_cells": [
+"$2C04",
+"$2C05",
+"$2C06",
+"$2C07",
+"$2C08"
+],
+"second_c4_hex": "$2B3C",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 3880,
+"slot": 2,
+"kind": "hit",
+"target": 0,
+"type": 4,
+"player": 0,
+"score_add": 3,
+"latch_byte": "$04",
+"shot": {
+"slot": 2,
+"shadow": 75,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 59,
+"rows": 4,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 4108,
+"slot": 6,
+"kind": "hit",
+"target": 2,
+"type": 4,
+"player": 1,
+"score_add": 3,
+"latch_byte": "$01",
+"shot": {
+"slot": 6,
+"shadow": 103,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 87,
+"rows": 4,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 4123,
+"slot": 5,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10450,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 5,
+"shadow": 119,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 103,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$28D2",
+"clear_frame": 4131,
+"c4_hex": "$28D0",
+"top_cells": [
+"$28D0",
+"$28D1",
+"$28D2",
+"$28D3",
+"$28D4"
+],
+"bottom_cells": [
+"$2970",
+"$2971",
+"$2972",
+"$2973",
+"$2974"
+],
+"second_c4_hex": "$28A8",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 4126,
+"slot": 4,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11090,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 4,
+"shadow": 154,
+"x_left": 224,
+"x0": 224,
+"x1": 227,
+"y_top": 138,
+"rows": 5,
+"width": 4,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$2B52",
+"clear_frame": 4134,
+"c4_hex": "$2B50",
+"top_cells": [
+"$2B50",
+"$2B51",
+"$2B52",
+"$2B53",
+"$2B54"
+],
+"bottom_cells": [
+"$2BF0",
+"$2BF1",
+"$2BF2",
+"$2BF3",
+"$2BF4"
+],
+"second_c4_hex": "$2B28",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 4133,
+"slot": 7,
+"kind": "hit",
+"target": 0,
+"type": 3,
+"player": 1,
+"score_add": 3,
+"latch_byte": "$01",
+"shot": {
+"slot": 7,
+"shadow": 74,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 58,
+"rows": 4,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 4211,
+"slot": 0,
+"kind": "hit",
+"target": 1,
+"type": 4,
+"player": 0,
+"score_add": 3,
+"latch_byte": "$01",
+"shot": {
+"slot": 0,
+"shadow": 85,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 69,
+"rows": 4,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 4321,
+"slot": 3,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10750,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 3,
+"shadow": 139,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 123,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$29FE",
+"clear_frame": 4329,
+"c4_hex": "$29FC",
+"top_cells": [
+"$29FC",
+"$29FD",
+"$29FE",
+"$29FF",
+"$2A00"
+],
+"bottom_cells": [
+"$2A9C",
+"$2A9D",
+"$2A9E",
+"$2A9F",
+"$2AA0"
+],
+"second_c4_hex": "$2A24",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 4389,
+"slot": 2,
+"kind": "hit",
+"target": 2,
+"type": 1,
+"player": 0,
+"score_add": 1,
+"latch_byte": "$02",
+"shot": {
+"slot": 2,
+"shadow": 105,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 89,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 4414,
+"slot": 7,
+"kind": "hit",
+"target": 0,
+"type": 2,
+"player": 1,
+"score_add": 1,
+"latch_byte": "$02",
+"shot": {
+"slot": 7,
+"shadow": 75,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 59,
+"rows": 4,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 4425,
+"slot": 4,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10760,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 4,
+"shadow": 134,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 118,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$2A08",
+"clear_frame": 4433,
+"c4_hex": "$2A06",
+"top_cells": [
+"$2A06",
+"$2A07",
+"$2A08",
+"$2A09",
+"$2A0A"
+],
+"bottom_cells": [
+"$2AA6",
+"$2AA7",
+"$2AA8",
+"$2AA9",
+"$2AAA"
+],
+"second_c4_hex": "$2A2E",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 4597,
+"slot": 7,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11080,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 7,
+"shadow": 150,
+"x_left": 224,
+"x0": 224,
+"x1": 227,
+"y_top": 134,
+"rows": 5,
+"width": 4,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$2B48",
+"clear_frame": 4605,
+"c4_hex": "$2B46",
+"top_cells": [
+"$2B46",
+"$2B47",
+"$2B48",
+"$2B49",
+"$2B4A"
+],
+"bottom_cells": [
+"$2BE6",
+"$2BE7",
+"$2BE8",
+"$2BE9",
+"$2BEA"
+],
+"second_c4_hex": "$2B1E",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 4639,
+"slot": 2,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10770,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 2,
+"shadow": 138,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 122,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$2A12",
+"clear_frame": 4647,
+"c4_hex": "$2A10",
+"top_cells": [
+"$2A10",
+"$2A11",
+"$2A12",
+"$2A13",
+"$2A14"
+],
+"bottom_cells": [
+"$2AB0",
+"$2AB1",
+"$2AB2",
+"$2AB3",
+"$2AB4"
+],
+"second_c4_hex": "$2A38",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 4695,
+"slot": 1,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10430,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 1,
+"shadow": 115,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 99,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$28BE",
+"clear_frame": 4703,
+"c4_hex": "$28BC",
+"top_cells": [
+"$28BC",
+"$28BD",
+"$28BE",
+"$28BF",
+"$28C0"
+],
+"bottom_cells": [
+"$295C",
+"$295D",
+"$295E",
+"$295F",
+"$2960"
+],
+"second_c4_hex": "$2894",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 4696,
+"slot": 0,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11070,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 0,
+"shadow": 150,
+"x_left": 96,
+"x0": 96,
+"x1": 99,
+"y_top": 134,
+"rows": 5,
+"width": 4,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$2B3E",
+"clear_frame": 4704,
+"c4_hex": "$2B3C",
+"top_cells": [
+"$2B3C",
+"$2B3D",
+"$2B3E",
+"$2B3F",
+"$2B40"
+],
+"bottom_cells": [
+"$2BDC",
+"$2BDD",
+"$2BDE",
+"$2BDF",
+"$2BE0"
+],
+"second_c4_hex": "$2B14",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 4701,
+"slot": 6,
+"kind": "hit",
+"target": 1,
+"type": 6,
+"player": 1,
+"score_add": 5,
+"latch_byte": "$01",
+"shot": {
+"slot": 6,
+"shadow": 91,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 75,
+"rows": 4,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 4915,
+"slot": 7,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10460,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 7,
+"shadow": 113,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 97,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$28DC",
+"clear_frame": 4923,
+"c4_hex": "$28DA",
+"top_cells": [
+"$28DA",
+"$28DB",
+"$28DC",
+"$28DD",
+"$28DE"
+],
+"bottom_cells": [
+"$297A",
+"$297B",
+"$297C",
+"$297D",
+"$297E"
+],
+"second_c4_hex": "$28B2",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 4915,
+"slot": 6,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11100,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 6,
+"shadow": 148,
+"x_left": 224,
+"x0": 224,
+"x1": 227,
+"y_top": 132,
+"rows": 5,
+"width": 4,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$2B5C",
+"clear_frame": 4923,
+"c4_hex": "$2B5A",
+"top_cells": [
+"$2B5A",
+"$2B5B",
+"$2B5C",
+"$2B5D",
+"$2B5E"
+],
+"bottom_cells": [
+"$2BFA",
+"$2BFB",
+"$2BFC",
+"$2BFD",
+"$2BFE"
+],
+"second_c4_hex": "$2B32",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 4956,
+"slot": 1,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10751,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 1,
+"shadow": 138,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 122,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$29FF",
+"clear_frame": 4964,
+"c4_hex": "$29FD",
+"top_cells": [
+"$29FD",
+"$29FE",
+"$29FF",
+"$2A00",
+"$2A01"
+],
+"bottom_cells": [
+"$2A9D",
+"$2A9E",
+"$2A9F",
+"$2AA0",
+"$2AA1"
+],
+"second_c4_hex": "$2A25",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 4982,
+"slot": 3,
+"kind": "hit",
+"target": 0,
+"type": 1,
+"player": 0,
+"score_add": 1,
+"latch_byte": "$02",
+"shot": {
+"slot": 3,
+"shadow": 75,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 59,
+"rows": 4,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 4987,
+"slot": 5,
+"kind": "hit",
+"target": 2,
+"type": 5,
+"player": 1,
+"score_add": 5,
+"latch_byte": "$04",
+"shot": {
+"slot": 5,
+"shadow": 107,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 91,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 5012,
+"slot": 0,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10450,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 0,
+"shadow": 115,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 99,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$28D2",
+"clear_frame": 5020,
+"c4_hex": "$28D0",
+"top_cells": [
+"$28D0",
+"$28D1",
+"$28D2",
+"$28D3",
+"$28D4"
+],
+"bottom_cells": [
+"$2970",
+"$2971",
+"$2972",
+"$2973",
+"$2974"
+],
+"second_c4_hex": "$28A8",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 5205,
+"slot": 3,
+"kind": "hit",
+"target": 2,
+"type": 5,
+"player": 0,
+"score_add": 5,
+"latch_byte": "$04",
+"shot": {
+"slot": 3,
+"shadow": 107,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 91,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 5233,
+"slot": 5,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11079,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 5,
+"shadow": 146,
+"x_left": 224,
+"x0": 224,
+"x1": 227,
+"y_top": 130,
+"rows": 5,
+"width": 4,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$2B47",
+"clear_frame": 5241,
+"c4_hex": "$2B45",
+"top_cells": [
+"$2B45",
+"$2B46",
+"$2B47",
+"$2B48",
+"$2B49"
+],
+"bottom_cells": [
+"$2BE5",
+"$2BE6",
+"$2BE7",
+"$2BE8",
+"$2BE9"
+],
+"second_c4_hex": "$2B1D",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 5235,
+"slot": 6,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10440,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 6,
+"shadow": 110,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 94,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$28C8",
+"clear_frame": 5243,
+"c4_hex": "$28C6",
+"top_cells": [
+"$28C6",
+"$28C7",
+"$28C8",
+"$28C9",
+"$28CA"
+],
+"bottom_cells": [
+"$2966",
+"$2967",
+"$2968",
+"$2969",
+"$296A"
+],
+"second_c4_hex": "$289E",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 5275,
+"slot": 0,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10771,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 0,
+"shadow": 136,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 120,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$2A13",
+"clear_frame": 5283,
+"c4_hex": "$2A11",
+"top_cells": [
+"$2A11",
+"$2A12",
+"$2A13",
+"$2A14",
+"$2A15"
+],
+"bottom_cells": [
+"$2AB1",
+"$2AB2",
+"$2AB3",
+"$2AB4",
+"$2AB5"
+],
+"second_c4_hex": "$2A39",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 5300,
+"slot": 2,
+"kind": "hit",
+"target": 0,
+"type": 4,
+"player": 0,
+"score_add": 3,
+"latch_byte": "$04",
+"shot": {
+"slot": 2,
+"shadow": 75,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 59,
+"rows": 4,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 5525,
+"slot": 2,
+"kind": "hit",
+"target": 2,
+"type": 1,
+"player": 0,
+"score_add": 1,
+"latch_byte": "$02",
+"shot": {
+"slot": 2,
+"shadow": 105,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 89,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 5551,
+"slot": 4,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11099,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 4,
+"shadow": 144,
+"x_left": 224,
+"x0": 224,
+"x1": 227,
+"y_top": 128,
+"rows": 5,
+"width": 4,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$2B5B",
+"clear_frame": 5559,
+"c4_hex": "$2B59",
+"top_cells": [
+"$2B59",
+"$2B5A",
+"$2B5B",
+"$2B5C",
+"$2B5D"
+],
+"bottom_cells": [
+"$2BF9",
+"$2BFA",
+"$2BFB",
+"$2BFC",
+"$2BFD"
+],
+"second_c4_hex": "$2B31",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 5731,
+"slot": 7,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11111,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 7,
+"shadow": 154,
+"x_left": 224,
+"x0": 224,
+"x1": 227,
+"y_top": 138,
+"rows": 5,
+"width": 4,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$2B67",
+"clear_frame": 5739,
+"c4_hex": "$2B65",
+"top_cells": [
+"$2B65",
+"$2B66",
+"$2B67",
+"$2B68",
+"$2B69"
+],
+"bottom_cells": [
+"$2C05",
+"$2C06",
+"$2C07",
+"$2C08",
+"$2C09"
+],
+"second_c4_hex": "$2B3D",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 5755,
+"slot": 3,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10741,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 3,
+"shadow": 125,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 109,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$29F5",
+"clear_frame": 5763,
+"c4_hex": "$29F3",
+"top_cells": [
+"$29F3",
+"$29F4",
+"$29F5",
+"$29F6",
+"$29F7"
+],
+"bottom_cells": [
+"$2A93",
+"$2A94",
+"$2A95",
+"$2A96",
+"$2A97"
+],
+"second_c4_hex": "$2A1B",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 5806,
+"slot": 6,
+"kind": "hit",
+"target": 2,
+"type": 4,
+"player": 1,
+"score_add": 3,
+"latch_byte": "$04",
+"shot": {
+"slot": 6,
+"shadow": 107,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 91,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 5823,
+"slot": 1,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10420,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 1,
+"shadow": 123,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 107,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$28B4",
+"clear_frame": 5831,
+"c4_hex": "$28B2",
+"top_cells": [
+"$28B2",
+"$28B3",
+"$28B4",
+"$28B5",
+"$28B6"
+],
+"bottom_cells": [
+"$2952",
+"$2953",
+"$2954",
+"$2955",
+"$2956"
+],
+"second_c4_hex": "$288A",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 5836,
+"slot": 2,
+"kind": "hit",
+"target": 1,
+"type": 6,
+"player": 0,
+"score_add": 5,
+"latch_byte": "$04",
+"shot": {
+"slot": 2,
+"shadow": 91,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 75,
+"rows": 4,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 5851,
+"slot": 4,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10791,
+"delta": 32,
+"latch_byte": "$08",
+"shot": {
+"slot": 4,
+"shadow": 128,
+"x_left": 224,
+"x0": 224,
+"x1": 225,
+"y_top": 112,
+"rows": 5,
+"width": 2,
+"kind": "player",
+"colour": "$2A gold"
+},
+"ptr_hex": "$2A27",
+"clear_frame": 5859,
+"c4_hex": "$2A25",
+"top_cells": [
+"$2A25",
+"$2A26",
+"$2A27",
+"$2A28",
+"$2A29"
+],
+"bottom_cells": [
+"$2AC5",
+"$2AC6",
+"$2AC7",
+"$2AC8",
+"$2AC9"
+],
+"second_c4_hex": "$2A4D",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 6086,
+"slot": 3,
+"kind": "hit",
+"target": 1,
+"type": 4,
+"player": 0,
+"score_add": 3,
+"latch_byte": "$04",
+"shot": {
+"slot": 3,
+"shadow": 91,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 75,
+"rows": 4,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 6123,
+"slot": 1,
+"kind": "hit",
+"target": 2,
+"type": 1,
+"player": 0,
+"score_add": 1,
+"latch_byte": "$02",
+"shot": {
+"slot": 1,
+"shadow": 107,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 91,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 6143,
+"slot": 0,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10440,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 0,
+"shadow": 120,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 104,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$28C8",
+"clear_frame": 6151,
+"c4_hex": "$28C6",
+"top_cells": [
+"$28C6",
+"$28C7",
+"$28C8",
+"$28C9",
+"$28CA"
+],
+"bottom_cells": [
+"$2966",
+"$2967",
+"$2968",
+"$2969",
+"$296A"
+],
+"second_c4_hex": "$289E",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 6299,
+"slot": 3,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11090,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 3,
+"shadow": 154,
+"x_left": 96,
+"x0": 96,
+"x1": 99,
+"y_top": 138,
+"rows": 5,
+"width": 4,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$2B52",
+"clear_frame": 6307,
+"c4_hex": "$2B50",
+"top_cells": [
+"$2B50",
+"$2B51",
+"$2B52",
+"$2B53",
+"$2B54"
+],
+"bottom_cells": [
+"$2BF0",
+"$2BF1",
+"$2BF2",
+"$2BF3",
+"$2BF4"
+],
+"second_c4_hex": "$2B28",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 6440,
+"slot": 0,
+"kind": "hit",
+"target": 2,
+"type": 1,
+"player": 0,
+"score_add": 1,
+"latch_byte": "$02",
+"shot": {
+"slot": 0,
+"shadow": 107,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 91,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 6615,
+"slot": 3,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10430,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 3,
+"shadow": 117,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 101,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$28BE",
+"clear_frame": 6623,
+"c4_hex": "$28BC",
+"top_cells": [
+"$28BC",
+"$28BD",
+"$28BE",
+"$28BF",
+"$28C0"
+],
+"bottom_cells": [
+"$295C",
+"$295D",
+"$295E",
+"$295F",
+"$2960"
+],
+"second_c4_hex": "$2894",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 6618,
+"slot": 2,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11070,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 2,
+"shadow": 150,
+"x_left": 96,
+"x0": 96,
+"x1": 99,
+"y_top": 134,
+"rows": 5,
+"width": 4,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$2B3E",
+"clear_frame": 6626,
+"c4_hex": "$2B3C",
+"top_cells": [
+"$2B3C",
+"$2B3D",
+"$2B3E",
+"$2B3F",
+"$2B40"
+],
+"bottom_cells": [
+"$2BDC",
+"$2BDD",
+"$2BDE",
+"$2BDF",
+"$2BE0"
+],
+"second_c4_hex": "$2B14",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 6703,
+"slot": 1,
+"kind": "hit",
+"target": 2,
+"type": 3,
+"player": 0,
+"score_add": 3,
+"latch_byte": "$03",
+"shot": {
+"slot": 1,
+"shadow": 100,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 84,
+"rows": 4,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 6878,
+"slot": 3,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10750,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 3,
+"shadow": 138,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 122,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$29FE",
+"clear_frame": 6886,
+"c4_hex": "$29FC",
+"top_cells": [
+"$29FC",
+"$29FD",
+"$29FE",
+"$29FF",
+"$2A00"
+],
+"bottom_cells": [
+"$2A9C",
+"$2A9D",
+"$2A9E",
+"$2A9F",
+"$2AA0"
+],
+"second_c4_hex": "$2A24",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 6934,
+"slot": 2,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10450,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 2,
+"shadow": 115,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 99,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$28D2",
+"clear_frame": 6942,
+"c4_hex": "$28D0",
+"top_cells": [
+"$28D0",
+"$28D1",
+"$28D2",
+"$28D3",
+"$28D4"
+],
+"bottom_cells": [
+"$2970",
+"$2971",
+"$2972",
+"$2973",
+"$2974"
+],
+"second_c4_hex": "$28A8",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 6935,
+"slot": 1,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11090,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 1,
+"shadow": 150,
+"x_left": 96,
+"x0": 96,
+"x1": 99,
+"y_top": 134,
+"rows": 5,
+"width": 4,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$2B52",
+"clear_frame": 6943,
+"c4_hex": "$2B50",
+"top_cells": [
+"$2B50",
+"$2B51",
+"$2B52",
+"$2B53",
+"$2B54"
+],
+"bottom_cells": [
+"$2BF0",
+"$2BF1",
+"$2BF2",
+"$2BF3",
+"$2BF4"
+],
+"second_c4_hex": "$2B28",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 7195,
+"slot": 2,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10771,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 2,
+"shadow": 138,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 122,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$2A13",
+"clear_frame": 7203,
+"c4_hex": "$2A11",
+"top_cells": [
+"$2A11",
+"$2A12",
+"$2A13",
+"$2A14",
+"$2A15"
+],
+"bottom_cells": [
+"$2AB1",
+"$2AB2",
+"$2AB3",
+"$2AB4",
+"$2AB5"
+],
+"second_c4_hex": "$2A39",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 7204,
+"slot": 3,
+"kind": "hit",
+"target": 2,
+"type": 6,
+"player": 0,
+"score_add": 5,
+"latch_byte": "$04",
+"shot": {
+"slot": 3,
+"shadow": 100,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 84,
+"rows": 4,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 7251,
+"slot": 1,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10430,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 1,
+"shadow": 115,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 99,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$28BE",
+"clear_frame": 7259,
+"c4_hex": "$28BC",
+"top_cells": [
+"$28BC",
+"$28BD",
+"$28BE",
+"$28BF",
+"$28C0"
+],
+"bottom_cells": [
+"$295C",
+"$295D",
+"$295E",
+"$295F",
+"$2960"
+],
+"second_c4_hex": "$2894",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 7252,
+"slot": 0,
+"kind": "record",
+"target": 5,
+"bucket": 5,
+"ptr": 11070,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 0,
+"shadow": 150,
+"x_left": 96,
+"x0": 96,
+"x1": 99,
+"y_top": 134,
+"rows": 5,
+"width": 4,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$2B3E",
+"clear_frame": 7260,
+"c4_hex": "$2B3C",
+"top_cells": [
+"$2B3C",
+"$2B3D",
+"$2B3E",
+"$2B3F",
+"$2B40"
+],
+"bottom_cells": [
+"$2BDC",
+"$2BDD",
+"$2BDE",
+"$2BDF",
+"$2BE0"
+],
+"second_c4_hex": "$2B14",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 7515,
+"slot": 1,
+"kind": "record",
+"target": 4,
+"bucket": 4,
+"ptr": 10751,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 1,
+"shadow": 135,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 119,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$29FF",
+"clear_frame": 7523,
+"c4_hex": "$29FD",
+"top_cells": [
+"$29FD",
+"$29FE",
+"$29FF",
+"$2A00",
+"$2A01"
+],
+"bottom_cells": [
+"$2A9D",
+"$2A9E",
+"$2A9F",
+"$2AA0",
+"$2AA1"
+],
+"second_c4_hex": "$2A25",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 7540,
+"slot": 2,
+"kind": "hit",
+"target": 1,
+"type": 6,
+"player": 0,
+"score_add": 5,
+"latch_byte": "$04",
+"shot": {
+"slot": 2,
+"shadow": 91,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 75,
+"rows": 4,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"observed_target_type8": true
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 7571,
+"slot": 0,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10450,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 0,
+"shadow": 112,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 96,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$28D2",
+"clear_frame": 7579,
+"c4_hex": "$28D0",
+"top_cells": [
+"$28D0",
+"$28D1",
+"$28D2",
+"$28D3",
+"$28D4"
+],
+"bottom_cells": [
+"$2970",
+"$2971",
+"$2972",
+"$2973",
+"$2974"
+],
+"second_c4_hex": "$28A8",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+},
+{
+"scenario": "bonus_two_player_highscore",
+"f": 7745,
+"slot": 3,
+"kind": "record",
+"target": 3,
+"bucket": 3,
+"ptr": 10420,
+"delta": 16,
+"latch_byte": "$08",
+"shot": {
+"slot": 3,
+"shadow": 123,
+"x_left": 96,
+"x0": 96,
+"x1": 97,
+"y_top": 107,
+"rows": 5,
+"width": 2,
+"kind": "missile",
+"colour": "$00 black"
+},
+"ptr_hex": "$28B4",
+"clear_frame": 7753,
+"c4_hex": "$28B2",
+"top_cells": [
+"$28B2",
+"$28B3",
+"$28B4",
+"$28B5",
+"$28B6"
+],
+"bottom_cells": [
+"$2952",
+"$2953",
+"$2954",
+"$2955",
+"$2956"
+],
+"second_c4_hex": "$288A",
+"burst_codes_top": [
+0,
+79,
+80,
+0,
+0
+],
+"burst_codes_bottom": [
+0,
+81,
+82,
+0,
+0
+]
+}
+]
+}

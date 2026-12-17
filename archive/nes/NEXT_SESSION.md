@@ -1,5 +1,13 @@
 # NEXT SESSION — deep-dive brief (written 2026-12-16 16:30 by the lead)
 
+> **SESSION 4 COMPLETE (2026-12-17):** the remediation session 4 executed the directives in
+> this brief (DeepSeek subagents, lead verification): 60 Hz loop fix, title finish (right/gold
+> sub, one-way ships, speed), gameplay re-derivation/rewrite, sound rewrite, S3-S6 gates green.
+> **Do not reuse the tasks below.** Current state: `HANDOFF.md`; playtest checklist:
+> `docs/PLAYTEST.md`; final ROM `roms/seawolf2.nes` SHA-256
+> `8555A55E23601F47663BB0E8DD868793D09EFB724FB05F6785BB8D662534F692`. Residuals: HANDOFF
+> "Open / residual".
+
 Read this FIRST, then `AGENTS.md`, `HANDOFF.md`, `docs/VERIFICATION_POLICY.md`,
 `BUGS&FEATS.md` → "USER PLAYTEST 2026-12-16".
 
@@ -20,6 +28,27 @@ Mesen and gave a new verdict. The title is closer to the original; these finding
   FIRST: title water palette + title animation** -> see §0 below. Remaining display residual:
   the GTIA P/M player overlay on the surface-boat rows is still undecoded (~500 px on the
   title; see HANDOFF).
+
+## SESSION 4 START HERE (written at the end of session 3, 2026-12-16 ~22:55)
+
+**Read `HANDOFF.md` and the top of `BUGS&FEATS.md` first - they are authoritative for the
+current state.** Sections §0-§2 below are DONE/superseded (title palette, decode, skyline,
+first-pass title animation; see `docs/STAGE3_DISPLAY.md` §12-§13 and
+`docs/TITLE_ANIMATION_PLAN.md` §7). Do not reuse §0A/§0B as the current task.
+
+User directives for the next agent (2026-12-16 22:16 + follow-ups):
+- You are the **orchestrator**; spawn DeepSeek subagents for the work, keep your own context
+  only for verification and status tracking, and bring the project to an end.
+- **Gameplay logic is completely wrong** (user) - re-derive and rewrite it; §3 below is the
+  starting brief only. **Sound is very off** (user) - recapture POKEY in real play and rewrite.
+  Everything done before session 3 was by a smaller model: do not trust the Stage 4-7 work or
+  tests; verify against real Altirra captures/traces and real Mesen frames.
+- Title issues reported by the user on the latest ROM and NOT to be solved in session 3: the
+  right (gold) sub tile is off (left sub looks good); the ships must move only in ONE direction
+  through the screen (currently back and forth). The lead also saw the title boat animation move
+  only ~0.44-0.5 px/frame in a 10-frame capture (possible 30 Hz title loop). See BUGS&FEATS.
+- User playtests the ROM; the lead verifies (real frames, traces, builds). No commits by the
+  lead (the user commits). Stop every emulator/server you start.
 
 ## 0. NEXT TASK (user, 2026-12-16 20:05): title water palette + dynamic title, BEFORE gameplay
 

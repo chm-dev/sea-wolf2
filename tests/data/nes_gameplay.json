@@ -1,6 +1,6 @@
 {
- "rom": "C:\\dev\\AI\\!ATARI_PORTS\\sea-wolf2\\roms\\seawolf2.nes",
- "check_count": 21,
+ "rom": "C:\\dev\\AI\\!ATARI_PORTS\\sea-wolf2\\lead_probe_out\\lead_verify2\\final2.nes",
+ "check_count": 22,
  "results": [
   {
    "name": "frame loop advances",
@@ -54,13 +54,13 @@
   },
   {
    "name": "fire: shots launched (rising edges)",
-   "ok": false,
-   "detail": "7 rising edges in 400 frames"
+   "ok": true,
+   "detail": "8 rising edges in 400 frames"
   },
   {
    "name": "fire: reload lock appears ($303F)",
    "ok": true,
-   "detail": "21 samples"
+   "detail": "20 samples"
   },
   {
    "name": "fire: cooldown appears ($3043)",
@@ -74,12 +74,12 @@
   {
    "name": "hits score BCD bytes ($04C0-$04C5 nonzero)",
    "ok": true,
-   "detail": "000016000000"
+   "detail": "000013000000"
   },
   {
    "name": "timer divider advances ($3088)",
    "ok": true,
-   "detail": "$27 -> $31"
+   "detail": "$2d -> $37"
   },
   {
    "name": "expiry: $3087 reaches $00",
@@ -91,14 +91,19 @@
    "detail": "mode=1"
   },
   {
-   "name": "timeout re-armed $8F00",
+   "name": "timeout re-armed $8F00 (+countdown)",
    "ok": true,
-   "detail": "tout=8f0"
+   "detail": "tout=$8f00"
   },
   {
    "name": "best score copied (X=1 pass)",
    "ok": true,
-   "detail": "best=0,16,0 p0=0,16,0"
+   "detail": "best=0,13,0 p0=0,13,0"
+  },
+  {
+   "name": "golden replay play_idle 120 frames (RNG-independent state == Atari)",
+   "ok": true,
+   "detail": "NES REPLAY PASS: 1/1 scenarios with 0 RNG-independent (game) mismatches"
   }
  ]
 }

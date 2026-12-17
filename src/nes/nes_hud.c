@@ -191,16 +191,98 @@ static uint8_t cell_tile(uint8_t i) {
     return (uint8_t)(hud_gt_base + gd_text_map[code]);
 }
 
+static void snap_reset(void);
+
 void hud_init(void) {
     hud_qhead = 0;
     hud_qtail = 0;
     hud_overflow = 0;
+    snap_reset();
     hud_invalidate();
+}
+
+/* ---- incremental HUD scan (2026-12-16 gameplay-fix) ---------------------
+ * The previous hud_update() re-scanned all 73 cells on every call, and
+ * nes_display.c called it for 8 "settle" frames after every signature
+ * change to drain the 16-deep ring.  Those frames cost ~15.7k cycles and
+ * dropped the main loop below 60 Hz (lead measurement on the previous ROM:
+ * play idle 94/100 frames; the 8-frame sweep after boot ran the title at
+ * 30 Hz for 8 frames).  Now:
+ *  - hud_update() compares the watched state bytes with a snapshot and
+ *    re-emits ONLY the affected cell group (timer 2 cells, ammo/reload 6,
+ *    score 8, bonus message 23): a gameplay-change frame costs a few
+ *    hundred cycles instead of a full 73-cell scan;
+ *  - after hud_invalidate() (scene switch) all cells are stale and a
+ *    background sweep emits at most HUD_SLICE cells per frame;
+ *  - cells that do not fit in the 16-deep ring are not forgotten: the
+ *    sweep resumes at the first stale cell on the next frame.
+ * The NMI asm (nes_nmi.s) drains up to 6 queued cells per vblank; the ring
+ * layout (HUDQ_MAX 16, slot = index & 0x0F) is unchanged. */
+#define HUD_SLICE 12
+static uint8_t hud_cursor = 0;      /* next cell of the background sweep   */
+static uint8_t hud_sweep = 1;       /* sweep active (cells invalid)        */
+
+/* snapshot of the watched state (exactly the bytes cell_tile() reads) */
+static uint8_t snap_gt, snap_msg, snap_thr_lo, snap_thr_hi;
+static uint8_t snap_score[6];
+static uint8_t snap_reload[2], snap_ammo[2], snap_timer;
+
+static void snap_reset(void) {
+    uint8_t i;
+    snap_gt = hud_gt_base;
+    snap_msg = gs_msg;
+    snap_thr_lo = sw_st[ST_THR_LO];
+    snap_thr_hi = sw_st[ST_THR_LO + 1u];
+    for (i = 0; i < 6u; i++) snap_score[i] = sw_os[OS_SCORE + i];
+    snap_reload[0] = sw_st[ST_RELOAD];
+    snap_reload[1] = sw_st[ST_RELOAD + 1u];
+    snap_ammo[0] = sw_st[ST_AMMO];
+    snap_ammo[1] = sw_st[ST_AMMO + 1u];
+    snap_timer = sw_st[ST_TIMER];
+}
+
+/* emit one cell: 1 = done (queued or unchanged), 0 = ring full */
+static uint8_t hud_emit(uint8_t i) {
+    uint8_t t = cell_tile(i);
+    if (hud_shadow[i] == t) return 1;
+    if ((uint8_t)(hud_qtail - hud_qhead) >= HUDQ_MAX) {
+        hud_overflow = 1;
+        return 0;
+    }
+    {
+        uint8_t slot = (uint8_t)(hud_qtail & (HUDQ_MAX - 1u));
+        uint16_t addr = (uint16_t)0x2000u
+                      + (uint16_t)hud_row[i] * 32u
+                      + (uint16_t)hud_col[i];
+        hud_qa[(uint8_t)(slot * 2u)] = (uint8_t)(addr & 0xFFu);
+        hud_qa[(uint8_t)(slot * 2u + 1u)] = (uint8_t)(addr >> 8);
+        hud_qt[slot] = t;
+        hud_qtail = (uint8_t)(hud_qtail + 1u);
+        hud_shadow[i] = t;
+    }
+    return 1;
+}
+
+/* emit a range; on a full ring switch to the background sweep at the cell
+ * that did not fit (returns 0 so the caller stops emitting this frame) */
+static uint8_t hud_group(uint8_t first, uint8_t last) {
+    uint8_t i;
+    for (i = first; i <= last; i++) {
+        if (!hud_emit(i)) {
+            hud_cursor = i;
+            hud_sweep = 1;
+            return 0;
+        }
+    }
+    return 1;
 }
 
 void hud_invalidate(void) {
     uint8_t i;
     for (i = 0; i < HUD_CELLS; i++) hud_shadow[i] = -1;
+    hud_cursor = 0;
+    hud_sweep = 1;
+    snap_reset();
 }
 
 void hud_update(void) {
@@ -208,23 +290,59 @@ void hud_update(void) {
      * HUD rows are masked by the generator at the 32-col HUD cells, so the
      * runtime text lands there without punching the art (2026-12-16: the
      * title HUD was previously the old baked 40-col copy, shifted right). */
-    uint8_t i;
-    for (i = 0; i < HUD_CELLS; i++) {
-        uint8_t t = cell_tile(i);
-        if (hud_shadow[i] != t) {
-            if ((uint8_t)(hud_qtail - hud_qhead) < HUDQ_MAX) {
-                uint8_t slot = (uint8_t)(hud_qtail & (HUDQ_MAX - 1u));
-                uint16_t addr = (uint16_t)0x2000u
-                              + (uint16_t)hud_row[i] * 32u
-                              + (uint16_t)hud_col[i];
-                hud_qa[(uint8_t)(slot * 2u)] = (uint8_t)(addr & 0xFFu);
-                hud_qa[(uint8_t)(slot * 2u + 1u)] = (uint8_t)(addr >> 8);
-                hud_qt[slot] = t;
-                hud_qtail = (uint8_t)(hud_qtail + 1u);
-                hud_shadow[i] = t;
-            } else {
-                hud_overflow = 1;      /* retry next frame (shadow kept) */
-            }
+    if (hud_gt_base != snap_gt) {
+        /* glyph base changed (scene switch): everything is stale */
+        hud_invalidate();
+        return;
+    }
+    if (hud_sweep) {
+        uint8_t n;
+        for (n = 0; n < HUD_SLICE; n++) {
+            uint8_t i = hud_cursor;
+            if (!hud_emit(i)) break;           /* ring full: retry next frame */
+            i++;
+            if (i >= HUD_CELLS) { i = 0; hud_sweep = 0; }
+            hud_cursor = i;
+            if (!hud_sweep) break;
         }
+        snap_reset();                          /* baseline = current state */
+        return;
+    }
+    /* targeted group updates, in cell order */
+    if (gs_msg != snap_msg || sw_st[ST_THR_LO] != snap_thr_lo
+        || sw_st[ST_THR_LO + 1u] != snap_thr_hi) {
+        snap_msg = gs_msg;
+        snap_thr_lo = sw_st[ST_THR_LO];
+        snap_thr_hi = sw_st[ST_THR_LO + 1u];
+        if (!hud_group(0, 22)) return;
+    }
+    if (sw_os[OS_SCORE] != snap_score[0] || sw_os[OS_SCORE + 2] != snap_score[2]
+        || sw_os[OS_SCORE + 4] != snap_score[4]) {
+        snap_score[0] = sw_os[OS_SCORE];
+        snap_score[2] = sw_os[OS_SCORE + 2];
+        snap_score[4] = sw_os[OS_SCORE + 4];
+        if (!hud_group(43, 50)) return;
+    }
+    if (sw_st[ST_RELOAD] != snap_reload[0] || sw_st[ST_AMMO] != snap_ammo[0]) {
+        snap_reload[0] = sw_st[ST_RELOAD];
+        snap_ammo[0] = sw_st[ST_AMMO];
+        if (!hud_group(51, 56)) return;
+    }
+    if (sw_st[ST_TIMER] != snap_timer) {
+        snap_timer = sw_st[ST_TIMER];
+        if (!hud_group(57, 58)) return;
+    }
+    if (sw_st[ST_RELOAD + 1u] != snap_reload[1]
+        || sw_st[ST_AMMO + 1u] != snap_ammo[1]) {
+        snap_reload[1] = sw_st[ST_RELOAD + 1u];
+        snap_ammo[1] = sw_st[ST_AMMO + 1u];
+        if (!hud_group(59, 64)) return;
+    }
+    if (sw_os[OS_SCORE + 1] != snap_score[1] || sw_os[OS_SCORE + 3] != snap_score[3]
+        || sw_os[OS_SCORE + 5] != snap_score[5]) {
+        snap_score[1] = sw_os[OS_SCORE + 1];
+        snap_score[3] = sw_os[OS_SCORE + 3];
+        snap_score[5] = sw_os[OS_SCORE + 5];
+        if (!hud_group(65, 72)) return;
     }
 }

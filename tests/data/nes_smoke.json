@@ -1,13 +1,13 @@
 {
- "rom": "C:\\dev\\AI\\!ATARI_PORTS\\sea-wolf2\\roms\\seawolf2.nes",
+ "rom": "C:\\dev\\AI\\!ATARI_PORTS\\sea-wolf2\\lead_probe_out\\lead_verify2\\final2.nes",
  "frames": 30,
  "game_frames": [
-  45,
-  75
+  1,
+  31
  ],
  "sys_time": [
-  100,
-  105
+  84,
+  89
  ],
  "nametable_compared": 960,
  "nametable_mismatch": -1,
@@ -15,22 +15,22 @@
   {
    "name": "frame loop advances (game_frames)",
    "ok": true,
-   "detail": "@0x301: 45 -> 75 over 30 frames"
+   "detail": "@0x301: 1 -> 31 over 30 frames"
   },
   {
    "name": "vblank counter advances (sys_time $22)",
    "ok": true,
-   "detail": "$22: 100 -> 105"
+   "detail": "$22: 84 -> 89"
   },
   {
-   "name": "nametable == gfx_title_map",
+   "name": "nametable == gfx_title_map (non-HUD rows)",
    "ok": true,
-   "detail": "960 bytes compared"
+   "detail": "960 bytes compared (HUD rows 20/25/26 skipped)"
   },
   {
    "name": "input override does not stall the loop",
    "ok": true,
-   "detail": "80 -> 89 over 10 frames"
+   "detail": "36 -> 45 over 10 frames"
   },
   {
    "name": "screenshot 256x240",

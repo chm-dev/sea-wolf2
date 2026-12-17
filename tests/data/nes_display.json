@@ -1,17 +1,17 @@
 {
- "rom": "C:\\dev\\AI\\!ATARI_PORTS\\sea-wolf2\\roms\\seawolf2.nes",
+ "rom": "C:\\dev\\AI\\!ATARI_PORTS\\sea-wolf2\\lead_probe_out\\lead_verify2\\final2.nes",
  "frames": 30,
  "game_frames": [
   1,
   31
  ],
- "dispTiles": 120,
+ "dispTiles": 163,
  "max_sprite_line": 2,
  "results": [
   {
    "name": "boot upload completes (frame loop starts)",
    "ok": true,
-   "detail": "after 28 extra frames"
+   "detail": "after 56 extra frames"
   },
   {
    "name": "frame loop advances (game_frames)",
@@ -21,7 +21,7 @@
   {
    "name": "vblank counter advances (sys_time $22)",
    "ok": true,
-   "detail": "$22: 26 -> 56"
+   "detail": "$22: 54 -> 84"
   },
   {
    "name": "frame pacing ~1:1",
@@ -29,19 +29,19 @@
    "detail": "delta 30 vs 30"
   },
   {
-   "name": "title nametable == gd_title_map",
+   "name": "title nametable == gd_title_map (non-HUD rows)",
    "ok": true,
-   "detail": "960 bytes"
+   "detail": "960 bytes (HUD rows 20/25/26 skipped)"
   },
   {
    "name": "title CHR tile count <= 256",
    "ok": true,
-   "detail": "disp_tiles=120"
+   "detail": "disp_tiles=163"
   },
   {
    "name": "play scene upload completes",
    "ok": true,
-   "detail": "drained in ~19 frames"
+   "detail": "drained in ~17 frames"
   },
   {
    "name": "play nametable == gd_play_map (non-HUD rows)",

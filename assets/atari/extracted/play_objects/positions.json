@@ -1,0 +1,823 @@
+{
+ "play_idle_412": {
+  "x14": 214,
+  "clouds": {
+   "P0": {
+    "hpos": 65,
+    "x_px": 34,
+    "y_px": 12,
+    "shape_src": "$0945",
+    "colour": "$0C"
+   },
+   "P1": {
+    "hpos": 73,
+    "x_px": 50,
+    "y_px": 12,
+    "shape_src": "$094D",
+    "colour": "$0C"
+   },
+   "P2": {
+    "hpos": 191,
+    "x_px": 286,
+    "y_px": 16,
+    "shape_src": "$0955",
+    "colour": "$0E"
+   },
+   "P3": {
+    "hpos": 199,
+    "x_px": 302,
+    "y_px": 16,
+    "shape_src": "$095D",
+    "colour": "$0E"
+   }
+  },
+  "targets": [
+   {
+    "slot": 0,
+    "occ": 1,
+    "type": 3,
+    "aux": 0,
+    "e4e": 1,
+    "dir": 255,
+    "ctr": 62,
+    "timer": 0,
+    "lms_a": 10050,
+    "lms_b": 10098,
+    "k": 16,
+    "hscrol": 2,
+    "x_box": 196,
+    "y_px": 48,
+    "art": "$2566"
+   },
+   {
+    "slot": 1,
+    "occ": 1,
+    "type": 5,
+    "aux": 0,
+    "e4e": 0,
+    "dir": 255,
+    "ctr": 14,
+    "timer": 0,
+    "lms_a": 10134,
+    "lms_b": 10182,
+    "k": 4,
+    "hscrol": 2,
+    "x_box": 292,
+    "y_px": 64,
+    "art": "$2576"
+   },
+   {
+    "slot": 2,
+    "occ": 1,
+    "type": 1,
+    "aux": 1,
+    "e4e": 1,
+    "dir": 255,
+    "ctr": 177,
+    "timer": 0,
+    "lms_a": 10271,
+    "lms_b": 10319,
+    "k": 45,
+    "hscrol": 3,
+    "x_box": -34,
+    "y_px": 80,
+    "art": "$2556"
+   }
+  ],
+  "mines": [
+   {
+    "pair": 3,
+    "rows_dl": [
+     13,
+     14
+    ],
+    "y_px": 96,
+    "k": 26,
+    "hscrol": 2,
+    "lms_a": 10388,
+    "x_b5_period": [
+     140,
+     220,
+     300,
+     380,
+     460,
+     540,
+     620,
+     700
+    ],
+    "visible_indices": [
+     0,
+     1,
+     2
+    ]
+   },
+   {
+    "pair": 4,
+    "rows_dl": [
+     15,
+     16
+    ],
+    "y_px": 112,
+    "k": -25,
+    "hscrol": 2,
+    "lms_a": 10777,
+    "x_b5_period": [
+     -412,
+     -332,
+     -252,
+     -172,
+     -92,
+     -12,
+     68,
+     148
+    ],
+    "visible_indices": [
+     5,
+     6,
+     7
+    ]
+   },
+   {
+    "pair": 5,
+    "rows_dl": [
+     17,
+     18
+    ],
+    "y_px": 128,
+    "k": 26,
+    "hscrol": 2,
+    "lms_a": 11028,
+    "x_b5_period": [
+     140,
+     220,
+     300,
+     380,
+     460,
+     540,
+     620,
+     700
+    ],
+    "visible_indices": [
+     0,
+     1,
+     2
+    ]
+   }
+  ],
+  "player_boats": {
+   "P0": {
+    "x_state": 96,
+    "lms_a": 11354,
+    "k": 0,
+    "hscrol": 0,
+    "x_left_px": 64,
+    "y_px": 160,
+    "width_px": 64,
+    "height_px": 16
+   },
+   "P1": {
+    "x_state": 160,
+    "lms_a": 11434,
+    "k": 0,
+    "hscrol": 0,
+    "x_left_px": 192,
+    "y_px": 192,
+    "width_px": 64,
+    "height_px": 16
+   }
+  },
+  "shots": []
+ },
+ "play_fire_112": {
+  "x14": 170,
+  "clouds": {
+   "P0": {
+    "hpos": 64,
+    "x_px": 32,
+    "y_px": 12,
+    "shape_src": "$0945",
+    "colour": "$0C"
+   },
+   "P1": {
+    "hpos": 72,
+    "x_px": 48,
+    "y_px": 12,
+    "shape_src": "$094D",
+    "colour": "$0C"
+   },
+   "P2": {
+    "hpos": 192,
+    "x_px": 288,
+    "y_px": 16,
+    "shape_src": "$0955",
+    "colour": "$0E"
+   },
+   "P3": {
+    "hpos": 200,
+    "x_px": 304,
+    "y_px": 16,
+    "shape_src": "$095D",
+    "colour": "$0E"
+   }
+  },
+  "targets": [
+   {
+    "slot": 0,
+    "occ": 1,
+    "type": 4,
+    "aux": 0,
+    "e4e": 1,
+    "dir": 1,
+    "ctr": 2,
+    "timer": 0,
+    "lms_a": 10082,
+    "lms_b": 10130,
+    "k": 48,
+    "hscrol": 2,
+    "x_box": -60,
+    "y_px": 48,
+    "art": "$2566"
+   },
+   {
+    "slot": 1,
+    "occ": 0,
+    "type": 0,
+    "aux": 0,
+    "e4e": 0,
+    "dir": 0,
+    "ctr": 0,
+    "timer": 0,
+    "lms_a": 10130,
+    "lms_b": 10178,
+    "k": 0,
+    "hscrol": 0,
+    "x_box": 320,
+    "y_px": 64,
+    "art": null
+   },
+   {
+    "slot": 2,
+    "occ": 0,
+    "type": 0,
+    "aux": 0,
+    "e4e": 0,
+    "dir": 0,
+    "ctr": 0,
+    "timer": 0,
+    "lms_a": 10226,
+    "lms_b": 10274,
+    "k": 0,
+    "hscrol": 0,
+    "x_box": 320,
+    "y_px": 80,
+    "art": null
+   }
+  ],
+  "mines": [
+   {
+    "pair": 3,
+    "rows_dl": [
+     13,
+     14
+    ],
+    "y_px": 96,
+    "k": 7,
+    "hscrol": 1,
+    "lms_a": 10369,
+    "x_b5_period": [
+     290,
+     370,
+     450,
+     530,
+     610,
+     690,
+     770,
+     850
+    ],
+    "visible_indices": [
+     0
+    ]
+   },
+   {
+    "pair": 4,
+    "rows_dl": [
+     15,
+     16
+    ],
+    "y_px": 112,
+    "k": -6,
+    "hscrol": 3,
+    "lms_a": 10796,
+    "x_b5_period": [
+     -562,
+     -482,
+     -402,
+     -322,
+     -242,
+     -162,
+     -82,
+     -2
+    ],
+    "visible_indices": [
+     7
+    ]
+   },
+   {
+    "pair": 5,
+    "rows_dl": [
+     17,
+     18
+    ],
+    "y_px": 128,
+    "k": 7,
+    "hscrol": 1,
+    "lms_a": 11009,
+    "x_b5_period": [
+     290,
+     370,
+     450,
+     530,
+     610,
+     690,
+     770,
+     850
+    ],
+    "visible_indices": [
+     0
+    ]
+   }
+  ],
+  "player_boats": {
+   "P0": {
+    "x_state": 96,
+    "lms_a": 11354,
+    "k": 0,
+    "hscrol": 0,
+    "x_left_px": 64,
+    "y_px": 160,
+    "width_px": 64,
+    "height_px": 16
+   },
+   "P1": {
+    "x_state": 160,
+    "lms_a": 11434,
+    "k": 0,
+    "hscrol": 0,
+    "x_left_px": 192,
+    "y_px": 192,
+    "width_px": 64,
+    "height_px": 16
+   }
+  },
+  "shots": [
+   {
+    "slot": 0,
+    "player": 0,
+    "life": 170,
+    "x": 96,
+    "glyph_offset": 0,
+    "y_top_px": null,
+    "x_px_left": 96,
+    "via": "missile M0 (4 px)"
+   },
+   {
+    "slot": 1,
+    "player": 0,
+    "life": 124,
+    "x": 96,
+    "glyph_offset": 125,
+    "y_top_px": 109,
+    "x_px_left": 96,
+    "via": "missile M1 (4 px)"
+   },
+   {
+    "slot": 2,
+    "player": 0,
+    "life": 98,
+    "x": 96,
+    "glyph_offset": 99,
+    "y_top_px": 83,
+    "x_px_left": 96,
+    "via": "missile M2 (4 px)"
+   },
+   {
+    "slot": 3,
+    "player": 0,
+    "life": 81,
+    "x": 96,
+    "glyph_offset": 82,
+    "y_top_px": 66,
+    "x_px_left": 96,
+    "via": "missile M3 (4 px)"
+   }
+  ]
+ },
+ "play_fire_712": {
+  "x14": 2,
+  "clouds": {
+   "P0": {
+    "hpos": 67,
+    "x_px": 38,
+    "y_px": 12,
+    "shape_src": "$0945",
+    "colour": "$0C"
+   },
+   "P1": {
+    "hpos": 75,
+    "x_px": 54,
+    "y_px": 12,
+    "shape_src": "$094D",
+    "colour": "$0C"
+   },
+   "P2": {
+    "hpos": 189,
+    "x_px": 282,
+    "y_px": 16,
+    "shape_src": "$0955",
+    "colour": "$0E"
+   },
+   "P3": {
+    "hpos": 197,
+    "x_px": 298,
+    "y_px": 16,
+    "shape_src": "$095D",
+    "colour": "$0E"
+   }
+  },
+  "targets": [
+   {
+    "slot": 0,
+    "occ": 1,
+    "type": 1,
+    "aux": 1,
+    "e4e": 1,
+    "dir": 255,
+    "ctr": 163,
+    "timer": 0,
+    "lms_a": 10075,
+    "lms_b": 10123,
+    "k": 41,
+    "hscrol": 1,
+    "x_box": -6,
+    "y_px": 48,
+    "art": "$2556"
+   },
+   {
+    "slot": 1,
+    "occ": 1,
+    "type": 7,
+    "aux": 1,
+    "e4e": 1,
+    "dir": 255,
+    "ctr": 176,
+    "timer": 0,
+    "lms_a": 10174,
+    "lms_b": 10222,
+    "k": 44,
+    "hscrol": 0,
+    "x_box": -32,
+    "y_px": 64,
+    "art": "$2596"
+   },
+   {
+    "slot": 2,
+    "occ": 1,
+    "type": 4,
+    "aux": 1,
+    "e4e": 1,
+    "dir": 1,
+    "ctr": 31,
+    "timer": 0,
+    "lms_a": 10267,
+    "lms_b": 10315,
+    "k": 41,
+    "hscrol": 3,
+    "x_box": -2,
+    "y_px": 80,
+    "art": "$2566"
+   }
+  ],
+  "mines": [
+   {
+    "pair": 3,
+    "rows_dl": [
+     13,
+     14
+    ],
+    "y_px": 96,
+    "k": 45,
+    "hscrol": 3,
+    "lms_a": 10407,
+    "x_b5_period": [
+     -10,
+     70,
+     150,
+     230,
+     310,
+     390,
+     470,
+     550
+    ],
+    "visible_indices": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   {
+    "pair": 4,
+    "rows_dl": [
+     15,
+     16
+    ],
+    "y_px": 112,
+    "k": -44,
+    "hscrol": 1,
+    "lms_a": 10758,
+    "x_b5_period": [
+     -262,
+     -182,
+     -102,
+     -22,
+     58,
+     138,
+     218,
+     298
+    ],
+    "visible_indices": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   {
+    "pair": 5,
+    "rows_dl": [
+     17,
+     18
+    ],
+    "y_px": 128,
+    "k": 45,
+    "hscrol": 3,
+    "lms_a": 11047,
+    "x_b5_period": [
+     -10,
+     70,
+     150,
+     230,
+     310,
+     390,
+     470,
+     550
+    ],
+    "visible_indices": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "player_boats": {
+   "P0": {
+    "x_state": 96,
+    "lms_a": 11354,
+    "k": 0,
+    "hscrol": 0,
+    "x_left_px": 64,
+    "y_px": 160,
+    "width_px": 64,
+    "height_px": 16
+   },
+   "P1": {
+    "x_state": 160,
+    "lms_a": 11434,
+    "k": 0,
+    "hscrol": 0,
+    "x_left_px": 192,
+    "y_px": 192,
+    "width_px": 64,
+    "height_px": 16
+   }
+  },
+  "shots": [
+   {
+    "slot": 0,
+    "player": 0,
+    "life": 125,
+    "x": 96,
+    "glyph_offset": 126,
+    "y_top_px": 110,
+    "x_px_left": 96,
+    "via": "missile M0 (4 px)"
+   }
+  ]
+ },
+ "p2_fire_640": {
+  "x14": 186,
+  "clouds": {
+   "P0": {
+    "hpos": 66,
+    "x_px": 36,
+    "y_px": 12,
+    "shape_src": "$0945",
+    "colour": "$0C"
+   },
+   "P1": {
+    "hpos": 74,
+    "x_px": 52,
+    "y_px": 12,
+    "shape_src": "$094D",
+    "colour": "$0C"
+   },
+   "P2": {
+    "hpos": 190,
+    "x_px": 284,
+    "y_px": 16,
+    "shape_src": "$0955",
+    "colour": "$0E"
+   },
+   "P3": {
+    "hpos": 198,
+    "x_px": 300,
+    "y_px": 16,
+    "shape_src": "$095D",
+    "colour": "$0E"
+   }
+  },
+  "targets": [
+   {
+    "slot": 0,
+    "occ": 1,
+    "type": 1,
+    "aux": 1,
+    "e4e": 1,
+    "dir": 255,
+    "ctr": 92,
+    "timer": 0,
+    "lms_a": 10057,
+    "lms_b": 10105,
+    "k": 23,
+    "hscrol": 0,
+    "x_box": 136,
+    "y_px": 48,
+    "art": "$2556"
+   },
+   {
+    "slot": 1,
+    "occ": 1,
+    "type": 6,
+    "aux": 0,
+    "e4e": 0,
+    "dir": 1,
+    "ctr": 160,
+    "timer": 0,
+    "lms_a": 10138,
+    "lms_b": 10186,
+    "k": 8,
+    "hscrol": 0,
+    "x_box": 256,
+    "y_px": 64,
+    "art": "$2586"
+   },
+   {
+    "slot": 2,
+    "occ": 1,
+    "type": 1,
+    "aux": 0,
+    "e4e": 1,
+    "dir": 255,
+    "ctr": 29,
+    "timer": 0,
+    "lms_a": 10234,
+    "lms_b": 10282,
+    "k": 8,
+    "hscrol": 3,
+    "x_box": 262,
+    "y_px": 80,
+    "art": "$2556"
+   }
+  ],
+  "mines": [
+   {
+    "pair": 3,
+    "rows_dl": [
+     13,
+     14
+    ],
+    "y_px": 96,
+    "k": 38,
+    "hscrol": 0,
+    "lms_a": 10400,
+    "x_b5_period": [
+     40,
+     120,
+     200,
+     280,
+     360,
+     440,
+     520,
+     600
+    ],
+    "visible_indices": [
+     0,
+     1,
+     2,
+     3
+    ]
+   },
+   {
+    "pair": 4,
+    "rows_dl": [
+     15,
+     16
+    ],
+    "y_px": 112,
+    "k": -38,
+    "hscrol": 0,
+    "lms_a": 10764,
+    "x_b5_period": [
+     -312,
+     -232,
+     -152,
+     -72,
+     8,
+     88,
+     168,
+     248
+    ],
+    "visible_indices": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   {
+    "pair": 5,
+    "rows_dl": [
+     17,
+     18
+    ],
+    "y_px": 128,
+    "k": 38,
+    "hscrol": 0,
+    "lms_a": 11040,
+    "x_b5_period": [
+     40,
+     120,
+     200,
+     280,
+     360,
+     440,
+     520,
+     600
+    ],
+    "visible_indices": [
+     0,
+     1,
+     2,
+     3
+    ]
+   }
+  ],
+  "player_boats": {
+   "P0": {
+    "x_state": 96,
+    "lms_a": 11354,
+    "k": 0,
+    "hscrol": 0,
+    "x_left_px": 64,
+    "y_px": 160,
+    "width_px": 64,
+    "height_px": 16
+   },
+   "P1": {
+    "x_state": 160,
+    "lms_a": 11434,
+    "k": 0,
+    "hscrol": 0,
+    "x_left_px": 192,
+    "y_px": 192,
+    "width_px": 64,
+    "height_px": 16
+   }
+  },
+  "shots": [
+   {
+    "slot": 7,
+    "player": 1,
+    "life": 126,
+    "x": 160,
+    "glyph_offset": 127,
+    "y_top_px": 111,
+    "x_px_left": 224,
+    "via": "player P3 (16 px)"
+   }
+  ]
+ }
+}

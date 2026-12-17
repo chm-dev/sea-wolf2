@@ -2,10 +2,14 @@
 """render_scene.py - independent reference render of a generated scene.
 
 Parses the generated C tables (gd_*_map / gd_*_chr / gd_*_attr / gd_*_pal)
-straight from src/nes/*.c and renders the title or play scene with canonical
-NES semantics (2bpp planes, 4-quadrant attributes, 16x16 attribute blocks),
-using a standard NES palette.  Independent of Mesen and of tools/ppu_composite
-so the two can be cross-checked against each other and against live captures.
+straight from src/nes/*.c and renders the title or play scene with true NES
+PPU semantics (2bpp planes, 4-quadrant attributes, 16x16 attribute blocks,
+and the universal-backdrop rule: a cell's colour index 0 ALWAYS shows palette
+RAM entry 0 = $3F00, never the drawing palette's own entry 0), using the
+measured Mesen default master palette (read back with mesen_get_palette
+2026-12-16; same table tools/gen_nes_display.py and tests/nes_title_pixels.mjs
+carry).  Independent of Mesen and of tools/ppu_composite so the two can be
+cross-checked against each other and against live captures.
 
 usage: python tools/render_scene.py title OUT.png   (or: play)
 """
@@ -23,15 +27,17 @@ def parse_array(text, name):
     body = re.sub(r'/\*.*?\*/', '', m.group(1), flags=re.S)  # comments carry digits
     return [int(v, 0) for v in re.findall(r'0x[0-9A-Fa-f]+|\d+', body)]
 
+# Measured Mesen default master palette (2026-12-16, index = $3F-digit low 6 bits).
+# Not the older "common 64-entry NES palette" this file used to carry.
 NES = [
-    0x7C7C7C, 0x0000FC, 0x0000BC, 0x4428BC, 0x940084, 0xA80020, 0xA81000, 0x881400,
-    0x503000, 0x007800, 0x006800, 0x005800, 0x004058, 0x000000, 0x000000, 0x000000,
-    0xBCBCBC, 0x0078F8, 0x0058F8, 0x6844FC, 0xD800CC, 0xE40058, 0xF83800, 0xE45C10,
-    0xAC7C00, 0x00B800, 0x00A800, 0x00A844, 0x008888, 0x000000, 0x000000, 0x000000,
-    0xF8F8F8, 0x3CBCFC, 0x6888FC, 0x9878F8, 0xF878F8, 0xF85898, 0xF87858, 0xFCA044,
-    0xF8B800, 0xB8F818, 0x58D854, 0x58F898, 0x00E8D8, 0x787878, 0x000000, 0x000000,
-    0xF8F8F8, 0xA4E4FC, 0xB8B8F8, 0xD8B8F8, 0xF8B8F8, 0xF8A4C0, 0xF0D0B0, 0xFCE0A8,
-    0xF8D878, 0xD8F878, 0xB8F8B8, 0xB8F8D8, 0x00FCFC, 0xF8D8F8, 0x000000, 0x000000,
+    0x666666, 0x002A88, 0x1412A7, 0x3B00A4, 0x5C007E, 0x6E0040, 0x6C0600, 0x561D00,
+    0x333500, 0x0B4800, 0x005200, 0x004F08, 0x00404D, 0x000000, 0x000000, 0x000000,
+    0xADADAD, 0x155FD9, 0x4240FF, 0x7527FE, 0xA01ACC, 0xB71E7B, 0xB53120, 0x994E00,
+    0x6B6D00, 0x388700, 0x0C9300, 0x008F32, 0x007C8D, 0x000000, 0x000000, 0x000000,
+    0xFFFEFF, 0x64B0FF, 0x9290FF, 0xC676FF, 0xF36AFF, 0xFE6ECC, 0xFE8170, 0xEA9E22,
+    0xBCBE00, 0x88D800, 0x5CE430, 0x45E082, 0x48CDDE, 0x4F4F4F, 0x000000, 0x000000,
+    0xFFFEFF, 0xC0DFFF, 0xD3D2FF, 0xE8C8FF, 0xFBC2FF, 0xFEC4EA, 0xFECCC5, 0xF7D8A5,
+    0xE4E594, 0xCFEF96, 0xBDF4AB, 0xB3F3CC, 0xB5EBF2, 0xB8B8B8, 0x000000, 0x000000,
 ]
 
 def main():
@@ -63,7 +69,10 @@ def main():
             hi = chr_[tile * 16 + 8 + (y & 7)]
             b = 7 - (x & 7)
             ci = ((lo >> b) & 1) | (((hi >> b) & 1) << 1)
-            entry = pram[p * 4 + ci] if p * 4 + ci < len(pram) else 0
+            # True NES PPU rule: colour index 0 is the universal backdrop
+            # ($3F00 = pram[0]) regardless of the drawing palette's entry 0.
+            idx = 0 if ci == 0 else p * 4 + ci
+            entry = pram[idx] if idx < len(pram) else 0
             c = NES[entry & 63]
             o = (y * W + x) * 3
             px[o] = (c >> 16) & 255; px[o + 1] = (c >> 8) & 255; px[o + 2] = c & 255

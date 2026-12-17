@@ -1,0 +1,490 @@
+{
+ "play_idle": {
+  "stats": {
+   "play_frames": 413,
+   "empty_slot_residual_art": 361,
+   "mine_cells_ok": 9904,
+   "mine_cells_other": 8,
+   "cloud_shapes_ok": 1652,
+   "target_art_checked": 878,
+   "mine_cells_other_first_samples": [
+    [
+     "play_idle",
+     0,
+     3,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_idle",
+     0,
+     3,
+     3,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_idle",
+     0,
+     5,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_idle",
+     0,
+     5,
+     3,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_idle",
+     2,
+     3,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_idle",
+     2,
+     3,
+     3,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_idle",
+     2,
+     5,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_idle",
+     2,
+     5,
+     3,
+     "0000",
+     "0000"
+    ]
+   ]
+  },
+  "fail_count": 0,
+  "first_fails": []
+ },
+ "play_fire": {
+  "stats": {
+   "play_frames": 713,
+   "empty_slot_residual_art": 875,
+   "mine_cells_ok": 16896,
+   "mine_cells_other": 216,
+   "cloud_shapes_ok": 2852,
+   "target_art_checked": 1264,
+   "target_art_one_frame_lag": 2,
+   "mine_cells_other_first_samples": [
+    [
+     "play_fire",
+     0,
+     3,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_fire",
+     0,
+     3,
+     3,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_fire",
+     0,
+     5,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_fire",
+     0,
+     5,
+     3,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_fire",
+     2,
+     3,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_fire",
+     2,
+     3,
+     3,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_fire",
+     2,
+     5,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_fire",
+     2,
+     5,
+     3,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_fire",
+     607,
+     4,
+     5,
+     "004f",
+     "0051"
+    ],
+    [
+     "play_fire",
+     608,
+     4,
+     5,
+     "004f",
+     "0051"
+    ],
+    [
+     "play_fire",
+     609,
+     4,
+     5,
+     "004f",
+     "0051"
+    ],
+    [
+     "play_fire",
+     610,
+     4,
+     5,
+     "004f",
+     "0051"
+    ]
+   ]
+  },
+  "fail_count": 0,
+  "first_fails": []
+ },
+ "play_move": {
+  "stats": {
+   "play_frames": 613,
+   "empty_slot_residual_art": 512,
+   "mine_cells_ok": 14704,
+   "mine_cells_other": 8,
+   "cloud_shapes_ok": 2452,
+   "target_art_checked": 1327,
+   "mine_cells_other_first_samples": [
+    [
+     "play_move",
+     0,
+     3,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_move",
+     0,
+     3,
+     3,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_move",
+     0,
+     5,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_move",
+     0,
+     5,
+     3,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_move",
+     2,
+     3,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_move",
+     2,
+     3,
+     3,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_move",
+     2,
+     5,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "play_move",
+     2,
+     5,
+     3,
+     "0000",
+     "0000"
+    ]
+   ]
+  },
+  "fail_count": 0,
+  "first_fails": []
+ },
+ "p2_fire": {
+  "stats": {
+   "play_frames": 613,
+   "empty_slot_residual_art": 625,
+   "mine_cells_ok": 14287,
+   "mine_cells_other": 425,
+   "cloud_shapes_ok": 2452,
+   "target_art_checked": 1214,
+   "target_art_one_frame_lag": 6,
+   "mine_cells_other_first_samples": [
+    [
+     "p2_fire",
+     28,
+     3,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "p2_fire",
+     28,
+     3,
+     3,
+     "0000",
+     "0000"
+    ],
+    [
+     "p2_fire",
+     28,
+     5,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "p2_fire",
+     28,
+     5,
+     3,
+     "0000",
+     "0000"
+    ],
+    [
+     "p2_fire",
+     30,
+     3,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "p2_fire",
+     30,
+     3,
+     3,
+     "0000",
+     "0000"
+    ],
+    [
+     "p2_fire",
+     30,
+     5,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "p2_fire",
+     30,
+     5,
+     3,
+     "0000",
+     "0000"
+    ],
+    [
+     "p2_fire",
+     435,
+     3,
+     1,
+     "4f50",
+     "5152"
+    ],
+    [
+     "p2_fire",
+     436,
+     3,
+     1,
+     "4f50",
+     "5152"
+    ],
+    [
+     "p2_fire",
+     436,
+     5,
+     1,
+     "4f50",
+     "5152"
+    ],
+    [
+     "p2_fire",
+     437,
+     3,
+     1,
+     "4f50",
+     "5152"
+    ]
+   ]
+  },
+  "fail_count": 0,
+  "first_fails": []
+ },
+ "start_during_play": {
+  "stats": {
+   "play_frames": 232,
+   "target_art_checked": 151,
+   "mine_cells_ok": 5552,
+   "cloud_shapes_ok": 928,
+   "empty_slot_residual_art": 545,
+   "mine_cells_other": 16,
+   "mine_cells_other_first_samples": [
+    [
+     "start_during_play",
+     1,
+     3,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "start_during_play",
+     1,
+     3,
+     3,
+     "0000",
+     "0000"
+    ],
+    [
+     "start_during_play",
+     1,
+     5,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "start_during_play",
+     1,
+     5,
+     3,
+     "0000",
+     "0000"
+    ],
+    [
+     "start_during_play",
+     3,
+     3,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "start_during_play",
+     3,
+     3,
+     3,
+     "0000",
+     "0000"
+    ],
+    [
+     "start_during_play",
+     3,
+     5,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "start_during_play",
+     3,
+     5,
+     3,
+     "0000",
+     "0000"
+    ],
+    [
+     "start_during_play",
+     188,
+     3,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "start_during_play",
+     188,
+     3,
+     3,
+     "0000",
+     "0000"
+    ],
+    [
+     "start_during_play",
+     188,
+     5,
+     2,
+     "0000",
+     "0000"
+    ],
+    [
+     "start_during_play",
+     188,
+     5,
+     3,
+     "0000",
+     "0000"
+    ]
+   ]
+  },
+  "fail_count": 0,
+  "first_fails": []
+ }
+}

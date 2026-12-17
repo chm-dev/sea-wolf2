@@ -36,6 +36,15 @@ live-capture item. The ``$14``-dependent table indexes
 with a parity-consistent phase anchor; the absolute ``$14`` phase is not
 observable in the goldens.
 
+Live-capture mode (``--captures``, added in the 2026-12-16 remediation):
+validates ``tools/sound_model.py`` against the real POKEY register writes
+and per-frame snapshots in ``tests/data/atari_sound_*.json`` (the six live
+sound scenarios).  It checks the title-music step writes, the SFX envelope
+tables at the PRE-decrement index, the ch3/ch4 patterns and their ``$14``
+phase, the INIT/console-hold write lists and the write order/parity.  It
+also reports what the old wrong assumptions would predict: the
+post-decrement SFX index and ``$14 == frame index``.
+
 Exit code: 0 iff zero mismatches across all scenarios (threshold: 100% of
 compared bytes; scope exclusions in docs/atari_models.md, section
 "Sound state").
@@ -44,8 +53,10 @@ compared bytes; scope exclusions in docs/atari_models.md, section
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
+import collections
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -272,6 +283,278 @@ def run_scenario(name: str, dump_pokey=None):
     }
 
 
+# ---------------------------------------------------------------------------
+# LIVE-CAPTURE VALIDATION (2026-12-16 remediation)
+# ---------------------------------------------------------------------------
+# The POKEY register-write *schedule* was report-only in step 4e (POKEY was
+# not captured per frame in the state traces).  The live sound captures
+# (tests/data/atari_sound_*.json: cycle-exact POKEY bus writes + per-frame
+# snapshots) now let us compare the model's predicted writes against what the
+# Atari really wrote, per frame.  This mode validates the model's tables and
+# rules against those captures and quantifies the two wrong assumptions the
+# old model/validator carried:
+#   * SFX envelope tables indexed POST-decrement (should be PRE-decrement)
+#   * $14 taken as the trace frame index (the captures pin $14 = frame+58 mod 64)
+SOUND_SCENARIOS = ["title_attract", "play_fire", "play_idle", "p2_fire",
+                   "type7_window", "console_hold"]
+AUDIO_REGS = (0, 1, 2, 3, 4, 5, 6, 7, 8)
+
+
+def _audio_writes(r):
+    return [(reg, val) for reg, val in r["w"] if reg in AUDIO_REGS]
+
+
+def _is_mute(r):
+    """True on a play frame whose audio writes are the console-hold mute or
+    an INIT mute: the ch3/ch4 pattern writes are overridden there."""
+    w = [(reg, val) for reg, val in r["w"] if reg in AUDIO_REGS]
+    return w == [(1, 0), (3, 0), (5, 0), (7, 0)] or 8 in [x[0] for x in w]
+
+
+def _derive_phases(frames):
+    """$14 phase of the capture: AUDC3 = PERIODIC3[$14 & 0x0F] while a type
+    5/6 target is live, AUDC4 = PERIODIC4[($14>>2) & 0x0F] while slot-1
+    type 7 is live.  Returns (phi3 candidates, phi4 candidates)."""
+    p3, p4 = [], []
+    for phi in range(16):
+        ok = True
+        for r in frames:
+            c = r["c"]
+            if c[0] != 0 or _is_mute(r):
+                continue
+            if 5 in c[4:7] or 6 in c[4:7]:
+                # only frames whose AUDC3 equals the table value can pin the
+                # phase; the type-5/6 values come from the snapshot
+                if (r["p"][5]) != sm_periodic3[(r["f"] + phi) & 0x0F]:
+                    ok = False
+                    break
+        if ok:
+            p3.append(phi)
+    for phi in range(64):
+        ok = True
+        for r in frames:
+            c = r["c"]
+            if c[0] != 0 or _is_mute(r) or c[5] != 7:
+                continue
+            if (r["p"][7]) != sm_periodic4[((r["f"] + phi) >> 2) & 0x0F]:
+                ok = False
+                break
+        if ok:
+            p4.append(phi)
+    return p3, p4
+
+
+def capture_check(name):
+    from sound_model import (SHOT_CTRL, SHOT_FREQ, BOOM_CTRL, BOOM_FREQ,
+                             PERIODIC3, PERIODIC4, INIT_POKEY_WRITES,
+                             HOLD_POKEY_WRITES, music_writes)
+    global sm_periodic3, sm_periodic4
+    sm_periodic3, sm_periodic4 = PERIODIC3, PERIODIC4
+    d = json.load(open(os.path.join(DATA, f"atari_sound_{name}.json")))
+    fr = d["frames"]
+    res = dict(scenario=name, frames=len(fr), snapshot_bad=0,
+               shot_writes=0, pre_bad_shot=0, post_match_shot=0,
+               boom_writes=0, pre_bad_boom=0, post_match_boom=0,
+               order_bad=0, parity_bad=0, title_steps=0, title_bad=0,
+               title_cadence=collections.Counter(), init_frames=[],
+               init_bad=0, irq_frames=[], hold_frames=0, hold_bad=0,
+               ch3_bad=0, ch4_bad=0, ch3_pres=0, ch4_pres=0,
+               phase0_ch3_bad=0, phase0_ch4_bad=0)
+    # --- snapshot consistency
+    prev = None
+    for r in fr:
+        if prev is not None:
+            exp = list(prev)
+            for reg, val in r["w"]:
+                if reg in AUDIO_REGS:
+                    exp[reg] = val
+            if exp != r["p"]:
+                res["snapshot_bad"] += 1
+        prev = r["p"]
+    # --- title music: step changes and model music_writes
+    from sound_model import music_writes
+    prev_step = fr[0]["c"][9]
+    inc = []
+    for i, r in enumerate(fr):
+        c = r["c"]
+        step = c[9]
+        if step != prev_step:
+            if (step - prev_step) & 0xFF == 1:
+                inc.append(i)
+                res["title_steps"] += 1
+                exp = [(a & 0xFF, v) for a, v, _ in music_writes(step)]
+                if [(a, v) for a, v in r["w"] if a in range(8)] != exp:
+                    res["title_bad"] += 1
+            prev_step = step
+    for a, b in zip(inc, inc[1:]):
+        res["title_cadence"][b - a] += 1
+    # --- SFX envelopes / ch3 / ch4 / init / hold
+    for r in fr:
+        c = r["c"]
+        w = _audio_writes(r)
+        regmap = {}
+        for reg, val in w:
+            regmap.setdefault(reg, []).append(val)
+        if c[0] == 0 and 0 in regmap and 1 in regmap:
+            res["shot_writes"] += 1
+            pre = (c[7] + 1) & 0xFF
+            exp_pre = (SHOT_CTRL[pre], SHOT_FREQ[pre]) if pre < 32 else None
+            exp_post = (SHOT_CTRL[c[7]], SHOT_FREQ[c[7]]) if c[7] < 32 else None
+            got = (regmap[1][-1], regmap[0][-1])
+            if exp_pre is None or got != exp_pre:
+                res["pre_bad_shot"] += 1
+            if exp_post is not None and got == exp_post:
+                res["post_match_shot"] += 1
+            if tuple(reg for reg, _ in w if reg in (0, 1)) != (1, 0):
+                res["order_bad"] += 1
+        if c[0] == 0 and 2 in regmap and 3 in regmap:
+            res["boom_writes"] += 1
+            pre = (c[8] + 1) & 0xFF
+            if pre >= 32:
+                exp_pre = (0x40, 0x22)          # (AUDC2, AUDF2) edge
+            else:
+                exp_pre = (BOOM_CTRL[pre], BOOM_FREQ[pre])
+            exp_post = (0x40, 0x22) if c[8] >= 32 else \
+                (BOOM_CTRL[c[8]], BOOM_FREQ[c[8]])
+            got = (regmap[3][-1], regmap[2][-1])
+            if got != exp_pre:
+                res["pre_bad_boom"] += 1
+            if got == exp_post:
+                res["post_match_boom"] += 1
+            if tuple(reg for reg, _ in w if reg in (2, 3)) != (2, 3):
+                res["order_bad"] += 1
+        # ch3/ch4 presence checks (every play frame that is not a mute)
+        if c[0] == 0 and not _is_mute(r):
+            pres3 = any(t in (5, 6) for t in c[4:7])
+            pres4 = c[5] == 7
+            if pres3:
+                res["ch3_pres"] += 1
+                if 4 not in regmap or regmap[4][-1] != 0x2C:
+                    res["ch3_bad"] += 1
+                if 5 not in regmap:
+                    res["ch3_bad"] += 1
+                if tuple(reg for reg, _ in w if reg in (4, 5)) != (4, 5):
+                    res["order_bad"] += 1
+            else:
+                if 5 in regmap and regmap[5][-1] != 0:
+                    res["ch3_bad"] += 1
+            if pres4:
+                res["ch4_pres"] += 1
+                if 6 not in regmap or regmap[6][-1] != 0x60:
+                    res["ch4_bad"] += 1
+                if 7 not in regmap:
+                    res["ch4_bad"] += 1
+                if tuple(reg for reg, _ in w if reg in (6, 7)) != (6, 7):
+                    res["order_bad"] += 1
+            else:
+                if 7 in regmap and regmap[7][-1] != 0:
+                    res["ch4_bad"] += 1
+        # init / hold
+        if 8 in regmap:
+            res["init_frames"].append(r["f"])
+            exp = [(a & 0xFF, v) for a, v, _ in INIT_POKEY_WRITES
+                   if (a & 0xFF) in AUDIO_REGS]
+            if w[:5] != exp[:5]:
+                res["init_bad"] += 1
+        if any(reg == 15 for reg, val in r["w"]):
+            res["irq_frames"].append(r["f"])
+        if c[0] == 0 and w == [(1, 0), (3, 0), (5, 0), (7, 0)]:
+            res["hold_frames"] += 1
+            if [(a & 0xFF, v) for a, v, _ in HOLD_POKEY_WRITES] != w:
+                res["hold_bad"] += 1
+        # SFX write parity
+        if c[0] == 0 and ((0 in regmap and 1 in regmap) or
+                          (2 in regmap and 3 in regmap)):
+            if r["f"] % 2 != res.get("parity", r["f"] % 2):
+                res["parity_bad"] += 1
+            res["parity"] = res.get("parity", r["f"] % 2)
+    # --- ch3/ch4 pattern validation with the derived $14 phase, plus the
+    #     OLD model's frame-index phase for comparison
+    p3, p4 = _derive_phases(fr)
+    res["phi3"], res["phi4"] = p3, p4
+    for r in fr:
+        c = r["c"]
+        if c[0] != 0 or _is_mute(r):
+            continue
+        if any(t in (5, 6) for t in c[4:7]):
+            if p3 and r["p"][5] != PERIODIC3[(r["f"] + p3[0]) & 0x0F]:
+                res["ch3_bad"] += 1
+            if r["p"][5] != PERIODIC3[r["f"] & 0x0F]:
+                res["phase0_ch3_bad"] += 1
+        if c[5] == 7:
+            if p4 and r["p"][7] != PERIODIC4[((r["f"] + p4[0]) >> 2) & 0x0F]:
+                res["ch4_bad"] += 1
+            if r["p"][7] != PERIODIC4[(r["f"] >> 2) & 0x0F]:
+                res["phase0_ch4_bad"] += 1
+    return res
+
+
+def capture_main(names):
+    print("LIVE-CAPTURE VALIDATION: tools/sound_model.py vs "
+          "tests/data/atari_sound_*.json")
+    print("(real POKEY bus writes + per-frame snapshots, Altirra live play)")
+    hdr = (f"{'scenario':15s} {'frames':>6s} {'snap':>5s} {'shot_w':>6s} "
+           f"{'pre_bad':>7s} {'post_ok':>7s} {'boom_w':>6s} {'pre_bad':>7s} "
+           f"{'post_ok':>7s} {'title_st':>8s} {'title_bad':>9s} "
+           f"{'init':>5s} {'hold':>5s} {'phi':>3s}")
+    print(hdr)
+    print("-" * len(hdr))
+    total = collections.Counter()
+    all_ok = True
+    for name in names:
+        r = capture_check(name)
+        total["pre_bad"] += r.get("pre_bad_shot", 0) + r.get("pre_bad_boom", 0)
+        total["post_match"] += r.get("post_match_shot", 0) + r.get("post_match_boom", 0)
+        total["shot_writes"] += r["shot_writes"]
+        total["boom_writes"] += r["boom_writes"]
+        total["title_bad"] += r["title_bad"]
+        total["title_steps"] += r["title_steps"]
+        total["phase0_bad"] += r["phase0_ch3_bad"] + r["phase0_ch4_bad"]
+        total["ch3_bad"] += r["ch3_bad"]
+        total["ch4_bad"] += r["ch4_bad"]
+        total["parity_bad"] += r["parity_bad"]
+        total["order_bad"] += r["order_bad"]
+        total["init_bad"] += r["init_bad"]
+        total["hold_bad"] += r["hold_bad"]
+        row = (f"{name:15s} {r['frames']:6d} {r['snapshot_bad']:5d} "
+               f"{r['shot_writes']:6d} {r.get('pre_bad_shot', 0):7d} "
+               f"{r.get('post_match_shot', 0):7d} "
+               f"{r['boom_writes']:6d} {r.get('pre_bad_boom', 0):7d} "
+               f"{r.get('post_match_boom', 0):7d} "
+               f"{r['title_steps']:8d} {r['title_bad']:9d} "
+               f"{len(r['init_frames']):5d} {r['hold_frames']:5d} "
+               f"{str(r['phi4'][0]) if r['phi4'] else '-':>3s}")
+        print(row)
+        ph3 = r['phi3'] if len(r['phi3']) <= 4 else f"{len(r['phi3'])} candidates (no pin)"
+        ph4 = r['phi4'] if len(r['phi4']) <= 4 else f"{len(r['phi4'])} candidates (no pin)"
+        print(f"    title cadence {dict(r['title_cadence'])}; init frames "
+              f"{r['init_frames']}, IRQST frames {r['irq_frames']}; "
+              f"$14 phase candidates ch3={ph3} ch4={ph4} "
+              f"(OLD phase0 mismatches: ch3 {r['phase0_ch3_bad']}, "
+              f"ch4 {r['phase0_ch4_bad']})")
+        ok = (r["snapshot_bad"] == 0 and r.get("pre_bad_shot", 0) == 0 and
+              r.get("pre_bad_boom", 0) == 0 and r["title_bad"] == 0 and
+              r["init_bad"] == 0 and r["hold_bad"] == 0 and
+              r["ch3_bad"] == 0 and r["ch4_bad"] == 0 and
+              r["order_bad"] == 0 and r["parity_bad"] == 0)
+        if not ok:
+            all_ok = False
+    print("-" * len(hdr))
+    print(f"TOTAL corrected-model mismatches: pre-dec SFX "
+          f"{total['pre_bad']} / {total['shot_writes'] + total['boom_writes']} "
+          f"writes; title {total['title_bad']} / {total['title_steps']} steps; "
+          f"ch3+ch4 {total['ch3_bad'] + total['ch4_bad']}; order "
+          f"{total['order_bad']}; parity {total['parity_bad']}; init "
+          f"{total['init_bad']}; hold {total['hold_bad']}")
+    print(f"OLD-MODEL wrong rules on the same captures: post-decrement SFX "
+          f"index would match only {total['post_match']} / "
+          f"{total['shot_writes'] + total['boom_writes']} writes; "
+          f"$14=frame-index would mismatch ch3/ch4 on {total['phase0_bad']} "
+          f"frames (captures pin $14 = frame+58 mod 64)")
+    print("verdict:", "PASS" if all_ok else "FAIL")
+    return 0 if all_ok else 1
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Seawolf II sound-state model "
                                              "validator (host only)")
@@ -279,7 +562,14 @@ def main(argv=None):
     ap.add_argument("--pokey", default=None, metavar="NAME:A-B",
                     help="dump the computed POKEY write schedule for "
                          "scenario NAME frames A..B (report-only)")
+    ap.add_argument("--captures", action="store_true",
+                    help="validate the model against the live POKEY "
+                         "captures tests/data/atari_sound_*.json")
     args = ap.parse_args(argv)
+    if args.captures:
+        names = SOUND_SCENARIOS if args.scenario == "all" else \
+            [s.strip() for s in args.scenario.split(",") if s.strip()]
+        return capture_main(names)
     names = ALL_SCENARIOS if args.scenario == "all" else \
         [s.strip() for s in args.scenario.split(",") if s.strip()]
 

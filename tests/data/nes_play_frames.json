@@ -1,0 +1,1047 @@
+{
+ "rom": "C:\\dev\\AI\\!ATARI_PORTS\\sea-wolf2\\roms\\seawolf2.nes",
+ "captures": [
+  {
+   "label": "play_start",
+   "port_frame": 25,
+   "mode": 0,
+   "player": 0,
+   "level": 0,
+   "timer": 153,
+   "div": 22,
+   "px0": 96,
+   "px1": 160,
+   "score": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "reload": [
+    0,
+    0
+   ],
+   "ammo": [
+    3,
+    0
+   ],
+   "target_occ": [
+    1,
+    0,
+    0
+   ],
+   "target_type": [
+    1,
+    0,
+    0
+   ],
+   "target_dir": [
+    255,
+    0,
+    0
+   ],
+   "target_ctr": [
+    10,
+    0,
+    0
+   ],
+   "target_tim": [
+    0,
+    0,
+    0
+   ],
+   "shots_life": [
+    0,
+    0,
+    0,
+    170,
+    0,
+    0,
+    0,
+    0
+   ],
+   "shots_x": [
+    0,
+    0,
+    0,
+    96,
+    0,
+    0,
+    0,
+    0
+   ],
+   "shots_shadow": [
+    0,
+    0,
+    0,
+    170,
+    0,
+    0,
+    0,
+    0
+   ],
+   "boat_x": [
+    64,
+    72,
+    192,
+    200
+   ],
+   "banner": 0,
+   "wave_cnt": [
+    2,
+    2,
+    2
+   ],
+   "wave_phase": 156,
+   "p0_cnt": 0,
+   "p1_cnt": 0,
+   "target_cnt": [
+    2,
+    0,
+    0
+   ],
+   "oam_visible": [
+    "41: y=19 tile=166 prop=0x00 x=26",
+    "42: y=19 tile=168 prop=0x00 x=34",
+    "43: y=19 tile=170 prop=0x00 x=38",
+    "44: y=19 tile=172 prop=0x00 x=46",
+    "45: y=23 tile=174 prop=0x00 x=230",
+    "46: y=23 tile=176 prop=0x00 x=238",
+    "47: y=23 tile=178 prop=0x00 x=243",
+    "48: y=23 tile=180 prop=0x00 x=251",
+    "49: y=167 tile=48 prop=0x03 x=48",
+    "50: y=167 tile=50 prop=0x03 x=56",
+    "51: y=167 tile=52 prop=0x03 x=64",
+    "52: y=167 tile=54 prop=0x03 x=72",
+    "53: y=167 tile=56 prop=0x03 x=80",
+    "54: y=167 tile=58 prop=0x03 x=88",
+    "55: y=167 tile=60 prop=0x03 x=96",
+    "56: y=183 tile=62 prop=0x02 x=152",
+    "57: y=183 tile=64 prop=0x02 x=160",
+    "58: y=183 tile=66 prop=0x02 x=168",
+    "59: y=183 tile=68 prop=0x02 x=176",
+    "60: y=183 tile=70 prop=0x02 x=184",
+    "61: y=183 tile=72 prop=0x02 x=192",
+    "62: y=183 tile=74 prop=0x02 x=200"
+   ],
+   "palette_spr": [
+    33,
+    61,
+    32,
+    15,
+    33,
+    39,
+    23,
+    18,
+    33,
+    45,
+    7,
+    39,
+    33,
+    13,
+    45,
+    7
+   ]
+  },
+  {
+   "label": "first_target",
+   "port_frame": 26,
+   "mode": 0,
+   "player": 0,
+   "level": 0,
+   "timer": 153,
+   "div": 23,
+   "px0": 96,
+   "px1": 160,
+   "score": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "reload": [
+    0,
+    0
+   ],
+   "ammo": [
+    3,
+    0
+   ],
+   "target_occ": [
+    1,
+    0,
+    0
+   ],
+   "target_type": [
+    1,
+    0,
+    0
+   ],
+   "target_dir": [
+    255,
+    0,
+    0
+   ],
+   "target_ctr": [
+    11,
+    0,
+    0
+   ],
+   "target_tim": [
+    0,
+    0,
+    0
+   ],
+   "shots_life": [
+    0,
+    0,
+    0,
+    168,
+    0,
+    0,
+    0,
+    0
+   ],
+   "shots_x": [
+    0,
+    0,
+    0,
+    96,
+    0,
+    0,
+    0,
+    0
+   ],
+   "shots_shadow": [
+    0,
+    0,
+    0,
+    168,
+    0,
+    0,
+    0,
+    0
+   ],
+   "boat_x": [
+    64,
+    72,
+    192,
+    200
+   ],
+   "banner": 0,
+   "wave_cnt": [
+    2,
+    2,
+    2
+   ],
+   "wave_phase": 156,
+   "p0_cnt": 0,
+   "p1_cnt": 0,
+   "target_cnt": [
+    1,
+    0,
+    0
+   ],
+   "oam_visible": [
+    "3: y=161 tile=160 prop=0x03 x=77",
+    "41: y=19 tile=166 prop=0x00 x=26",
+    "42: y=19 tile=168 prop=0x00 x=34",
+    "43: y=19 tile=170 prop=0x00 x=38",
+    "44: y=19 tile=172 prop=0x00 x=46",
+    "45: y=23 tile=174 prop=0x00 x=230",
+    "46: y=23 tile=176 prop=0x00 x=238",
+    "47: y=23 tile=178 prop=0x00 x=243",
+    "48: y=23 tile=180 prop=0x00 x=251",
+    "49: y=167 tile=48 prop=0x03 x=48",
+    "50: y=167 tile=50 prop=0x03 x=56",
+    "51: y=167 tile=52 prop=0x03 x=64",
+    "52: y=167 tile=54 prop=0x03 x=72",
+    "53: y=167 tile=56 prop=0x03 x=80",
+    "54: y=167 tile=58 prop=0x03 x=88",
+    "55: y=167 tile=60 prop=0x03 x=96",
+    "56: y=183 tile=62 prop=0x02 x=152",
+    "57: y=183 tile=64 prop=0x02 x=160",
+    "58: y=183 tile=66 prop=0x02 x=168",
+    "59: y=183 tile=68 prop=0x02 x=176",
+    "60: y=183 tile=70 prop=0x02 x=184",
+    "61: y=183 tile=72 prop=0x02 x=192",
+    "62: y=183 tile=74 prop=0x02 x=200"
+   ],
+   "palette_spr": [
+    33,
+    61,
+    32,
+    15,
+    33,
+    39,
+    23,
+    18,
+    33,
+    45,
+    7,
+    39,
+    33,
+    13,
+    45,
+    7
+   ]
+  },
+  {
+   "label": "first_shot",
+   "port_frame": 27,
+   "mode": 0,
+   "player": 0,
+   "level": 0,
+   "timer": 153,
+   "div": 24,
+   "px0": 96,
+   "px1": 160,
+   "score": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "reload": [
+    0,
+    0
+   ],
+   "ammo": [
+    3,
+    0
+   ],
+   "target_occ": [
+    1,
+    0,
+    0
+   ],
+   "target_type": [
+    1,
+    0,
+    0
+   ],
+   "target_dir": [
+    255,
+    0,
+    0
+   ],
+   "target_ctr": [
+    11,
+    0,
+    0
+   ],
+   "target_tim": [
+    0,
+    0,
+    0
+   ],
+   "shots_life": [
+    0,
+    0,
+    0,
+    166,
+    0,
+    0,
+    0,
+    0
+   ],
+   "shots_x": [
+    0,
+    0,
+    0,
+    96,
+    0,
+    0,
+    0,
+    0
+   ],
+   "shots_shadow": [
+    0,
+    0,
+    0,
+    166,
+    0,
+    0,
+    0,
+    0
+   ],
+   "boat_x": [
+    64,
+    72,
+    192,
+    200
+   ],
+   "banner": 0,
+   "wave_cnt": [
+    2,
+    2,
+    2
+   ],
+   "wave_phase": 156,
+   "p0_cnt": 0,
+   "p1_cnt": 0,
+   "target_cnt": [
+    1,
+    0,
+    0
+   ],
+   "oam_visible": [
+    "3: y=159 tile=160 prop=0x03 x=77",
+    "41: y=19 tile=166 prop=0x00 x=26",
+    "42: y=19 tile=168 prop=0x00 x=34",
+    "43: y=19 tile=170 prop=0x00 x=38",
+    "44: y=19 tile=172 prop=0x00 x=46",
+    "45: y=23 tile=174 prop=0x00 x=230",
+    "46: y=23 tile=176 prop=0x00 x=238",
+    "47: y=23 tile=178 prop=0x00 x=243",
+    "48: y=23 tile=180 prop=0x00 x=251",
+    "49: y=167 tile=48 prop=0x03 x=48",
+    "50: y=167 tile=50 prop=0x03 x=56",
+    "51: y=167 tile=52 prop=0x03 x=64",
+    "52: y=167 tile=54 prop=0x03 x=72",
+    "53: y=167 tile=56 prop=0x03 x=80",
+    "54: y=167 tile=58 prop=0x03 x=88",
+    "55: y=167 tile=60 prop=0x03 x=96",
+    "56: y=183 tile=62 prop=0x02 x=152",
+    "57: y=183 tile=64 prop=0x02 x=160",
+    "58: y=183 tile=66 prop=0x02 x=168",
+    "59: y=183 tile=68 prop=0x02 x=176",
+    "60: y=183 tile=70 prop=0x02 x=184",
+    "61: y=183 tile=72 prop=0x02 x=192",
+    "62: y=183 tile=74 prop=0x02 x=200"
+   ],
+   "palette_spr": [
+    33,
+    61,
+    32,
+    15,
+    33,
+    39,
+    23,
+    18,
+    33,
+    45,
+    7,
+    39,
+    33,
+    13,
+    45,
+    7
+   ]
+  },
+  {
+   "label": "first_hit",
+   "port_frame": 77,
+   "mode": 0,
+   "player": 0,
+   "level": 0,
+   "timer": 152,
+   "div": 14,
+   "px0": 96,
+   "px1": 160,
+   "score": [
+    0,
+    0,
+    3,
+    0,
+    0,
+    0
+   ],
+   "reload": [
+    0,
+    0
+   ],
+   "ammo": [
+    2,
+    0
+   ],
+   "target_occ": [
+    1,
+    0,
+    1
+   ],
+   "target_type": [
+    1,
+    0,
+    8
+   ],
+   "target_dir": [
+    255,
+    0,
+    0
+   ],
+   "target_ctr": [
+    36,
+    0,
+    13
+   ],
+   "target_tim": [
+    0,
+    0,
+    6
+   ],
+   "shots_life": [
+    0,
+    0,
+    138,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "shots_x": [
+    0,
+    0,
+    96,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "shots_shadow": [
+    0,
+    0,
+    138,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "boat_x": [
+    64,
+    72,
+    192,
+    200
+   ],
+   "banner": 0,
+   "wave_cnt": [
+    1,
+    3,
+    1
+   ],
+   "wave_phase": 149,
+   "p0_cnt": 0,
+   "p1_cnt": 0,
+   "target_cnt": [
+    0,
+    0,
+    0
+   ],
+   "oam_visible": [
+    "2: y=130 tile=162 prop=0x03 x=77",
+    "8: y=55 tile=76 prop=0x02 x=221",
+    "9: y=55 tile=78 prop=0x02 x=229",
+    "10: y=55 tile=80 prop=0x02 x=237",
+    "11: y=55 tile=82 prop=0x02 x=245",
+    "12: y=55 tile=84 prop=0x02 x=253",
+    "23: y=87 tile=144 prop=0x02 x=3",
+    "41: y=19 tile=166 prop=0x00 x=26",
+    "42: y=19 tile=168 prop=0x00 x=34",
+    "43: y=19 tile=170 prop=0x00 x=38",
+    "44: y=19 tile=172 prop=0x00 x=46",
+    "45: y=23 tile=174 prop=0x00 x=230",
+    "46: y=23 tile=176 prop=0x00 x=238",
+    "47: y=23 tile=178 prop=0x00 x=243",
+    "48: y=23 tile=180 prop=0x00 x=251",
+    "49: y=167 tile=48 prop=0x03 x=48",
+    "50: y=167 tile=50 prop=0x03 x=56",
+    "51: y=167 tile=52 prop=0x03 x=64",
+    "52: y=167 tile=54 prop=0x03 x=72",
+    "53: y=167 tile=56 prop=0x03 x=80",
+    "54: y=167 tile=58 prop=0x03 x=88",
+    "55: y=167 tile=60 prop=0x03 x=96",
+    "56: y=183 tile=62 prop=0x02 x=152",
+    "57: y=183 tile=64 prop=0x02 x=160",
+    "58: y=183 tile=66 prop=0x02 x=168",
+    "59: y=183 tile=68 prop=0x02 x=176",
+    "60: y=183 tile=70 prop=0x02 x=184",
+    "61: y=183 tile=72 prop=0x02 x=192",
+    "62: y=183 tile=74 prop=0x02 x=200"
+   ],
+   "palette_spr": [
+    33,
+    61,
+    32,
+    15,
+    33,
+    39,
+    23,
+    18,
+    33,
+    45,
+    7,
+    39,
+    33,
+    13,
+    45,
+    7
+   ]
+  },
+  {
+   "label": "explosion",
+   "port_frame": 78,
+   "mode": 0,
+   "player": 0,
+   "level": 0,
+   "timer": 152,
+   "div": 15,
+   "px0": 96,
+   "px1": 160,
+   "score": [
+    0,
+    0,
+    3,
+    0,
+    0,
+    0
+   ],
+   "reload": [
+    0,
+    0
+   ],
+   "ammo": [
+    2,
+    0
+   ],
+   "target_occ": [
+    1,
+    0,
+    1
+   ],
+   "target_type": [
+    1,
+    0,
+    8
+   ],
+   "target_dir": [
+    255,
+    0,
+    0
+   ],
+   "target_ctr": [
+    37,
+    0,
+    13
+   ],
+   "target_tim": [
+    0,
+    0,
+    5
+   ],
+   "shots_life": [
+    0,
+    0,
+    137,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "shots_x": [
+    0,
+    0,
+    96,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "shots_shadow": [
+    0,
+    0,
+    137,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "boat_x": [
+    64,
+    72,
+    192,
+    200
+   ],
+   "banner": 0,
+   "wave_cnt": [
+    1,
+    3,
+    1
+   ],
+   "wave_phase": 149,
+   "p0_cnt": 0,
+   "p1_cnt": 0,
+   "target_cnt": [
+    3,
+    0,
+    0
+   ],
+   "oam_visible": [
+    "2: y=129 tile=162 prop=0x03 x=77",
+    "8: y=55 tile=76 prop=0x02 x=219",
+    "9: y=55 tile=78 prop=0x02 x=227",
+    "10: y=55 tile=80 prop=0x02 x=235",
+    "11: y=55 tile=82 prop=0x02 x=243",
+    "12: y=55 tile=84 prop=0x02 x=251",
+    "23: y=87 tile=144 prop=0x02 x=3",
+    "41: y=19 tile=166 prop=0x00 x=26",
+    "42: y=19 tile=168 prop=0x00 x=34",
+    "43: y=19 tile=170 prop=0x00 x=38",
+    "44: y=19 tile=172 prop=0x00 x=46",
+    "45: y=23 tile=174 prop=0x00 x=230",
+    "46: y=23 tile=176 prop=0x00 x=238",
+    "47: y=23 tile=178 prop=0x00 x=243",
+    "48: y=23 tile=180 prop=0x00 x=251",
+    "49: y=167 tile=48 prop=0x03 x=48",
+    "50: y=167 tile=50 prop=0x03 x=56",
+    "51: y=167 tile=52 prop=0x03 x=64",
+    "52: y=167 tile=54 prop=0x03 x=72",
+    "53: y=167 tile=56 prop=0x03 x=80",
+    "54: y=167 tile=58 prop=0x03 x=88",
+    "55: y=167 tile=60 prop=0x03 x=96",
+    "56: y=183 tile=62 prop=0x02 x=152",
+    "57: y=183 tile=64 prop=0x02 x=160",
+    "58: y=183 tile=66 prop=0x02 x=168",
+    "59: y=183 tile=68 prop=0x02 x=176",
+    "60: y=183 tile=70 prop=0x02 x=184",
+    "61: y=183 tile=72 prop=0x02 x=192",
+    "62: y=183 tile=74 prop=0x02 x=200"
+   ],
+   "palette_spr": [
+    33,
+    61,
+    32,
+    15,
+    33,
+    39,
+    23,
+    18,
+    33,
+    45,
+    7,
+    39,
+    33,
+    13,
+    45,
+    7
+   ]
+  },
+  {
+   "label": "reload_lock",
+   "port_frame": 125,
+   "mode": 0,
+   "player": 0,
+   "level": 0,
+   "timer": 151,
+   "div": 2,
+   "px0": 96,
+   "px1": 160,
+   "score": [
+    0,
+    0,
+    3,
+    0,
+    0,
+    0
+   ],
+   "reload": [
+    152,
+    0
+   ],
+   "ammo": [
+    0,
+    0
+   ],
+   "target_occ": [
+    1,
+    1,
+    0
+   ],
+   "target_type": [
+    1,
+    2,
+    10
+   ],
+   "target_dir": [
+    255,
+    1,
+    0
+   ],
+   "target_ctr": [
+    60,
+    21,
+    23
+   ],
+   "target_tim": [
+    0,
+    0,
+    7
+   ],
+   "shots_life": [
+    168,
+    123,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "shots_x": [
+    96,
+    96,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "shots_shadow": [
+    168,
+    123,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "boat_x": [
+    64,
+    72,
+    192,
+    200
+   ],
+   "banner": 0,
+   "wave_cnt": [
+    1,
+    3,
+    1
+   ],
+   "wave_phase": 143,
+   "p0_cnt": 0,
+   "p1_cnt": 0,
+   "target_cnt": [
+    0,
+    1,
+    0
+   ],
+   "oam_visible": [
+    "0: y=161 tile=160 prop=0x03 x=77",
+    "1: y=115 tile=162 prop=0x03 x=77",
+    "8: y=55 tile=76 prop=0x02 x=182",
+    "9: y=55 tile=78 prop=0x02 x=190",
+    "10: y=55 tile=80 prop=0x02 x=198",
+    "11: y=55 tile=82 prop=0x02 x=206",
+    "12: y=55 tile=84 prop=0x02 x=214",
+    "13: y=55 tile=86 prop=0x02 x=222",
+    "16: y=71 tile=80 prop=0x02 x=5",
+    "17: y=71 tile=82 prop=0x02 x=13",
+    "18: y=71 tile=84 prop=0x02 x=21",
+    "19: y=71 tile=86 prop=0x02 x=29",
+    "26: y=103 tile=158 prop=0x03 x=240",
+    "36: y=135 tile=158 prop=0x03 x=240",
+    "41: y=19 tile=166 prop=0x00 x=26",
+    "42: y=19 tile=168 prop=0x00 x=34",
+    "43: y=19 tile=170 prop=0x00 x=38",
+    "44: y=19 tile=172 prop=0x00 x=46",
+    "45: y=23 tile=174 prop=0x00 x=230",
+    "46: y=23 tile=176 prop=0x00 x=238",
+    "47: y=23 tile=178 prop=0x00 x=243",
+    "48: y=23 tile=180 prop=0x00 x=251",
+    "49: y=167 tile=48 prop=0x03 x=48",
+    "50: y=167 tile=50 prop=0x03 x=56",
+    "51: y=167 tile=52 prop=0x03 x=64",
+    "52: y=167 tile=54 prop=0x03 x=72",
+    "53: y=167 tile=56 prop=0x03 x=80",
+    "54: y=167 tile=58 prop=0x03 x=88",
+    "55: y=167 tile=60 prop=0x03 x=96",
+    "56: y=183 tile=62 prop=0x02 x=152",
+    "57: y=183 tile=64 prop=0x02 x=160",
+    "58: y=183 tile=66 prop=0x02 x=168",
+    "59: y=183 tile=68 prop=0x02 x=176",
+    "60: y=183 tile=70 prop=0x02 x=184",
+    "61: y=183 tile=72 prop=0x02 x=192",
+    "62: y=183 tile=74 prop=0x02 x=200"
+   ],
+   "palette_spr": [
+    33,
+    61,
+    32,
+    15,
+    33,
+    39,
+    23,
+    18,
+    33,
+    45,
+    7,
+    39,
+    33,
+    13,
+    45,
+    7
+   ]
+  },
+  {
+   "label": "after_move_left",
+   "port_frame": 471,
+   "mode": 0,
+   "player": 0,
+   "level": 0,
+   "timer": 146,
+   "div": 48,
+   "px0": 55,
+   "px1": 160,
+   "score": [
+    0,
+    0,
+    5,
+    0,
+    0,
+    0
+   ],
+   "reload": [
+    121,
+    0
+   ],
+   "ammo": [
+    0,
+    0
+   ],
+   "target_occ": [
+    0,
+    0,
+    0
+   ],
+   "target_type": [
+    0,
+    0,
+    9
+   ],
+   "target_dir": [
+    0,
+    0,
+    0
+   ],
+   "target_ctr": [
+    0,
+    0,
+    84
+   ],
+   "target_tim": [
+    0,
+    0,
+    3
+   ],
+   "shots_life": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "shots_x": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "shots_shadow": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "boat_x": [
+    65,
+    73,
+    191,
+    199
+   ],
+   "banner": 0,
+   "wave_cnt": [
+    3,
+    1,
+    3
+   ],
+   "wave_phase": 100,
+   "p0_cnt": 3,
+   "p1_cnt": 0,
+   "target_cnt": [
+    0,
+    0,
+    1
+   ],
+   "oam_visible": [
+    "26: y=103 tile=158 prop=0x03 x=102",
+    "27: y=103 tile=158 prop=0x03 x=166",
+    "28: y=103 tile=158 prop=0x03 x=230",
+    "36: y=135 tile=158 prop=0x03 x=102",
+    "37: y=135 tile=158 prop=0x03 x=166",
+    "38: y=135 tile=158 prop=0x03 x=230",
+    "41: y=19 tile=166 prop=0x00 x=27",
+    "42: y=19 tile=168 prop=0x00 x=35",
+    "43: y=19 tile=170 prop=0x00 x=40",
+    "44: y=19 tile=172 prop=0x00 x=48",
+    "45: y=23 tile=174 prop=0x00 x=229",
+    "46: y=23 tile=176 prop=0x00 x=237",
+    "47: y=23 tile=178 prop=0x00 x=242",
+    "48: y=23 tile=180 prop=0x00 x=250",
+    "51: y=167 tile=198 prop=0x03 x=0",
+    "52: y=167 tile=54 prop=0x03 x=7",
+    "53: y=167 tile=56 prop=0x03 x=15",
+    "54: y=167 tile=58 prop=0x03 x=23",
+    "55: y=167 tile=60 prop=0x03 x=31",
+    "56: y=183 tile=62 prop=0x02 x=152",
+    "57: y=183 tile=64 prop=0x02 x=160",
+    "58: y=183 tile=66 prop=0x02 x=168",
+    "59: y=183 tile=68 prop=0x02 x=176",
+    "60: y=183 tile=70 prop=0x02 x=184",
+    "61: y=183 tile=72 prop=0x02 x=192",
+    "62: y=183 tile=74 prop=0x02 x=200"
+   ],
+   "palette_spr": [
+    33,
+    61,
+    32,
+    15,
+    33,
+    39,
+    23,
+    18,
+    33,
+    45,
+    7,
+    39,
+    33,
+    13,
+    45,
+    7
+   ]
+  }
+ ]
+}
